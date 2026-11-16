@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Buffer — zapisz klip po fakcie</title>
+<meta name="description" content="Nagrywarka i edytor klipów na Windows, działa cały czas. Do tego korektor na żywo, przełącznik dźwięku, RGB i krzywe wentylatorów. Celowo mały: bez launchera, bez konta, bez nakładki.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root { --bg: #0b0c0a; --card: #121410; --card2: #171a13; --text: #eef0e6; --muted: #8e9484; --line: #262a20; --acc: #c6f432; color-scheme: dark; }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.5 "Instrument Sans", system-ui, sans-serif; overflow-x: hidden; }
+  a { color: var(--acc); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  .page { position: relative; max-width: 1100px; margin: 0 auto; padding: 0 20px 64px; display: flex; flex-direction: column; gap: 120px; }
+  @media (min-width: 1500px) { .page { max-width: 1280px; } h1 { font-size: 80px !important; } }
+
+  /* glow behind the hero, full window width */
+  .aurora { position: absolute; left: 0; right: 0; top: 0; height: 100vh; min-height: 760px; pointer-events: none; z-index: -1; overflow: hidden; }
+  .aurora i { position: absolute; border-radius: 50%; filter: blur(100px); animation: drift 18s ease-in-out infinite alternate; }
+  .aurora i:nth-child(1) { width: 520px; height: 400px; left: 6%; top: 80px; background: var(--acc); opacity: .14; }
+  .aurora i:nth-child(2) { width: 460px; height: 380px; right: 6%; top: 160px; background: #3f8f2e; opacity: .18; animation-delay: -7s; }
+  @keyframes drift { from { transform: translate(0, 0) scale(1); } to { transform: translate(60px, 40px) scale(1.15); } }
+
+  .lang { position: absolute; top: 20px; right: 20px; z-index: 5; font: 12px "JetBrains Mono", monospace; border: 1px solid var(--line); border-radius: 99px; padding: 6px 12px; color: var(--muted); background: rgba(11,12,10,.6); }
+  .lang:hover { color: var(--text); text-decoration: none; }
+  .eyebrow { font: 500 12px "JetBrains Mono", monospace; letter-spacing: .08em; text-transform: uppercase; color: var(--acc); }
+  h2 { margin: 8px 0 0; font: 700 40px/1.08 "Instrument Sans", sans-serif; letter-spacing: -.03em; text-wrap: balance; }
+  .lead { margin: 12px 0 0; font-size: 17px; color: var(--muted); max-width: 600px; text-wrap: balance; }
+  .head { display: flex; flex-direction: column; align-items: center; text-align: center; margin-bottom: 44px; }
+
+  /* hero */
+  .hero { min-height: calc(100vh - 100px); padding: 72px 0 0; display: grid; grid-template-columns: .9fr 1.1fr; gap: 48px; align-items: center; }
+  .mark { display: flex; flex-direction: column; gap: 3px; width: 40px; }
+  @keyframes barIn { from { transform: scaleX(0); } to { transform: none; } }
+  @keyframes barRipple { 0%, 100% { scale: 1 1; } 50% { scale: 1.3 1; } }
+  .mark i { display: block; height: 6px; border-radius: 2px; background: var(--acc); transform-origin: left center; animation: barIn .26s ease both, barRipple 4.4s ease-in-out infinite; }
+  .mark i:nth-child(1) { animation-delay: .12s, .5s; } .mark i:nth-child(2) { animation-delay: .165s, .885s; } .mark i:nth-child(3) { animation-delay: .21s, 1.27s; }
+  h1 { margin: 22px 0 0; font: 700 64px/1.02 "Instrument Sans", sans-serif; letter-spacing: -.04em; text-wrap: balance; }
+  h1 span { color: var(--acc); }
+  .hero p { margin: 18px 0 0; font-size: 19px; color: var(--muted); max-width: 460px; }
+  .cta { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-top: 28px; }
+  .btn { background: var(--acc); color: #111; font: 600 15px "Instrument Sans", sans-serif; padding: 13px 26px; border-radius: 12px; box-shadow: 0 10px 40px rgba(198,244,50,.25); }
+  .btn:hover { text-decoration: none; filter: brightness(1.06); }
+  code.wg { font: 13px "JetBrains Mono", monospace; color: var(--muted); border: 1px solid var(--line); border-radius: 10px; padding: 11px 14px; background: rgba(255,255,255,.02); }
+  .stackshot { position: relative; height: clamp(380px, 33vw, 640px); }
+  .stackshot img { position: absolute; width: 82%; border-radius: 14px; border: 1px solid var(--line); box-shadow: 0 30px 80px rgba(0,0,0,.6); }
+  .stackshot img:nth-child(1) { left: 0; top: 0; }
+  .stackshot img:nth-child(2) { right: 0; bottom: 0; }
+
+  /* stats */
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+  .stat { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 24px; display: flex; flex-direction: column; gap: 6px; }
+  .stat b { font: 700 54px/1 "Instrument Sans", sans-serif; letter-spacing: -.03em; display: flex; align-items: baseline; gap: 2px; flex-wrap: wrap; }
+  .stat b small { font-size: 26px; letter-spacing: 0; color: var(--acc); }
+  .stat b u { text-decoration: none; font-size: 26px; letter-spacing: -.01em; margin-left: 6px; }
+  .stat span { color: var(--muted); font-size: 15px; }
+
+  /* bento */
+  .bento { display: grid; grid-template-columns: repeat(6, 1fr); gap: 16px; }
+  .tile { position: relative; background: var(--card); border: 1px solid var(--line); border-radius: 20px; padding: 22px; overflow: hidden; display: flex; flex-direction: column; gap: 6px; transition: border-color .25s, transform .25s; }
+  .tile:hover { border-color: rgba(198,244,50,.45); transform: translateY(-2px); }
+  .tile::before { content: ""; position: absolute; inset: 0; background: radial-gradient(400px circle at var(--mx, 50%) var(--my, 0%), rgba(198,244,50,.08), transparent 60%); opacity: 0; transition: opacity .3s; pointer-events: none; }
+  .tile:hover::before { opacity: 1; }
+  .tile h3 { margin: 0; font: 600 19px "Instrument Sans", sans-serif; letter-spacing: -.01em; }
+  .tile p { margin: 0; color: var(--muted); font-size: 14.5px; }
+  .tile .tag { align-self: flex-start; font: 11px "JetBrains Mono", monospace; color: var(--acc); border: 1px solid rgba(198,244,50,.3); border-radius: 99px; padding: 2px 9px; margin-bottom: 6px; }
+  .tile .shot { margin: 16px -22px -22px 22px; }
+  .tile .shot img { width: 100%; display: block; border-radius: 12px 0 0 0; border: 1px solid var(--line); border-right: 0; border-bottom: 0; }
+  .w2 { grid-column: span 2; } .w3 { grid-column: span 3; } .w4 { grid-column: span 4; } .w6 { grid-column: span 6; }
+
+  /* modules: alternating rows */
+  .mods { display: flex; flex-direction: column; gap: 20px; }
+  .mod { display: grid; grid-template-columns: .8fr 1.2fr; gap: 36px; align-items: center; background: var(--card); border: 1px solid var(--line); border-radius: 24px; padding: 32px; }
+  .mod:nth-child(even) { grid-template-columns: 1.2fr .8fr; }
+  .mod:nth-child(even) .txt { order: 2; }
+  .mod h3 { margin: 6px 0 10px; font: 700 28px/1.1 "Instrument Sans", sans-serif; letter-spacing: -.02em; }
+  .mod p { margin: 0; color: var(--muted); font-size: 15.5px; }
+  .mod img { width: 100%; display: block; border-radius: 14px; border: 1px solid var(--line); }
+
+  .langs { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+  .langs span { font-size: 15px; border: 1px solid var(--line); border-radius: 99px; padding: 8px 16px; background: var(--card); }
+
+  footer { text-align: center; display: flex; flex-direction: column; gap: 14px; align-items: center; }
+  footer small { color: var(--muted); font-size: 13px; }
+  .links { font: 12px "JetBrains Mono", monospace; color: var(--muted); }
+
+  .rv { opacity: 0; transform: translateY(24px); transition: opacity .7s ease, transform .7s cubic-bezier(.2,.7,.2,1); transition-delay: var(--d, 0s); }
+  .rv.in { opacity: 1; transform: none; }
+  @media (prefers-reduced-motion: reduce) { .rv { opacity: 1; transform: none; transition: none; } .aurora i, .mark i { animation: none; } }
+
+  @media (max-width: 900px) {
+    .hero { grid-template-columns: 1fr; text-align: center; min-height: 0; } .mark { margin: 0 auto; } .hero p { margin-left: auto; margin-right: auto; } .cta { justify-content: center; }
+    .stackshot { height: 360px; max-width: 560px; width: 100%; margin: 0 auto; }
+    .stats { grid-template-columns: 1fr 1fr; }
+    .bento { grid-template-columns: 1fr 1fr; } .w2, .w3, .w4, .w6 { grid-column: span 2; }
+    .mod, .mod:nth-child(even) { grid-template-columns: 1fr; padding: 22px; } .mod:nth-child(even) .txt { order: 0; }
+  }
+  @media (max-width: 560px) {
+    h1 { font-size: 42px; } h2 { font-size: 30px; }
+    .stats { grid-template-columns: 1fr; }
+    .stackshot { height: 240px; }
+  }
+</style>
+</head>
+<body>
+<div class="aurora" aria-hidden="true"><i></i><i></i></div>
+<a class="lang" href="index.html" hreflang="en">EN</a>
+<div class="page">
+  <header class="hero">
+    <div class="rv">
+      <div class="mark"><i style="width:60%;opacity:.25"></i><i style="width:80%;opacity:.55"></i><i></i></div>
+      <h1>Zapisz klip <span>po</span> fakcie.</h1>
+      <p>Nagrywarka i edytor klipów na Windows, która działa cały czas. Celowo mała: bez launchera, bez konta, bez nakładki, nic do pilnowania.</p>
+      <div class="cta"><a class="btn" href="https://github.com/Wheatlay/Buffer/releases/latest">Pobierz na Windows</a></div>
+    </div>
+    <div class="stackshot rv" style="--d:.15s">
+      <img src="screenshots/library.png" alt="Biblioteka">
+      <img src="screenshots/editor.png" alt="Edytor">
+    </div>
+  </header>
+
+  <section>
+    <div class="stats">
+      <div class="stat rv"><b>18<small>MB</small><u>instalator</u></b><span>całość</span></div>
+      <div class="stat rv" style="--d:.08s"><b>1<u>skrót</u></b><span>żeby zapisać to, co się stało</span></div>
+      <div class="stat rv" style="--d:.16s"><b>3<u>ścieżki dźwięku</u></b><span>gra, czat głosowy, mikrofon</span></div>
+      <div class="stat rv" style="--d:.24s"><b>0<u>pytań</u></b><span>przy instalacji</span></div>
+    </div>
+  </section>
+
+  <section>
+    <div class="head rv"><span class="eyebrow">Nagrywarka</span><h2>Nagraj, znajdź, przytnij, wyślij</h2></div>
+    <div class="bento">
+      <div class="tile w3 rv"><h3>Zawsze włączony</h3><p>Trzyma ostatnie minuty w tle (NVENC, jeśli karta go ma). Jeden skrót zapisuje to, co się właśnie stało, jako MP4.</p></div>
+      <div class="tile w3 rv" style="--d:.08s"><h3>Trzy ścieżki dźwięku</h3><p>Gra, czat głosowy i mikrofon zapisują się osobno, więc każdą możesz później wyciszyć albo poprawić. Urządzenia, które znikną, są podejmowane ponownie, a Buffer ostrzega, gdy mikrofon trafi do ścieżki gry.</p></div>
+      <div class="tile w3 rv"><h3>Duże biblioteki bez lagów</h3><p>Tysiące klipów i wciąż płynnie. Sortowanie po grze albo grupowanie po dacie, ulubione, wyszukiwanie i akcje na wielu naraz. Klipy z innych nagrywarek trafiają do grup według folderu.</p><div class="shot"><img src="screenshots/library.png" alt="Biblioteka"></div></div>
+      <div class="tile w3 rv" style="--d:.08s"><h3>Edycja i eksport do rozmiaru</h3><p>Przycinanie, kadr 16:9, prędkość, głośność i loudness każdej ścieżki na przybliżanej osi czasu. Eksport pod Discorda (10 MB), Boost (50 MB) albo 500 MB i przeciągasz plik.</p><div class="shot"><img src="screenshots/editor.png" alt="Edytor"></div></div>
+    </div>
+  </section>
+
+  <section>
+    <div class="head rv"><span class="eyebrow">Dodatki do wyboru</span><h2>Cały twój setup, jedna ikona w zasobniku</h2><p class="lead">Każdy jest wyłączony, dopóki go nie włączysz, i dopiero wtedy instaluje się jego program pomocniczy.</p></div>
+    <div class="mods">
+      <div class="mod rv"><div class="txt"><span class="eyebrow">Korektor na żywo</span><h3>Siedem pasm, zero opóźnienia</h3><p>7-pasmowy korektor parametryczny dla wyjść i mikrofonu: presety, AutoEQ dla twoich słuchawek, presety per gra i przełączanie wyjścia skrótem. Działa na Equalizer APO, instalowanym dopiero po włączeniu korektora.</p></div><img src="screenshots/eq.png" alt="Korektor na żywo: 7 pasm z presetami"></div>
+      <div class="mod rv"><div class="txt"><span class="eyebrow">Przełącznik dźwięku</span><h3>Każde urządzenie, każda aplikacja</h3><p>Mikser w zasobniku: każde urządzenie i głośność każdej aplikacji, zmiana domyślnego wyjścia, głośność kółkiem na ikonie, przełączanie wyjścia albo mikrofonu skrótem z krótkim okienkiem. Korektor idzie za nim.</p></div><img src="screenshots/sound-switcher.png" alt="Przełącznik dźwięku: mikser z głośnością aplikacji"></div>
+      <div class="mod rv"><div class="txt"><span class="eyebrow">RGB</span><h3>Wszystkie światła na modelu biurka</h3><p>Kolor, jasność i zasilanie podświetlenia w jednym miejscu albo model 3D/2D biurka ze zsynchronizowanymi efektami. Kalibracja kolorów, profile i kody do udostępniania. Działa na OpenRGB, instalowanym tylko na życzenie.</p></div><img src="screenshots/rgb.png" alt="RGB: światła komputera na modelu 3D biurka"></div>
+      <div class="mod rv"><div class="txt"><span class="eyebrow">Krzywe wentylatorów</span><h3>Od cichego do chłodnego albo pełna kontrola</h3><p>Proste suwaki od Cicho do Chłodno albo zaawansowane krzywe, podłączenia i widok obudowy z prędkościami i przepływem na żywo. Znajduje każdy wentylator, rozkręcając go, importuje FanControl. Gdy Buffer się zatrzyma, wentylatory wracają do ustawień płyty. Raz wymaga zgody administratora.</p></div><img src="screenshots/fans.png" alt="Wentylatory: krzywe i widok obudowy"></div>
+    </div>
+  </section>
+
+  <section>
+    <div class="head rv"><span class="eyebrow">Mówi twoim językiem</span><h2>Dziewięć języków</h2></div>
+    <div class="langs rv"><span>English</span><span>Polski</span><span>Deutsch</span><span>Español</span><span>Français</span><span>Українська</span><span>Türkçe</span><span>日本語</span><span>简体中文</span></div>
+  </section>
+
+  <footer class="rv">
+    <a class="btn" href="https://github.com/Wheatlay/Buffer/releases/latest">Pobierz na Windows</a>
+    <small>Windows 10 i 11 · instalacja w minutę</small>
+    <span class="links"><a href="https://github.com/Wheatlay/Buffer">Kod na GitHubie</a> · licencja MIT</span>
+  </footer>
+</div>
+<script>
+  const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } }), { threshold: .15 });
+  document.querySelectorAll(".rv").forEach((el) => io.observe(el));
+  document.querySelectorAll(".tile").forEach((t) => t.addEventListener("pointermove", (e) => {
+    const r = t.getBoundingClientRect();
+    t.style.setProperty("--mx", e.clientX - r.left + "px");
+    t.style.setProperty("--my", e.clientY - r.top + "px");
+  }));
+</script>
+</body>
+</html>

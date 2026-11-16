@@ -8,90 +8,168 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
-  :root { --bg: #0b0c0a; --text: #eef0e6; --muted: #8e9484; --line: #262a20; --acc: #c6f432; color-scheme: dark; }
+  :root { --bg: #0b0c0a; --card: #121410; --card2: #171a13; --text: #eef0e6; --muted: #8e9484; --line: #262a20; --acc: #c6f432; color-scheme: dark; }
   * { box-sizing: border-box; }
-  body { margin: 0; background: var(--bg); color: var(--text); font: 13px/1.4 "Instrument Sans", system-ui, sans-serif; }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.5 "Instrument Sans", system-ui, sans-serif; overflow-x: hidden; }
   a { color: var(--acc); text-decoration: none; }
   a:hover { text-decoration: underline; }
-  .page { max-width: 1040px; margin: 0 auto; padding: 64px 24px 72px; display: flex; flex-direction: column; gap: 72px; }
-  header, footer, .intro { display: flex; flex-direction: column; align-items: center; text-align: center; }
-  header { gap: 20px; }
-  .mark { display: flex; flex-direction: column; gap: 3px; width: 34px; }
+  .page { position: relative; max-width: 1100px; margin: 0 auto; padding: 0 20px 64px; display: flex; flex-direction: column; gap: 120px; }
+  @media (min-width: 1500px) { .page { max-width: 1280px; } h1 { font-size: 80px !important; } }
+
+  /* glow behind the hero, full window width */
+  .aurora { position: absolute; left: 0; right: 0; top: 0; height: 100vh; min-height: 760px; pointer-events: none; z-index: -1; overflow: hidden; }
+  .aurora i { position: absolute; border-radius: 50%; filter: blur(100px); animation: drift 18s ease-in-out infinite alternate; }
+  .aurora i:nth-child(1) { width: 520px; height: 400px; left: 6%; top: 80px; background: var(--acc); opacity: .14; }
+  .aurora i:nth-child(2) { width: 460px; height: 380px; right: 6%; top: 160px; background: #3f8f2e; opacity: .18; animation-delay: -7s; }
+  @keyframes drift { from { transform: translate(0, 0) scale(1); } to { transform: translate(60px, 40px) scale(1.15); } }
+
+  .lang { position: absolute; top: 20px; right: 20px; z-index: 5; font: 12px "JetBrains Mono", monospace; border: 1px solid var(--line); border-radius: 99px; padding: 6px 12px; color: var(--muted); background: rgba(11,12,10,.6); }
+  .lang:hover { color: var(--text); text-decoration: none; }
+  .eyebrow { font: 500 12px "JetBrains Mono", monospace; letter-spacing: .08em; text-transform: uppercase; color: var(--acc); }
+  h2 { margin: 8px 0 0; font: 700 40px/1.08 "Instrument Sans", sans-serif; letter-spacing: -.03em; text-wrap: balance; }
+  .lead { margin: 12px 0 0; font-size: 17px; color: var(--muted); max-width: 600px; text-wrap: balance; }
+  .head { display: flex; flex-direction: column; align-items: center; text-align: center; margin-bottom: 44px; }
+
+  /* hero */
+  .hero { min-height: calc(100vh - 100px); padding: 72px 0 0; display: grid; grid-template-columns: .9fr 1.1fr; gap: 48px; align-items: center; }
+  .mark { display: flex; flex-direction: column; gap: 3px; width: 40px; }
   @keyframes barIn { from { transform: scaleX(0); } to { transform: none; } }
   @keyframes barRipple { 0%, 100% { scale: 1 1; } 50% { scale: 1.3 1; } }
-  .mark i { transform-origin: left center; animation: barIn .26s ease both, barRipple 4.4s ease-in-out infinite; }
+  .mark i { display: block; height: 6px; border-radius: 2px; background: var(--acc); transform-origin: left center; animation: barIn .26s ease both, barRipple 4.4s ease-in-out infinite; }
   .mark i:nth-child(1) { animation-delay: .12s, .5s; } .mark i:nth-child(2) { animation-delay: .165s, .885s; } .mark i:nth-child(3) { animation-delay: .21s, 1.27s; }
-  @media (prefers-reduced-motion: reduce) { .mark i { animation: none; } }
-  .mark i { display: block; height: 5px; border-radius: 2px; background: var(--acc); }
-  h1 { margin: 0; font: 700 56px/1.05 "Instrument Sans", sans-serif; letter-spacing: -.035em; text-wrap: balance; }
+  h1 { margin: 22px 0 0; font: 700 64px/1.02 "Instrument Sans", sans-serif; letter-spacing: -.04em; text-wrap: balance; }
   h1 span { color: var(--acc); }
-  .sub { margin: 0; font-size: 19px; color: var(--muted); }
-  .btn { background: var(--acc); color: #111; font: 600 15px "Instrument Sans", sans-serif; padding: 12px 24px; border-radius: 10px; }
+  .hero p { margin: 18px 0 0; font-size: 19px; color: var(--muted); max-width: 460px; }
+  .cta { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-top: 28px; }
+  .btn { background: var(--acc); color: #111; font: 600 15px "Instrument Sans", sans-serif; padding: 13px 26px; border-radius: 12px; box-shadow: 0 10px 40px rgba(198,244,50,.25); }
   .btn:hover { text-decoration: none; filter: brightness(1.06); }
-  .intro { gap: 36px; }
-  .intro p { margin: 0; font: 600 30px/1.2 "Instrument Sans", sans-serif; letter-spacing: -.02em; max-width: 620px; text-wrap: balance; }
-  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 20px; width: 100%; text-align: left; }
-  .stat { border-top: 1px solid var(--line); padding-top: 20px; display: flex; flex-direction: column; gap: 4px; }
-  .stat b { font: 700 64px/1 "Instrument Sans", sans-serif; letter-spacing: -.04em; color: var(--acc); }
-  .stat b small { font-size: 28px; letter-spacing: 0; }
-  .stat span { font-size: 15px; color: var(--muted); }
-  figure { margin: 0; display: flex; flex-direction: column; gap: 14px; }
-  figure img { width: 100%; height: auto; display: block; border: 1px solid var(--line); border-radius: 14px; background: #121410; }
-  figcaption { font: 12px "JetBrains Mono", monospace; color: var(--muted); text-align: center; }
-  .features { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 28px; }
-  .features div { border-top: 1px solid var(--line); padding-top: 16px; }
-  .features h2 { margin: 0 0 6px; font: 600 18px "Instrument Sans", sans-serif; }
-  .features p { margin: 0; font-size: 15px; color: var(--muted); }
-  footer { gap: 14px; padding-top: 8px; }
-  footer small { font-size: 13px; color: var(--muted); }
+  code.wg { font: 13px "JetBrains Mono", monospace; color: var(--muted); border: 1px solid var(--line); border-radius: 10px; padding: 11px 14px; background: rgba(255,255,255,.02); }
+  .stackshot { position: relative; height: clamp(380px, 33vw, 640px); }
+  .stackshot img { position: absolute; width: 82%; border-radius: 14px; border: 1px solid var(--line); box-shadow: 0 30px 80px rgba(0,0,0,.6); }
+  .stackshot img:nth-child(1) { left: 0; top: 0; }
+  .stackshot img:nth-child(2) { right: 0; bottom: 0; }
+
+  /* stats */
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+  .stat { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 24px; display: flex; flex-direction: column; gap: 6px; }
+  .stat b { font: 700 54px/1 "Instrument Sans", sans-serif; letter-spacing: -.03em; display: flex; align-items: baseline; gap: 2px; flex-wrap: wrap; }
+  .stat b small { font-size: 26px; letter-spacing: 0; color: var(--acc); }
+  .stat b u { text-decoration: none; font-size: 26px; letter-spacing: -.01em; margin-left: 6px; }
+  .stat span { color: var(--muted); font-size: 15px; }
+
+  /* bento */
+  .bento { display: grid; grid-template-columns: repeat(6, 1fr); gap: 16px; }
+  .tile { position: relative; background: var(--card); border: 1px solid var(--line); border-radius: 20px; padding: 22px; overflow: hidden; display: flex; flex-direction: column; gap: 6px; transition: border-color .25s, transform .25s; }
+  .tile:hover { border-color: rgba(198,244,50,.45); transform: translateY(-2px); }
+  .tile::before { content: ""; position: absolute; inset: 0; background: radial-gradient(400px circle at var(--mx, 50%) var(--my, 0%), rgba(198,244,50,.08), transparent 60%); opacity: 0; transition: opacity .3s; pointer-events: none; }
+  .tile:hover::before { opacity: 1; }
+  .tile h3 { margin: 0; font: 600 19px "Instrument Sans", sans-serif; letter-spacing: -.01em; }
+  .tile p { margin: 0; color: var(--muted); font-size: 14.5px; }
+  .tile .tag { align-self: flex-start; font: 11px "JetBrains Mono", monospace; color: var(--acc); border: 1px solid rgba(198,244,50,.3); border-radius: 99px; padding: 2px 9px; margin-bottom: 6px; }
+  .tile .shot { margin: 16px -22px -22px 22px; }
+  .tile .shot img { width: 100%; display: block; border-radius: 12px 0 0 0; border: 1px solid var(--line); border-right: 0; border-bottom: 0; }
+  .w2 { grid-column: span 2; } .w3 { grid-column: span 3; } .w4 { grid-column: span 4; } .w6 { grid-column: span 6; }
+
+  /* modules: alternating rows */
+  .mods { display: flex; flex-direction: column; gap: 20px; }
+  .mod { display: grid; grid-template-columns: .8fr 1.2fr; gap: 36px; align-items: center; background: var(--card); border: 1px solid var(--line); border-radius: 24px; padding: 32px; }
+  .mod:nth-child(even) { grid-template-columns: 1.2fr .8fr; }
+  .mod:nth-child(even) .txt { order: 2; }
+  .mod h3 { margin: 6px 0 10px; font: 700 28px/1.1 "Instrument Sans", sans-serif; letter-spacing: -.02em; }
+  .mod p { margin: 0; color: var(--muted); font-size: 15.5px; }
+  .mod img { width: 100%; display: block; border-radius: 14px; border: 1px solid var(--line); }
+
+  .langs { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+  .langs span { font-size: 15px; border: 1px solid var(--line); border-radius: 99px; padding: 8px 16px; background: var(--card); }
+
+  footer { text-align: center; display: flex; flex-direction: column; gap: 14px; align-items: center; }
+  footer small { color: var(--muted); font-size: 13px; }
   .links { font: 12px "JetBrains Mono", monospace; color: var(--muted); }
-  @media (max-width: 640px) { h1 { font-size: 38px; } .intro p { font-size: 22px; } }
+
+  .rv { opacity: 0; transform: translateY(24px); transition: opacity .7s ease, transform .7s cubic-bezier(.2,.7,.2,1); transition-delay: var(--d, 0s); }
+  .rv.in { opacity: 1; transform: none; }
+  @media (prefers-reduced-motion: reduce) { .rv { opacity: 1; transform: none; transition: none; } .aurora i, .mark i { animation: none; } }
+
+  @media (max-width: 900px) {
+    .hero { grid-template-columns: 1fr; text-align: center; min-height: 0; } .mark { margin: 0 auto; } .hero p { margin-left: auto; margin-right: auto; } .cta { justify-content: center; }
+    .stackshot { height: 360px; max-width: 560px; width: 100%; margin: 0 auto; }
+    .stats { grid-template-columns: 1fr 1fr; }
+    .bento { grid-template-columns: 1fr 1fr; } .w2, .w3, .w4, .w6 { grid-column: span 2; }
+    .mod, .mod:nth-child(even) { grid-template-columns: 1fr; padding: 22px; } .mod:nth-child(even) .txt { order: 0; }
+  }
+  @media (max-width: 560px) {
+    h1 { font-size: 42px; } h2 { font-size: 30px; }
+    .stats { grid-template-columns: 1fr; }
+    .stackshot { height: 240px; }
+  }
 </style>
 </head>
 <body>
+<div class="aurora" aria-hidden="true"><i></i><i></i></div>
+<a class="lang" href="pl.html" hreflang="pl">PL</a>
 <div class="page">
-  <header>
-    <div class="mark"><i style="width:60%;opacity:.25"></i><i style="width:80%;opacity:.55"></i><i></i></div>
-    <h1>Save the clip <span>after</span> it happens.</h1>
-    <p class="sub">Always-on clip recorder and editor for Windows.</p>
-    <a class="btn" href="https://github.com/Wheatlay/Buffer/releases/latest">Download</a>
+  <header class="hero">
+    <div class="rv">
+      <div class="mark"><i style="width:60%;opacity:.25"></i><i style="width:80%;opacity:.55"></i><i></i></div>
+      <h1>Save the clip <span>after</span> it happens.</h1>
+      <p>Always-on clip recorder and editor for Windows. Small on purpose: no launcher, no account, no overlay, nothing to babysit.</p>
+      <div class="cta"><a class="btn" href="https://github.com/Wheatlay/Buffer/releases/latest">Download for Windows</a></div>
+    </div>
+    <div class="stackshot rv" style="--d:.15s">
+      <img src="screenshots/library.png" alt="Library">
+      <img src="screenshots/editor.png" alt="Editor">
+    </div>
   </header>
 
-  <section class="intro">
-    <p>Small on purpose. No launcher, no account, no overlay, nothing to babysit.</p>
+  <section>
     <div class="stats">
-      <div class="stat"><b>19<small> MB</small></b><span>the whole installer</span></div>
-      <div class="stat"><b>0</b><span>questions during install</span></div>
-      <div class="stat"><b>1</b><span>hotkey to save a clip</span></div>
+      <div class="stat rv"><b>18<small>MB</small><u>installer</u></b><span>the whole thing</span></div>
+      <div class="stat rv" style="--d:.08s"><b>1<u>hotkey</u></b><span>to save what just happened</span></div>
+      <div class="stat rv" style="--d:.16s"><b>3<u>audio tracks</u></b><span>game, voice chat, microphone</span></div>
+      <div class="stat rv" style="--d:.24s"><b>0<u>questions</u></b><span>during install</span></div>
     </div>
   </section>
 
-  <figure><img src="screenshots/library.png" alt="Library"><figcaption>Library. Every clip, sorted by game.</figcaption></figure>
-  <figure><img src="screenshots/editor.png" alt="Editor"><figcaption>Editor. Trim, pick a size, drag it into Discord.</figcaption></figure>
-
-  <section class="features">
-    <div><h2>Always on</h2><p>Keeps the last minutes in the background (NVENC when your GPU has it). One hotkey saves what just happened as an MP4.</p></div>
-    <div><h2>Three audio tracks</h2><p>Game, voice chat and microphone are saved separately, so you can mute or fix any of them later. Devices that disappear are picked up again, and Buffer warns you when your mic ends up in the game track.</p></div>
-    <div><h2>Big libraries, no lag</h2><p>Thousands of clips stay smooth. Sort by game or group by date, with favorites, search and bulk actions. Clips from other recorders are filed by their folder.</p></div>
-    <div><h2>Live EQ, optional</h2><p>A 7-band parametric EQ for your outputs and your mic, with presets, AutoEQ for your headphones, per-game presets and an output switch on a hotkey. No added delay; it runs on Equalizer APO, installed only if you turn the EQ on.</p></div>
-    <div><h2>Sound Switcher</h2><p>A tray mixer: every playback device and every app's volume, change the default output, scroll the icon to change volume, switch output or mic on a hotkey with a short popup. The EQ follows.</p></div>
-    <div><h2>RGB, optional</h2><p>Colour, brightness and power for your lights in one place, or a 3D/2D model of your desk with synced effects. Colour calibration, profiles and share codes. Runs on OpenRGB, installed only if you ask.</p></div>
-    <div><h2>Fan curves, optional</h2><p>Simple Quiet-to-Cool dials or Advanced curves, wiring and a case view with live speeds and airflow. Finds each fan by spinning it, imports FanControl. If Buffer stops, the fans go back to the board's settings. Needs admin approval once.</p></div>
-    <div><h2>Edit and export to size</h2><p>Trim, crop to 16:9, change speed, set volume and loudness per track on a zoomable timeline. Export for Discord (10 MB), Boost (50 MB) or 500 MB and drag it in.</p></div>
-    <div><h2>Speaks your language</h2><p>English, Polski, Deutsch, Español, Français, Українська, Türkçe, 日本語, 简体中文.</p></div>
+  <section>
+    <div class="head rv"><span class="eyebrow">The recorder</span><h2>Record, find, trim, share</h2></div>
+    <div class="bento">
+      <div class="tile w3 rv"><h3>Always on</h3><p>Keeps the last minutes in the background (NVENC when your GPU has it). One hotkey saves what just happened as an MP4.</p></div>
+      <div class="tile w3 rv" style="--d:.08s"><h3>Three audio tracks</h3><p>Game, voice chat and microphone are saved separately, so you can mute or fix any of them later. Devices that disappear are picked up again, and Buffer warns you when your mic ends up in the game track.</p></div>
+      <div class="tile w3 rv"><h3>Big libraries, no lag</h3><p>Thousands of clips stay smooth. Sort by game or group by date, with favorites, search and bulk actions. Clips from other recorders are filed by their folder.</p><div class="shot"><img src="screenshots/library.png" alt="Library"></div></div>
+      <div class="tile w3 rv" style="--d:.08s"><h3>Edit and export to size</h3><p>Trim, crop to 16:9, change speed, set volume and loudness per track on a zoomable timeline. Export for Discord (10 MB), Boost (50 MB) or 500 MB and drag it in.</p><div class="shot"><img src="screenshots/editor.png" alt="Editor"></div></div>
+    </div>
   </section>
 
-  <figure><img src="screenshots/eq.png" alt="Live EQ: 7-band parametric EQ with presets" onerror="this.closest('figure').style.display='none'"><figcaption>Live EQ. Seven bands, presets, one hotkey to switch output.</figcaption></figure>
-  <figure><img src="screenshots/sound-switcher.png" alt="Sound Switcher: tray mixer with per-app volume and output switching" onerror="this.closest('figure').style.display='none'"><figcaption>Sound Switcher. Every device and every app's volume.</figcaption></figure>
-  <figure><img src="screenshots/rgb.png" alt="RGB: lights of your PC on a 3D model of your desk" onerror="this.closest('figure').style.display='none'"><figcaption>RGB. All your lights on a model of your desk.</figcaption></figure>
-  <figure><img src="screenshots/fans.png" alt="Fan curves: curves and case view with live fan speeds" onerror="this.closest('figure').style.display='none'"><figcaption>Fans. Curves and a live view of your case.</figcaption></figure>
+  <section>
+    <div class="head rv"><span class="eyebrow">Optional extras</span><h2>Your whole setup, one tray icon</h2><p class="lead">Each one is off until you turn it on, and its helper is installed only then.</p></div>
+    <div class="mods">
+      <div class="mod rv"><div class="txt"><span class="eyebrow">Live EQ</span><h3>Seven bands, no added delay</h3><p>A 7-band parametric EQ for your outputs and your mic, with presets, AutoEQ for your headphones, per-game presets and an output switch on a hotkey. Runs on Equalizer APO, installed only if you turn the EQ on.</p></div><img src="screenshots/eq.png" alt="Live EQ: 7-band parametric EQ with presets"></div>
+      <div class="mod rv"><div class="txt"><span class="eyebrow">Sound Switcher</span><h3>Every device, every app</h3><p>A tray mixer: every playback device and every app's volume, change the default output, scroll the icon to change volume, switch output or mic on a hotkey with a short popup. The EQ follows.</p></div><img src="screenshots/sound-switcher.png" alt="Sound Switcher: tray mixer with per-app volume and output switching"></div>
+      <div class="mod rv"><div class="txt"><span class="eyebrow">RGB</span><h3>All your lights on a model of your desk</h3><p>Colour, brightness and power for your lights in one place, or a 3D/2D model of your desk with synced effects. Colour calibration, profiles and share codes. Runs on OpenRGB, installed only if you ask.</p></div><img src="screenshots/rgb.png" alt="RGB: lights of your PC on a 3D model of your desk"></div>
+      <div class="mod rv"><div class="txt"><span class="eyebrow">Fan curves</span><h3>Quiet to Cool, or full control</h3><p>Simple Quiet-to-Cool dials or Advanced curves, wiring and a case view with live speeds and airflow. Finds each fan by spinning it, imports FanControl. If Buffer stops, the fans go back to the board's settings. Needs admin approval once.</p></div><img src="screenshots/fans.png" alt="Fan curves: curves and case view with live fan speeds"></div>
+    </div>
+  </section>
 
-  <footer>
+  <section>
+    <div class="head rv"><span class="eyebrow">Speaks your language</span><h2>Nine languages</h2></div>
+    <div class="langs rv"><span>English</span><span>Polski</span><span>Deutsch</span><span>Español</span><span>Français</span><span>Українська</span><span>Türkçe</span><span>日本語</span><span>简体中文</span></div>
+  </section>
+
+  <footer class="rv">
     <a class="btn" href="https://github.com/Wheatlay/Buffer/releases/latest">Download for Windows</a>
     <small>Windows 10 and 11 · installs in a minute</small>
-    <code class="links">winget install Wheatlay.Buffer</code>
     <span class="links"><a href="https://github.com/Wheatlay/Buffer">Source on GitHub</a> · MIT license</span>
   </footer>
 </div>
+<script>
+  const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } }), { threshold: .15 });
+  document.querySelectorAll(".rv").forEach((el) => io.observe(el));
+  document.querySelectorAll(".tile").forEach((t) => t.addEventListener("pointermove", (e) => {
+    const r = t.getBoundingClientRect();
+    t.style.setProperty("--mx", e.clientX - r.left + "px");
+    t.style.setProperty("--my", e.clientY - r.top + "px");
+  }));
+</script>
 </body>
 </html>
