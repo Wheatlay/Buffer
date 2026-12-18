@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Buffer: Privacy Policy</title>
+<style>
+  :root { --bg: #0b0c0a; --text: #eef0e6; --muted: #8e9484; --line: #262a20; --acc: #c6f432; color-scheme: dark; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.6 system-ui, sans-serif; }
+  main { max-width: 760px; margin: 0 auto; padding: 48px 20px 80px; }
+  a { color: var(--acc); }
+  h1 { font-size: 36px; margin: 0 0 4px; letter-spacing: -.02em; }
+  h2 { font-size: 20px; margin: 36px 0 8px; border-top: 1px solid var(--line); padding-top: 24px; }
+  .muted { color: var(--muted); }
+  code { font-family: ui-monospace, Consolas, monospace; font-size: 13px; }
+</style>
+</head>
+<body>
+<main>
+<p><a href="./">&larr; Buffer</a></p>
+<h1>Privacy Policy</h1>
+<p class="muted">Applies to the Buffer desktop app for Windows (all versions). Last updated: 18.12.2026.</p>
+
+<h2>Summary</h2>
+<p>Buffer records and stores everything on your own PC. It has no accounts, no telemetry, no analytics, no ads and no
+crash reporting. Your recordings, audio and settings are never uploaded or sent to the developer or anyone else.</p>
+
+<h2>What Buffer records</h2>
+<p>While recording is on, Buffer captures your screen (the chosen monitor) and up to three audio tracks: game / system
+audio, voice-chat audio (for example Discord) and your microphone. You choose the sources, and you can turn any of them
+off or stop recording at any time in Settings or from the tray icon.</p>
+
+<h2>Where it is stored and for how long</h2>
+<ul>
+  <li><b>Rolling buffer:</b> the last few minutes (the length you set) are kept as short temporary segments in
+  <code>%LOCALAPPDATA%\moments-lite\buffer</code>. Older segments are overwritten continuously; nothing older than the
+  buffer length is kept.</li>
+  <li><b>Saved clips:</b> only when you press the save shortcut (or Save in the app/tray) is a clip written as an MP4 to
+  your clips folder (default <code>%USERPROFILE%\Videos\Buffer</code>, changeable in Settings). Clips and exports stay
+  until you delete them, in the app's library or in File Explorer.</li>
+  <li><b>Settings:</b> stored as files in <code>%APPDATA%\moments-lite</code> and <code>%APPDATA%\Buffer</code>
+  (recording, EQ, RGB, fan settings, favourites).</li>
+</ul>
+<p><b>Deleting your data:</b> delete clips in the library or the clips folder. Uninstalling Buffer removes the app; to
+remove everything, also delete the folders listed above.</p>
+
+<h2>What leaves your PC</h2>
+<p>Recordings, audio and settings never leave your PC unless you share a clip yourself (for example by dragging it into
+another app). Buffer makes only these network requests, none of which contain personal data or recordings:</p>
+<ul>
+  <li><b>Update check:</b> downloads <code>latest.json</code> and, if you accept, the new installer from GitHub
+  (<code>github.com/Wheatlay/Buffer</code>).</li>
+  <li><b>Optional components, only when you turn them on:</b> Equalizer APO (SourceForge), OpenRGB and PawnIO (GitHub),
+  the fan-control library (GitHub), and headphone EQ profiles from the AutoEq project (GitHub).</li>
+</ul>
+<p>These downloads are ordinary HTTPS requests, so the hosting service (GitHub, SourceForge) sees your IP address under
+its own privacy policy. Buffer sends no identifiers of its own.</p>
+
+<h2>Sharing and processors</h2>
+<p>The developer receives no data from Buffer. No data is sold, shared with third parties or processed by any service
+provider on the developer's behalf.</p>
+
+<h2>Consent</h2>
+<p>Recording starts after you finish (or skip) the first-run setup, which shows which screen and audio sources will be
+captured. Windows shows its own microphone-in-use indicator while the microphone is recorded. You can change sources,
+pause or stop recording, and remove Buffer from startup in Settings. If you record other people (for example a voice
+call), you are responsible for having their consent where the law requires it.</p>
+
+<h2>Children</h2>
+<p>Buffer collects no data from anyone, including children.</p>
+
+<h2>Changes and contact</h2>
+<p>Changes to this policy are published on this page and in the project's
+<a href="https://github.com/Wheatlay/Buffer/commits/main/docs/privacy.html">history</a>. Questions:
+<a href="https://github.com/Wheatlay/Buffer/issues">GitHub issues</a>.</p>
+</main>
+</body>
+</html>
