@@ -115,6 +115,8 @@ pub fn start(shared: &Arc<Shared>) -> Result<(), String> {
         reminded: 0,
     });
     drop(slot);
+    // with recording switched off the sources are closed: open them for this recording
+    crate::tray::apply_app_sources(shared);
     log("long recording started");
     Ok(())
 }
@@ -261,6 +263,7 @@ pub fn stop(shared: &Arc<Shared>) -> Result<Option<PathBuf>, String> {
         l
     };
     log(&format!("long recording stopped after {} s, {} MB", l.started.elapsed().as_secs(), l.bytes / 1_000_000));
+    crate::tray::apply_app_sources(shared);
     // settings changed during the recording were held back; apply them now
     if shared.restart_pending.swap(false, Ordering::Relaxed) {
         shared.restart.store(true, Ordering::Relaxed);

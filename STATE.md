@@ -26,6 +26,9 @@ no bloat, no launcher/update breakage, a richer editor, and a size-targeted expo
   only when `%LOCALAPPDATA%\Discord` exists (`discord_installed`).
 - Config: `%APPDATA%\moments-lite\recorder.json` (UI: Ustawienia â†’ Nagrywanie). fps, width, bitrate, buffer length,
   monitor, hotkey, devices, audio offset (ms). Control: `ml-recorder status|save|reload|quit` on 127.0.0.1:47821.
+- Recording off (`recorder.json: recording_on`, the Turn off button) stops only screen and microphone capture; the process stays,
+  because it also hosts EQ, sound, RGB, fans, shortcuts and tray. A manual long recording still works while it is off.
+  Only `quit` (tray "Quit Buffer") ends everything; never use it to stop recording.
 - Autostart: HKCU Run key (`ml-recorder install-autostart`), done by the installer and by Settings.
 
 ## UI (design handoff "Moments Lite")

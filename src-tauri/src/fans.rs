@@ -26,7 +26,7 @@ pub async fn fans_status() -> Value {
         Ok(v) => v,
         Err(_) => json!({
             "installed": tauri::async_runtime::spawn_blocking(ml_fans::install::installed).await.unwrap_or(false),
-            "enabled": false, "connected": false, "downloadable": ml_fans::install::downloadable(),
+            "recorder": false, "enabled": false, "connected": false, "downloadable": ml_fans::install::downloadable(),
             "dev_build": ml_fans::install::local_zip().is_some(),
         }),
     }
@@ -99,10 +99,10 @@ try {
 }
 
 /// Starts the pairing probe: each board fan is spun up for a few seconds and paired with the speed sensor that answers.
-/// Progress is in `fans_status().probe`.
+/// Progress is in `fans_status().probe`. `stop` ends a running one and gives its fan back.
 #[tauri::command]
-pub async fn fans_probe() -> Result<(), String> {
-    send("fans-probe-start".into()).await.map(|_| ())
+pub async fn fans_probe(stop: Option<bool>) -> Result<(), String> {
+    send(if stop == Some(true) { "fans-probe-stop" } else { "fans-probe-start" }.into()).await.map(|_| ())
 }
 
 /// Holds one control at `pct` for `secs` (at most 15 s; the recorder ends it by itself), or ends a boost with `id` = None.

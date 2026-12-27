@@ -27,6 +27,9 @@ pub struct SourceCfg {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Config {
+    /// The background recording itself. Off = no screen or microphone capture, while this process keeps running
+    /// everything else it hosts (EQ, sound, RGB, fans, shortcuts, tray).
+    pub recording_on: bool,
     /// Where finished clips are written (same folder the editor scans).
     pub output_dir: String,
     /// Put every clip into a sub-folder named after the game.
@@ -103,6 +106,7 @@ pub struct Config {
 impl Default for Config {
     fn default() -> Self {
         Config {
+            recording_on: true,
             output_dir: default_output_dir(),
             per_game_folders: true,
             post_roll_seconds: 15,
@@ -218,6 +222,12 @@ fn migrate_quality(v: &mut serde_json::Value) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_config_from_before_the_switch_keeps_recording() {
+        let c: Config = serde_json::from_str("{}").unwrap();
+        assert!(c.recording_on);
+    }
 
     #[test]
     fn legacy_bitrates_map_to_levels() {

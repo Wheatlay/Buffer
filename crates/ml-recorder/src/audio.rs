@@ -30,6 +30,8 @@ pub enum Kind {
 /// Where a source takes its sound from, besides the plain device-loopback default.
 #[derive(Clone, PartialEq, Eq, Debug)]
 pub enum AppSource {
+    /// Recording is switched off: the device (and the microphone) stays closed.
+    Off,
     /// Normal: loopback of the configured playback device / the microphone.
     None,
     /// Only the sound of this program (and its child processes), e.g. the chat app.
@@ -57,7 +59,7 @@ pub struct Sink {
     pub device_name: Mutex<String>,
     pub role: Mutex<&'static str>,
     /// A short code for the UI to translate: `live`, `starting`, `wait_device:<name>`, `wait_app:<stem>`, `wait_game`,
-    /// `no_device` or `error:<details>`.
+    /// `off`, `no_device` or `error:<details>`.
     pub status: Mutex<String>,
     /// Bumped when the configuration changes so the capture thread re-evaluates immediately.
     pub generation: AtomicU32,
@@ -345,7 +347,7 @@ fn capture_app_once(sink: &Sink, stop: &AtomicBool, src: &AppSource) -> Result<(
         AppSource::IncludeStem(s) => (crate::win::find_root_pid(s), true, s.clone()),
         AppSource::ExcludeStem(s) => (crate::win::find_root_pid(s), false, s.clone()),
         AppSource::IncludePid(p) => (crate::win::pid_alive(*p).then_some(*p), true, String::new()),
-        AppSource::None => return Err("no application source".into()),
+        AppSource::None | AppSource::Off => return Err("no application source".into()),
     };
     let Some(pid) = pid else {
         *sink.role.lock().unwrap() = Role::Waiting.label();
@@ -375,7 +377,7 @@ fn capture_app_once(sink: &Sink, stop: &AtomicBool, src: &AppSource) -> Result<(
                 let now = match &src {
                     AppSource::IncludeStem(s) | AppSource::ExcludeStem(s) => crate::win::find_root_pid(s),
                     AppSource::IncludePid(p) => crate::win::pid_alive(*p).then_some(*p),
-                    AppSource::None => None,
+                    AppSource::None | AppSource::Off => None,
                 };
                 if now != Some(pid) {
                     gone.store(true, Ordering::Relaxed);
@@ -433,6 +435,7 @@ fn app_loop(
 fn run_source(sink: &Sink, stop: &AtomicBool) -> Result<(), String> {
     let app = sink.app.lock().unwrap().clone();
     match app {
+        AppSource::Off => Err("off".into()),
         AppSource::None => capture_once(sink, stop),
         AppSource::ExcludeStem(ref s) if crate::win::find_root_pid(s).is_none() => capture_once(sink, stop),
         other => capture_app_once(sink, stop, &other),
@@ -471,7 +474,7 @@ pub fn spawn_capture(sink: Arc<Sink>, stop: Arc<AtomicBool>) {
 /// chat app, the game) or for a kind of device the PC does not have is expected, not a fault; a missing chosen device
 /// or a failed capture is. Anything that is not one of our codes is a raw error and becomes `error:<details>`.
 fn down_status(err: &str) -> (String, bool) {
-    if err.starts_with("wait_app:") || err == "wait_game" || err == "no_device" {
+    if err.starts_with("wait_app:") || err == "wait_game" || err == "off" || err == "no_device" {
         (err.to_string(), false)
     } else if err.starts_with("wait_device:") {
         (err.to_string(), true)
@@ -488,6 +491,7 @@ mod tests {
     fn only_real_problems_count_as_faults() {
         assert_eq!(down_status("wait_app:discord"), ("wait_app:discord".to_string(), false), "chat app not running");
         assert_eq!(down_status("wait_game"), ("wait_game".to_string(), false), "the game just exited");
+        assert_eq!(down_status("off"), ("off".to_string(), false), "recording switched off");
         assert_eq!(down_status("no_device"), ("no_device".to_string(), false), "a PC without a microphone");
         assert_eq!(down_status("wait_device:Headset"), ("wait_device:Headset".to_string(), true), "a chosen device is gone");
         assert_eq!(down_status("0x88890004"), ("error:0x88890004".to_string(), true), "the capture died");

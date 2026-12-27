@@ -78,6 +78,31 @@ Source of the feature list: the official FanControl docs (https://getfancontrol.
   Mix = Max, ids mapped), Detect probe on the real board (fans 1, 2, 4, 5 answered +274 to +1487 rpm; three empty headers did not).
 - Not done: per-game profiles, tray/flyout, schedule, RGB link (not asked for), AMD/Intel GPU tests, release hosting of the helper zip.
 
+## Microphone tuning experiment (2026-12-27, scripts only, not in the app)
+Idea: measure loudness per fan group and cooling under a fixed load, then give up speed that is loud but barely cools.
+- Noise at the desk, dB(A) above everything at 30 % (Fold 6 via `scrcpy --audio-source=mic-unprocessed`; the Arctis 5 mic agrees in shape):
+  GPU 45/60/80/100 % = +2 (disturbed)/+4.5/+10.5/+16.7; case top 0/+2/+5.5/+8; case front+rear 0/+1/+2/+3; CPU 0/0/+1.5/+2.5.
+- All groups together, GPU ~326 W: 60 % = 80-82 C and rising, 80 % = 77 C, 100 % = 75 C.
+- One group changed from all at 60 %, GPU ~280 W, CPU ~69 W, 55 s steps: front+rear 100 % = GPU about -1 to -3 C (load was
+  interrupted, weak number); top 100 % = GPU 0, CPU about -2 C; CPU fans 100 % = under 1 C; GPU 80 % = GPU -2 to -3 C but CPU about +3 C.
+  GPU 45 % with front 100 % did not hold: 83 C and rising.
+- Applied on the dev PC 2026-12-27 as fan profile "Po strojeniu" (old one: "Przed strojeniem"). OPEN: the new curves were never checked under load;
+  then decide on the in-app feature.
+- Method notes: test speeds as Mix(max) of a flat curve and an 82-88 C safety ramp, so a dead script cannot cook anything; put a reference step
+  between tests (the case keeps warming for minutes); log power and drop steps where it moved; the board's Fan #6 rpm drops to 0 at random.
+- Load: a ModernGL shader with a rest share (NVIDIA draws ~full power until the rest is long) + numpy workers. scrcpy was installed with
+  `winget install Genymobile.scrcpy` for this (remove: `winget uninstall Genymobile.scrcpy`).
+
+## Critical pass (2026-12-27)
+- The probe is interruptible (`fans-probe-stop`, disable, quit, another fan program): it ends within a second and releases the control it was
+  trying. The page sends the stop when the Detect window closes.
+- The page sends the setup only when something changed (`flush` in `fans.js`): an unconditional send on leaving overwrote what Detect had paired.
+- A changed fail-safe speed goes to the helper at the next tick. A wizard stop ends when a CPU / GPU temperature reaches 85 C (`too_hot`).
+- Disconnected = readings cleared and a "Reconnecting" chip. `fans_status` has `recorder: false` when nothing answers.
+- Curve engine: Sync falls back to the hardware's own percent for a control Buffer does not drive; following itself = fail-safe; an avoid range
+  never goes below the minimum.
+- `profile_changed` in the status (setup differs from the active profile) drives "Save changes" and the undo after loading another profile.
+
 ## Style rules that apply
 `DESIGN.md` (lime = now, faded = trail, set value = line + playhead, live value = scan), short UI text with tooltips,
 all strings through `App.t()` in 9 locales, lists update in place (no flash on click), 32 px hit areas, undo toasts.

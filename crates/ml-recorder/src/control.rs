@@ -79,6 +79,7 @@ pub fn status_json(shared: &Shared) -> serde_json::Value {
     json!({
         "recording": shared.recording.load(Ordering::Relaxed),
         "idle": shared.idle.load(Ordering::Relaxed),
+        "off": crate::session::switched_off(shared),
         "hotkey_hits": shared.hotkey_hits.load(Ordering::Relaxed),
         "kbps": shared.kbps_now.load(Ordering::Relaxed),
         "cpu_pct": shared.cpu_x10.load(Ordering::Relaxed) as f64 / 10.0,
@@ -120,6 +121,7 @@ pub fn status_json(shared: &Shared) -> serde_json::Value {
 fn needs_restart(old: &Config, new: &Config) -> bool {
     let live = |c: &Config| {
         let mut c = c.clone();
+        c.recording_on = true; // the session loop watches it
         c.hotkey.clear();
         c.record_hotkey.clear();
         c.output_hotkey.clear();
@@ -180,7 +182,16 @@ fn handle(shared: &Arc<Shared>, stream: TcpStream) {
                 shared.sinks[1].set_cfg(cfg.chat.clone());
                 shared.sinks[2].set_cfg(cfg.mic.clone());
                 let restart = needs_restart(&shared.cfg.lock().unwrap(), &cfg);
-                *shared.cfg.lock().unwrap() = cfg;
+                let turned_off = {
+                    let mut cur = shared.cfg.lock().unwrap();
+                    let turned_off = cur.recording_on && !cfg.recording_on;
+                    *cur = cfg;
+                    turned_off
+                };
+                // a long recording in progress is finished and saved, not left running
+                if turned_off && crate::longrec::active(shared) {
+                    crate::longrec::stop_async(shared, None);
+                }
                 crate::tray::apply_app_sources(shared);
                 // shortcuts, sound/tray options, language and theme are read live: no reason to cut the buffer
                 if restart {
@@ -272,6 +283,7 @@ mod tests {
         let mut c = old.clone();
         c.output_cycle = vec!["{0.0.0.00000000}.{abc}".into()];
         c.audio_tray = false;
+        c.recording_on = false;
         c.output_hotkey = "Ctrl+PgDn".into();
         assert!(!super::needs_restart(&old, &c), "mixer and shortcut options are read live");
         c.fps = 60;

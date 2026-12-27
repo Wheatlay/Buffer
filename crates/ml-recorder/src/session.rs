@@ -159,7 +159,14 @@ pub fn log(msg: &str) {
 
 /// Is there recorded footage on disk that a save could use (even if recording has stopped since)?
 pub fn has_buffer() -> bool {
-    segments().iter().any(|p| fs::metadata(p).map(|m| m.len() > 4096).unwrap_or(false))
+    let all = segments().into_iter().filter(|p| fs::metadata(p).map(|m| m.len() > 4096).unwrap_or(false)).collect();
+    !fresh_tail(all).is_empty()
+}
+
+/// Recording is switched off in the settings. A long recording started by hand still runs, and ends back in "off".
+pub fn switched_off(shared: &Shared) -> bool {
+    let on = shared.cfg.lock().unwrap().recording_on;
+    !on && !crate::longrec::active(shared)
 }
 
 pub fn segments() -> Vec<PathBuf> {
@@ -508,6 +515,11 @@ fn run_session(shared: &Arc<Shared>) -> Result<(), String> {
     let mut video = FrameWatch::new();
     let mut no_game_since: Option<Instant> = None;
     loop {
+        if switched_off(shared) {
+            finish(&mut child, &stop);
+            log("recording switched off");
+            return Ok(());
+        }
         let long = crate::longrec::active(shared);
         if shared.cfg.lock().unwrap().game_only && !long {
             if shared.active_game.lock().unwrap().is_none() {
@@ -602,6 +614,15 @@ impl FrameWatch {
 pub fn supervise(shared: Arc<Shared>) {
     let mut backoff = 2u64;
     while !shared.quit.load(Ordering::Relaxed) {
+        // switched off: this process stays, it also hosts the EQ, sound, RGB and fans
+        if switched_off(&shared) {
+            shared.idle.store(false, Ordering::Relaxed);
+            shared.recording.store(false, Ordering::Relaxed);
+            shared.restart.store(false, Ordering::Relaxed);
+            shared.last_error.lock().unwrap().clear();
+            thread::sleep(Duration::from_millis(250));
+            continue;
+        }
         // "record only games": wait without capturing until a game is running
         let waiting = {
             let c = shared.cfg.lock().unwrap();

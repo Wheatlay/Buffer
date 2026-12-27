@@ -82,6 +82,8 @@ struct St {
     reset_engine: bool,
     /// `fans-probe-start`: the worker spins each control up in turn and pairs it with the fan that answered
     probe_req: bool,
+    /// `fans-probe-stop`: the running probe gives its fan back and ends within a second
+    probe_stop: bool,
     probe: Probe,
     /// `fans-boost`: one control held at a speed until then (the setup wizard spins a fan so the user can see which it is);
     /// it ends by itself, so a page that goes away leaves nothing loud behind
@@ -112,7 +114,7 @@ static HUB: OnceLock<Arc<Hub>> = OnceLock::new();
 pub fn init() {
     let hub = Arc::new(Hub { st: Mutex::new(St { file: File::load(), ..St::default() }), cv: Condvar::new() });
     let w = hub.clone();
-    thread::Builder::new().name("fans".into()).spawn(move || Worker { hub: w, client: None, engine: Engine::new(), sent: HashMap::new(), seen: 0, started: Instant::now() }.run()).expect("spawn fans thread");
+    thread::Builder::new().name("fans".into()).spawn(move || Worker { hub: w, client: None, engine: Engine::new(), sent: HashMap::new(), seen: 0, started: Instant::now(), failsafe: 100.0 }.run()).expect("spawn fans thread");
     let _ = HUB.set(hub);
 }
 
@@ -160,12 +162,14 @@ impl Hub {
         let (installed, st) = (install::installed(), self.lock());
         let values: BTreeMap<&String, f32> = st.readings.iter().map(|(k, v)| (k, *v)).collect();
         json!({
-            "ok": true, "installed": installed, "enabled": st.file.enabled, "connected": st.connected, "admin": st.admin,
+            "ok": true, "installed": installed, "enabled": st.file.enabled, "connected": st.connected, "admin": st.admin, "recorder": true,
             "version": st.version, "error": st.error, "downloadable": install::downloadable(), "dev_build": install::local_zip().is_some(),
             "conflicts": st.conflicts.iter().map(|(n, g)| json!({ "name": n, "gpu_only": g })).collect::<Vec<_>>(),
             "sensors": st.sensors.iter().map(|s| json!({ "id": s.id, "name": s.name, "hw": s.hw, "hw_type": s.hw_type, "kind": s.kind, "control": s.control })).collect::<Vec<_>>(),
             "probe": st.probe, "boost": st.boost.as_ref().filter(|b| b.2 > Instant::now()).map(|b| &b.0), "values": values, "outputs": st.outputs, "taken": st.taken, "failed": st.failed,
             "setup": st.file.setup, "profiles": st.file.profiles.keys().collect::<Vec<_>>(), "profile": st.file.active_profile,
+            // the setup was changed since that profile was saved or loaded
+            "profile_changed": st.file.active_profile.as_ref().and_then(|n| st.file.profiles.get(n)).is_some_and(|p| *p != st.file.setup),
         })
     }
 
@@ -255,7 +259,16 @@ impl Hub {
                 }
                 st.probe = Probe { running: true, ..Probe::default() };
                 st.probe_req = true;
+                st.probe_stop = false;
                 self.poke(&mut st);
+                json!({ "ok": true })
+            }
+            // waits until the fan being tried is handed back, so the caller sees the final state
+            "fans-probe-stop" => {
+                let mut st = self.lock();
+                st.probe_stop = true;
+                self.poke(&mut st);
+                let _ = self.cv.wait_timeout_while(st, Duration::from_secs(5), |s| s.probe.running);
                 json!({ "ok": true })
             }
             // `fans-boost <control id> <percent> <seconds>` holds one control at a speed for at most 15 s (the page renews it
@@ -323,6 +336,15 @@ struct Worker {
     sent: HashMap<String, f32>,
     seen: u64,
     started: Instant,
+    /// the fail-safe speed the helper knows
+    failsafe: f32,
+}
+
+/// A processor or graphics card this warm must not have a fan stopped by the wizard.
+const HOT: f32 = 85.0;
+
+fn too_hot(r: &Readings) -> bool {
+    r.iter().any(|(id, v)| id.contains("/temperature/") && ["/amdcpu", "/intelcpu", "/gpu"].iter().any(|p| id.starts_with(p)) && *v >= HOT)
 }
 
 impl Worker {
@@ -349,8 +371,16 @@ impl Worker {
                 continue;
             }
             if self.client.is_some() && std::mem::take(&mut self.hub.lock().probe_req) {
-                if let Err(e) = self.probe() {
+                let r = self.probe();
+                // the probe moved the fans behind the curves' back: whatever its end, everything is sent again
+                self.sent.clear();
+                self.engine.reset();
+                if let Err(e) = r {
                     log(&format!("fans probe: {e}"));
+                    let current = self.hub.lock().probe.current.take();
+                    if let (Some(id), Some(c)) = (current, self.client.as_mut()) {
+                        let _ = c.release(&[id]);
+                    }
                     let mut st = self.hub.lock();
                     st.probe.running = false;
                     st.probe.done = true;
@@ -393,6 +423,8 @@ impl Worker {
         if !on {
             st.taken.clear();
             st.outputs.clear();
+            // the last temperatures must not look live
+            st.readings.clear();
         }
         self.hub.cv.notify_all();
     }
@@ -416,6 +448,7 @@ impl Worker {
         let (version, admin) = c.hello()?;
         // if we ever go quiet (a crash) the helper puts what we touched to the fail-safe speed on its own
         c.failsafe(setup.failsafe, 10.0)?;
+        self.failsafe = setup.failsafe;
         let sensors = c.list()?;
         {
             let mut st = self.hub.lock();
@@ -436,6 +469,10 @@ impl Worker {
 
     fn tick(&mut self, setup: &Setup) -> Result<(), String> {
         let c = self.client.as_mut().ok_or("not connected")?;
+        if self.failsafe != setup.failsafe {
+            c.failsafe(setup.failsafe, 10.0)?;
+            self.failsafe = setup.failsafe;
+        }
         let reading = c.read()?;
         let procs = crate::away::snapshot();
         let conflicts = crate::away::fan_conflicts(&procs);
@@ -444,7 +481,7 @@ impl Worker {
         // a wizard boost replaces that one control's curve until it runs out
         let boost = {
             let mut st = self.hub.lock();
-            if st.boost.as_ref().is_some_and(|b| b.2 <= Instant::now()) {
+            if st.boost.as_ref().is_some_and(|b| b.2 <= Instant::now() || (b.1 < 50.0 && too_hot(&reading.values))) {
                 st.boost = None;
             }
             st.boost.clone()
@@ -490,11 +527,29 @@ impl Worker {
         st.error.clear();
         st.readings = reading.values;
         st.outputs = self.engine.outputs.clone();
+        if let Some((id, pct, _)) = boost {
+            st.outputs.insert(id, pct);
+        }
         st.taken = reading.taken;
         st.failed = reading.failed;
         st.conflicts = conflicts;
         self.hub.cv.notify_all();
         Ok(())
+    }
+
+    /// One second of the probe; an error when it has to end now (stopped by the user, turned off, Buffer closing, another
+    /// fan program started).
+    fn probe_wait(&self) -> Result<(), String> {
+        let st = self.hub.lock();
+        let (st, _) = self.hub.cv.wait_timeout_while(st, Duration::from_secs(1), |s| !s.quit && !s.probe_stop && s.file.enabled).unwrap();
+        if st.quit || st.probe_stop || !st.file.enabled {
+            return Err("stopped".into());
+        }
+        drop(st);
+        match crate::away::fan_conflicts(&crate::away::snapshot()).iter().find(|c| !c.1) {
+            Some((name, _)) => Err(format!("{name} is running")),
+            None => Ok(()),
+        }
     }
 
     /// Pairs every board control with the fan that answers when it is driven to 100 %. The curve loop is paused meanwhile;
@@ -514,19 +569,21 @@ impl Worker {
                 st.probe.current = Some(id.clone());
                 self.hub.cv.notify_all();
             }
-            let c = self.client.as_mut().ok_or("not connected")?;
-            let before = rpms(&c.read()?);
-            c.set(&[(id.clone(), 100.0)])?;
+            let before = rpms(&self.client.as_mut().ok_or("not connected")?.read()?);
+            self.client.as_mut().ok_or("not connected")?.set(&[(id.clone(), 100.0)])?;
             let mut after = before.clone();
             for _ in 0..7 {
-                thread::sleep(Duration::from_secs(1));
-                after = rpms(&c.read()?);
+                self.probe_wait()?;
+                after = rpms(&self.client.as_mut().ok_or("not connected")?.read()?);
             }
-            c.release(&[id.clone()])?;
+            self.client.as_mut().ok_or("not connected")?.release(&[id.clone()])?;
             let found = ml_fans::pair::answering_fan(&before, &after, 150.0);
             self.hub.lock().probe.results.push((id.clone(), found.as_ref().map(|f| f.0.clone()), found.map_or(0.0, |f| f.1)));
-            thread::sleep(Duration::from_secs(2)); // the fan slows down again before the next one is tried
-            self.client.as_mut().ok_or("not connected")?.read()?;
+            // the fan slows down again before the next one is tried
+            for _ in 0..2 {
+                self.probe_wait()?;
+                self.client.as_mut().ok_or("not connected")?.read()?;
+            }
         }
         let mut st = self.hub.lock();
         let results = st.probe.results.clone();
@@ -549,8 +606,6 @@ impl Worker {
         st.probe.running = false;
         st.probe.done = true;
         st.probe.current = None;
-        self.sent.clear();
-        self.engine.reset();
         self.hub.cv.notify_all();
         Ok(())
     }
@@ -563,5 +618,20 @@ impl Worker {
         self.sent.clear();
         self.engine.reset();
         self.set_connected(false, "");
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_a_hot_processor_or_card_forbids_stopping_a_fan() {
+        let r = |id: &str, v: f32| Readings::from([(id.to_string(), v)]);
+        assert!(too_hot(&r("/amdcpu/0/temperature/2", 90.0)));
+        assert!(too_hot(&r("/gpu-nvidia/0/temperature/0", 85.0)));
+        assert!(!too_hot(&r("/gpu-nvidia/0/temperature/0", 60.0)));
+        assert!(!too_hot(&r("/lpc/nct6797d/0/temperature/4", 110.0)), "unused board inputs read nonsense");
+        assert!(!too_hot(&r("/gpu-nvidia/0/load/0", 99.0)), "a load is not a temperature");
     }
 }

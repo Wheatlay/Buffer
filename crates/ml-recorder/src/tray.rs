@@ -132,7 +132,7 @@ enum State {
     Problem,
     /// Not recording although it should (ffmpeg failed, ...): red logo + X.
     Stopped,
-    /// Waiting for a game ("record only games"): grey logo + pause bars.
+    /// Waiting for a game ("record only games") or switched off: grey logo + pause bars.
     Idle,
     /// Just started: grey logo until the first segment arrives.
     Starting,
@@ -284,6 +284,9 @@ fn state_of(shared: &session::Shared) -> (State, String) {
     }
     if let Some(secs) = crate::longrec::elapsed_secs(shared) {
         return (State::LongRec, crate::lang::f("tip.longrec", &[("t", &clock(secs))]));
+    }
+    if session::switched_off(shared) {
+        return (State::Idle, crate::lang::t("tip.off"));
     }
     if shared.idle.load(Ordering::Relaxed) {
         return (State::Idle, crate::lang::t("tip.idle"));
@@ -441,6 +444,13 @@ pub(crate) fn open_editor() {
 /// the chat app is split from the game, and "game only" records just the game's own sound.
 pub fn apply_app_sources(shared: &session::Shared) {
     let cfg = shared.cfg.lock().unwrap().clone();
+    if session::switched_off(shared) {
+        for s in &shared.sinks {
+            s.set_app(AppSource::Off);
+        }
+        return;
+    }
+    shared.sinks[2].set_app(AppSource::None);
     let chat_app = cfg.chat_app.trim().to_lowercase();
     let chat_app = chat_app.trim_end_matches(".exe").to_string();
     shared.sinks[1].set_app(if chat_app.is_empty() { AppSource::None } else { AppSource::IncludeStem(chat_app.clone()) });
@@ -1039,7 +1049,7 @@ pub fn run(shared: Arc<session::Shared>, _hotkey: String, popups: Receiver<Popup
                                 {
                                     tick_shared.restart.store(true, Ordering::Relaxed);
                                 }
-                                if !notified.contains(&fg.pid) {
+                                if cfg.recording_on && !notified.contains(&fg.pid) {
                                     // the session needs a few seconds to come up after a game launch, a restart or an
                                     // update: wait for it (the normal "Buffer active" popup) before raising an alarm
                                     let seen = *first_seen.entry(fg.pid).or_insert_with(std::time::Instant::now);

@@ -15,6 +15,7 @@ App.RecUI = (function () {
   /** A program's name from its exe stem ("discord" → "Discord"). */
   const appName = (stem) => (stem && CHAT_APPS().find(([v]) => v === stem)?.[1]) || stem || "";
   const BASE = {
+    recording_on: true,
     output_dir: "", per_game_folders: true, post_roll_seconds: 15, game_only: false, follow_game_monitor: true, chat_app: "",
     buffer_seconds: 120, fps: 30, width: 1920, video_kbps: 14000, quality: "std", monitor: 0,
     encoder: "auto", audio_offset_ms: 0, hotkey: "Alt+Q", record_hotkey: "Alt+R", output_hotkey: "", output_cycle: [], audio_tray: true, keep_volume: false, wake_display_audio: true, output_popup: true, mic_hotkey: "", hidden_outputs: [], popup: true, sounds: true, game_sound: true, sound_level: "normal", extra_games: [], ignore_apps: [],
@@ -449,8 +450,12 @@ App.RecUI = (function () {
       } catch (e) { App.toast(App.t("rec.notRunning", { err: e }), "err"); }
     } });
     const toggleBtn = h("button", { class: "btn", onClick: async () => {
-      if (S.recorder) { App.Rec.expectDown = Date.now(); await api.invoke("recorder_cmd", { cmd: "quit" }).catch(() => {}); }
-      else await api.invoke("recorder_launch").catch((e) => App.toast(String(e), "err"));
+      // only the recording: the recorder process also runs the EQ, sound, RGB and fans, so it is never quit from here
+      const on = !S.recorder || !!S.recorder.off;
+      try {
+        await save({ recording_on: on });
+        if (!S.recorder) await api.invoke("recorder_launch");
+      } catch (e) { App.toast(String(e), "err"); }
       setTimeout(App.Rec.refresh, 1500);
     } });
     const longBtn = h("button", { class: "btn", title: App.t("long.tip"),
@@ -634,6 +639,7 @@ App.RecUI = (function () {
     const down = r ? r.sources.filter(App.srcFaulty).map((s) => s.name) : [];
     let state = "on", t = App.t("st.on"), l = "";
     if (!r) { state = "off"; t = App.t("st.off"); l = App.t("st.offL"); }
+    else if (r.off) { state = "off"; t = App.t("st.recOff"); l = App.t("st.offL"); }
     else if (r.idle) { state = "idle"; t = App.t("st.idle"); l = App.t("st.idleL"); }
     else if (!r.recording) { state = "off"; t = App.t("st.stopped"); l = r.last_error || ""; }
     else if (down.length) { state = "warn"; t = App.t("st.warn"); l = App.t("st.down", { list: down.join(", ") }); }
@@ -648,10 +654,11 @@ App.RecUI = (function () {
     title.textContent = t;
     line.textContent = l;
     saveBtn.disabled = !r || (!r.recording && !r.idle);
-    longBtn.disabled = !r || (!r.recording && !r.idle && !lg);
+    longBtn.disabled = !r || (!r.recording && !r.idle && !r.off && !lg);
     longBtn.textContent = lg ? App.t("long.stop") : App.t("long.start");
-    toggleBtn.textContent = r ? App.t("st.stop") : App.t("st.start");
-    toggleBtn.title = r ? App.t("st.stopTip") : "";
+    const running = r && !r.off;
+    toggleBtn.textContent = running ? App.t("st.stop") : App.t("st.start");
+    toggleBtn.title = running ? App.t("st.stopTip") : "";
     if (sumLoad && sumLoad.text.isConnected) {
       // measured while the recorder runs (bars, exact values in the tooltip); before that, the estimate from the encoder
       if (r && r.cpu_pct != null) {
@@ -1055,6 +1062,7 @@ App.RecUI = (function () {
     }
     /* The last step starts recording with the chosen settings, so the shortcut can really be tested. */
     async function armRecorder() {
+      w.cfg.recording_on = true;
       await persist();
       if (S.recorder) await api.invoke("recorder_cmd", { cmd: "reload" }).catch(() => {});
       else { await api.invoke("recorder_launch").catch((e) => App.toast(String(e), "err")); await sleep(1500); }

@@ -123,7 +123,8 @@ impl Engine {
         }
         for c in &setup.curves {
             if let Kind::Sync { control, offset, proportional } = &c.kind {
-                let v = self.outputs.get(control).map(|o| if *proportional { o * (1.0 + offset / 100.0) } else { o + offset });
+                // a fan Buffer does not drive is followed by the percent the hardware reports
+                let v = self.outputs.get(control).or_else(|| r.get(control)).filter(|v| v.is_finite()).map(|o| if *proportional { o * (1.0 + offset / 100.0) } else { o + offset });
                 value.insert(c.id.clone(), v.map(|v| v.clamp(0.0, 100.0)));
             }
         }
@@ -133,7 +134,10 @@ impl Engine {
                 Mode::Auto => Out::Release,
                 Mode::Manual => Out::Set(self.shape(ctl, now, dt, ctl.manual)),
                 Mode::Curve => {
-                    let target = ctl.curve.as_ref().and_then(|c| value.get(c).copied().flatten());
+                    let cv = ctl.curve.as_ref().and_then(|id| setup.curves.iter().find(|c| c.id == *id));
+                    // a fan that follows itself would creep to 0 or 100 %: no usable curve
+                    let own = cv.is_some_and(|c| matches!(&c.kind, Kind::Sync { control, .. } if *control == ctl.id));
+                    let target = cv.filter(|_| !own).and_then(|c| value.get(&c.id).copied().flatten());
                     match target {
                         Some(t) => Out::Set(self.shape(ctl, now, dt, t)),
                         None => {
@@ -169,7 +173,8 @@ impl Engine {
             let (lo, hi) = (a[0].min(a[1]), a[0].max(a[1]));
             if want > lo && want < hi {
                 // to the nearest edge, towards where it came from when it is in the middle
-                want = if (want - lo) < (hi - want) || ((want - lo) == (hi - want) && s.out <= lo) { lo } else { hi };
+                let down = (want - lo) < (hi - want) || ((want - lo) == (hi - want) && s.out <= lo);
+                want = if down && lo >= tu.minimum { lo } else { hi };
             }
         }
         if !s.init {
@@ -290,6 +295,33 @@ mod tests {
             Out::Set(p) => p,
             Out::Release => -1.0,
         }
+    }
+
+    fn sync(control: &str) -> Curve {
+        Curve { id: "s".into(), name: "s".into(), kind: Kind::Sync { control: control.into(), offset: -5.0, proportional: false }, hyst: 0.0, resp: 0.0, skip_edges: true }
+    }
+
+    #[test]
+    fn a_fan_following_itself_gets_the_failsafe() {
+        let (s, mut e) = (setup_with(sync("c0")), Engine::new());
+        for i in 0..5 {
+            assert_eq!(run(&mut e, &s, i as f64, 50.0), 100.0);
+        }
+    }
+
+    #[test]
+    fn sync_follows_a_fan_the_bios_drives() {
+        let (s, mut e) = (setup_with(sync("bios")), Engine::new());
+        assert_eq!(e.step(&s, 0.0, &r(&[("bios", 45.0)]))[0].1, Out::Set(40.0));
+        assert_eq!(Engine::new().step(&s, 0.0, &r(&[]))[0].1, Out::Set(100.0), "nothing known about it: fail-safe");
+    }
+
+    #[test]
+    fn an_avoid_range_never_pushes_below_the_minimum() {
+        let mut s = setup_with(Curve::flat("f", "f", 42.0));
+        s.controls[0].tuning.minimum = 40.0;
+        s.controls[0].tuning.avoid = vec![[30.0, 60.0]];
+        assert_eq!(run(&mut Engine::new(), &s, 0.0, 50.0), 60.0);
     }
 
     const PTS: [[f32; 2]; 3] = [[30.0, 20.0], [60.0, 50.0], [90.0, 100.0]];

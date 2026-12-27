@@ -1,7 +1,7 @@
 "use strict";
 /* Fans page: fan curves through a small LibreHardwareMonitor helper (installed only when the user enables it, see
    src-tauri/src/fans.rs; the recorder runs the control loop, crates/ml-recorder/src/fans.rs). FANS-SPEC.md has the plan.
-   Simple view: list of fans | the picked fan (curve preset, manual, auto). Advanced views: fans-adv.js (Curves, Wiring, Case).
+   Simple view: a Quiet–Cool dial per group (processor, card, case). Advanced views: fans-adv.js (Panel, Curves, Wiring).
    One setup (`setup`, the same JSON the recorder keeps in fans.json), two levels. Design: DESIGN.md. */
 
 (function () {
@@ -88,9 +88,22 @@
   const driven = (c) => c.mode !== "auto" && st.outputs && st.outputs[c.id] != null && (st.taken || []).includes(c.id);
 
   /** pending changes are sent 250 ms after the last one */
+  let dirty = false;
   function commit() {
+    dirty = true;
     clearTimeout(saveT);
-    saveT = setTimeout(() => api.invoke("fans_setup_set", { setup }).catch(toast), 250);
+    saveT = setTimeout(() => flush().catch(toast), 250);
+  }
+  /** sends what is pending; without changes nothing is sent (the recorder may know more: Detect pairs fans there) */
+  async function flush() {
+    clearTimeout(saveT);
+    if (!dirty || !setup) return;
+    dirty = false;
+    try { await api.invoke("fans_setup_set", { setup }); } catch (e) { dirty = true; throw e; }
+  }
+  /** a change that replaces the user's own work: one click brings the setup back as it was */
+  function undoable(msg, prev) {
+    App.toast(msg, "ok", { label: App.t("ra.undo"), run: () => { setup = prev; commit(); if (S.view === "fans" && page.querySelector(".fans")) draw(); } });
   }
   const uid = (p) => p + Math.random().toString(36).slice(2, 7);
 
@@ -100,14 +113,16 @@
   function slider({ min = 0, max = 100, step = 5, value: v0 = 0, live = null, onInput }) {
     const el = h("div", { class: "fsl", tabindex: 0 }, h("i", { class: "fl" }), live ? h("i", { class: "lv", "data-lv": live }) : null, h("b", { class: "ph" }));
     let v = v0;
+    // 5 % per wheel notch on a percent; short ranges (the dial's 5 steps, degrees, seconds) move by their own step
+    const notch = Math.max(step, Math.round((max - min) / 20 / step) * step);
     const draw = () => { const p = ((v - min) / (max - min)) * 100; el.querySelector(".fl").style.width = p + "%"; el.querySelector(".ph").style.left = p + "%"; };
     const from = (x, fine) => {
       const r = el.getBoundingClientRect(), s = fine ? 1 : step;
       v = clamp(Math.round((min + ((x - r.left) / r.width) * (max - min)) / s) * s, min, max); draw(); onInput && onInput(v);
     };
     el.addEventListener("pointerdown", (e) => { el.setPointerCapture(e.pointerId); from(e.clientX, e.shiftKey); el.onpointermove = (ev) => from(ev.clientX, ev.shiftKey); });
-    el.addEventListener("pointerup", () => { el.onpointermove = null; });
-    el.addEventListener("wheel", (e) => { e.preventDefault(); v = clamp(v + (e.deltaY < 0 ? 5 : -5), min, max); draw(); onInput && onInput(v); }, { passive: false });
+    for (const ev of ["pointerup", "pointercancel"]) el.addEventListener(ev, () => { el.onpointermove = null; });
+    el.addEventListener("wheel", (e) => { e.preventDefault(); v = clamp(v + (e.deltaY < 0 ? notch : -notch), min, max); draw(); onInput && onInput(v); }, { passive: false });
     el.addEventListener("keydown", (e) => {
       const d = e.key === "ArrowRight" || e.key === "ArrowUp" ? step : e.key === "ArrowLeft" || e.key === "ArrowDown" ? -step : 0;
       if (d) { e.preventDefault(); v = clamp(v + d, min, max); draw(); onInput && onInput(v); }
@@ -134,7 +149,9 @@
     if (!c) { host.replaceChildren(); return; }
     const L = compact ? 28 : 36, R = 12, Tp = 10, B = compact ? 20 : 26;
     const X = (t) => L + ((t - T0) / (T1 - T0)) * (w - L - R), Y = (p) => Tp + ((100 - p) / 100) * (hh - Tp - B);
-    const pts = pointsOf(c), editable = edit && (c.type === "graph" || c.type === "flat" || c.type === "linear");
+    // imported curves may reach outside 30-90 °C: the axis grows to show every point
+    const all = pointsOf(c), T0 = Math.min(30, ...all.map((p) => Math.floor(p[0] / 10) * 10)), T1 = Math.max(90, ...all.map((p) => Math.ceil(p[0] / 10) * 10));
+    const pts = c.type === "flat" ? [[T0, c.pct], [T1, c.pct]] : all, editable = edit && (c.type === "graph" || c.type === "flat" || c.type === "linear");
     const line = pts.map(([t, p], i) => (i ? "L" : "M") + X(t).toFixed(1) + " " + Y(p).toFixed(1)).join(" ");
     let s = `<svg class="gsvg" viewBox="0 0 ${w} ${hh}" role="img" aria-label="${App.t("fans.type." + c.type)}"><defs><linearGradient id="gg-${host.id || "g"}" x1="0" x2="0" y1="0" y2="1"><stop offset="0" class="s0"/><stop offset="1" class="s1"/></linearGradient></defs>`;
     for (let t = T0; t <= T1; t += 10) s += `<line class="gl" x1="${X(t)}" x2="${X(t)}" y1="${Tp}" y2="${hh - B}"/><text x="${X(t)}" y="${hh - 6}" text-anchor="middle">${t}°</text>`;
@@ -216,9 +233,14 @@
   }
   const $$ = (s) => page.querySelectorAll(s);
 
-  /** engine state next to the title: ready, or paused because another fan program is running */
+  /** engine state next to the title: ready, paused because another fan program is running, or gone */
   function chip() {
     if (!chipEl) return;
+    if (!st.connected) {
+      chipEl.className = "chip warn"; chipEl.textContent = App.t("fans.reconnecting"); chipEl.title = st.error || "";
+      if (closeEl) closeEl.hidden = true;
+      return;
+    }
     const cf = st.conflicts || [], all = cf.find((x) => !x.gpu_only), gpu = cf.find((x) => x.gpu_only);
     chipEl.className = "chip " + (all ? "warn" : "on");
     chipEl.textContent = all ? App.t("fans.paused", { name: all.name }) : gpu ? App.t("fans.pausedGpu", { name: gpu.name }) : st.failed ? App.t("fans.failsafe") : App.t("fans.ready");
@@ -239,12 +261,21 @@
     try {
       const n = await api.invoke("fans_status");
       if (S.view !== "fans") return;
+      // no answer from the recorder (restarting, or closed): keep the page for a moment, then say it is off
+      if (n.recorder === false) {
+        st = { ...st, connected: false, values: {}, outputs: {}, taken: [], error: "" };
+        if (++gone >= 5) render(); else tick();
+        return;
+      }
+      gone = 0;
       st = n;
       if (!st.enabled || !st.installed) { render(); return; }
+      paintProfile();
       tick();
     } catch (_) { /* the recorder may be restarting: try again next second */ }
   }
-  function start() { stop(); timer = setInterval(poll, 1000); }
+  let gone = 0;
+  function start() { stop(); gone = 0; timer = setInterval(poll, 1000); }
   function stop() { clearInterval(timer); timer = 0; }
 
   /* ───── gate and page ───── */
@@ -280,10 +311,26 @@
   }
   let gateSeq = 0;
 
+  function noRecorder() {
+    stop();
+    page.replaceChildren(App.emptyState(App.t("st.off"), App.t("fans.noRecD"), App.t("st.start"), async () => {
+      gate(App.t("fans.starting"), true);
+      try { await api.invoke("recorder_launch"); } catch (e) { toast(e); }
+      for (let i = 0; i < 10 && S.view === "fans"; i++) {
+        await new Promise((r) => setTimeout(r, 1000));
+        const n = await api.invoke("fans_status").catch(() => null);
+        if (n && n.recorder !== false) break;
+      }
+      if (S.view === "fans") render();
+    }));
+  }
+
   async function render() {
     page = App.$("#v-fans");
     try { st = await api.invoke("fans_status"); } catch (_) { st = {}; }
     if (S.view !== "fans") return;
+    // the recorder runs the fans: without it "Enable" would be the wrong offer
+    if (st.installed && st.recorder === false) return noRecorder();
     if (!st.installed || !st.enabled) return gate();
     // the recorder starts the helper and reads the sensors; that takes a few seconds the first time
     for (let i = 0; !st.connected && i < 20; i++) {
@@ -295,6 +342,7 @@
     if (!st.connected) return gate(null, false, st.error || App.t("fans.noHelper"));
     try { importPaths = await api.invoke("fans_import_find"); } catch (_) { importPaths = []; }
     setup = clone(st.setup);
+    dirty = false;
     App.FansAdv.bind(kit);
     setup.mixes ||= []; setup.curves ||= []; setup.controls ||= []; setup.layout ||= {};
     if (!sel.ctl || !control(sel.ctl) || (control(sel.ctl).hidden && visible().length)) sel.ctl = (visible()[0] || setup.controls[0] || {}).id || null;
@@ -332,11 +380,15 @@
   /** Detect: new controls first (the recorder's quick scan), then each board fan is spun up in turn and paired with the speed
       sensor that answers; the case schematic shows which fan is being tried. It is audible, so it starts only on a click. */
   async function openDetect() {
-    clearTimeout(saveT);
-    try { await api.invoke("fans_setup_set", { setup }); } catch (e) { return toast(e); }
+    try { await flush(); } catch (e) { return toast(e); }
     const busy = (st.conflicts || []).some((c) => !c.gpu_only);
-    let tm = 0;
-    const close = () => { clearInterval(tm); stage.destroy(); ov.remove(); render(); };
+    let tm = 0, running = false;
+    // closing the window ends a running detection: the fan being tried goes back at once
+    const close = async () => {
+      clearInterval(tm); closeBtn.disabled = true;
+      if (running) await api.invoke("fans_probe", { stop: true }).catch(() => {});
+      stage.destroy(); ov.remove(); render();
+    };
     const caseEl = h("div", { class: "fcase2" }), rows = h("div", { class: "fpairs" }), prog = scan("none", "", 24, true);
     const title = h("div", { class: "ftitle sm", text: App.t(busy ? "fans.det.busy" : "fans.det.intro") });
     const startBtn = h("button", { class: "btn acc", text: App.t("fans.det.start"), disabled: busy, onClick: go });
@@ -356,20 +408,21 @@
       }
     }
     async function go() {
-      startBtn.hidden = true; closeBtn.textContent = App.t("common.close"); title.textContent = App.t("fans.starting");
+      startBtn.hidden = true; title.textContent = App.t("fans.starting");
       try {
         await api.invoke("fans_detect");
         st = await api.invoke("fans_status");
         st.setup.controls.forEach((c) => { const m = control(c.id); if (!m) setup.controls.push(c); });
         fresh();
         await api.invoke("fans_probe");
+        running = true;
       } catch (e) { toast(e); title.textContent = String(e); return; }
       tm = setInterval(async () => {
         let s; try { s = await api.invoke("fans_status"); } catch (_) { return; }
         const p = s.probe || { results: [] };
         update(p);
         if (p.done) {
-          clearInterval(tm); startBtn.remove();
+          clearInterval(tm); running = false; startBtn.remove(); closeBtn.textContent = App.t("common.close");
           title.textContent = p.error ? App.t("fans.det.err", { err: p.error }) : App.t("fans.det.done", { n: p.results.filter((r) => r[1]).length });
         }
       }, 700);
@@ -380,7 +433,7 @@
   }
 
   async function turnOff() {
-    try { await api.invoke("fans_disable"); App.toast(App.t("fans.offDone"), "ok"); } catch (e) { toast(e); }
+    try { await flush(); await api.invoke("fans_disable"); App.toast(App.t("fans.offDone"), "ok"); } catch (e) { toast(e); }
     render();
   }
 
@@ -394,27 +447,44 @@
 
   /* ───── profiles and share codes ───── */
 
+  let saveEl = null;
+  const paintProfile = () => { if (saveEl) saveEl.hidden = !st.profile_changed; };
   /** saved copies of the whole setup; a share code carries only the curves and Mix sensors (the rest is this PC's hardware) */
   function profileBar() {
     const names = st.profiles || [], active = st.profile;
-    const flush = () => { clearTimeout(saveT); return api.invoke("fans_setup_set", { setup }); };
-    const run = async (action, name) => { try { await flush(); await api.invoke("fans_profile", { action, name }); await render(); } catch (e) { toast(e); } };
+    const run = async (action, name) => { try { await flush(); await api.invoke("fans_profile", { action, name }); await render(); return true; } catch (e) { toast(e); return false; } };
+    /** another profile replaces the setup: changes that were never saved into the old one can be brought back */
+    const load = async (name) => {
+      try { await flush(); st = await api.invoke("fans_status"); } catch (e) { return toast(e); }
+      const lost = !active || st.profile_changed, prev = clone(setup);
+      if (!(await run("load", name)) || !lost) return;
+      App.toast(App.t("fans.profileLoaded", { name }), "ok", { label: App.t("ra.undo"), run: async () => {
+        try { if (active) await api.invoke("fans_profile", { action: "load", name: active }); await api.invoke("fans_setup_set", { setup: prev }); } catch (e) { return toast(e); }
+        dirty = false;
+        if (S.view === "fans") render();
+      } });
+    };
     const bar = h("div", { class: "rowflex fprof" }, App.ui.cap(App.t("fans.profiles")));
-    names.forEach((n) => bar.append(h("button", { class: "chip" + (n === active ? " on" : ""), text: n, onClick: () => n !== active && run("load", n) })));
+    names.forEach((n) => bar.append(h("button", { class: "chip" + (n === active ? " on" : ""), text: n, onClick: () => n !== active && load(n) })));
+    saveEl = active ? h("button", { class: "chip warn", hidden: true, text: App.t("fans.profileUpdate"), title: App.t("fans.profileUpdateTip", { name: active }),
+      onClick: () => run("save", active).then((ok) => ok && App.toast(App.t("fans.profileSaved", { name: active }), "ok")) }) : null;
+    if (saveEl) bar.append(saveEl);
+    paintProfile();
     const add = h("button", { class: "chip", text: "+", title: App.t("fans.profileNew"), "aria-label": App.t("fans.profileNew") });
     add.onclick = () => {
       const inp = h("input", { class: "field fpname", placeholder: App.t("fans.profileName"), maxlength: 40, spellcheck: false });
       inp.onkeydown = (e) => {
         const name = inp.value.trim();
-        if (e.key === "Enter" && name) run("save", name).then(() => App.toast(App.t("fans.profileSaved", { name }), "ok"));
+        if (e.key === "Enter" && name) run("save", name).then((ok) => ok && App.toast(App.t("fans.profileSaved", { name }), "ok"));
         if (e.key === "Escape") draw();
       };
       inp.onblur = () => { if (!inp.value.trim()) draw(); };
       add.replaceWith(inp); inp.focus();
     };
     bar.append(add);
-    if (active) bar.append(h("button", { class: "chip", text: "×", title: App.t("fans.profileDel"), "aria-label": App.t("fans.profileDel"), onClick: () => run("delete", active) }));
-    bar.append(h("span", { class: "sp" }),
+    if (active) { const del = App.ui.sure("×", App.t("fans.profileDel"), () => run("delete", active)); del.className = "chip"; del.setAttribute("aria-label", App.t("fans.profileDel")); bar.append(del); }
+    // codes carry curves, which only the Advanced level shows
+    if (pref().level === "adv") bar.append(h("span", { class: "sp" }),
       h("button", { class: "chip", text: App.t("fans.copyCode"), title: App.t("fans.codeTip"), onClick: async () => {
         const code = await App.share.encode("FAN", { curves: setup.curves, mixes: setup.mixes });
         await App.share.copy(code);
@@ -486,7 +556,7 @@
         setup = r.setup; setup.mixes ||= []; setup.curves ||= []; setup.controls ||= []; setup.layout ||= {};
         sel.ctl = (visible()[0] || setup.controls[0] || {}).id || null; sel.curve = (control(sel.ctl) || {}).curve || (setup.curves[0] || {}).id || null;
         commit(); close(); draw();
-        App.toast(App.t("fans.imp.done"), "ok", { label: App.t("ra.undo"), run: () => { setup = prev; commit(); draw(); } });
+        undoable(App.t("fans.imp.done"), prev);
       } }),
       // FanControl still running would keep Buffer paused: offer to close it right here
       (st.conflicts || []).some((c) => c.name === "FanControl")
@@ -529,7 +599,7 @@
       if (!setup.mixes.some((m) => m.id === "auto")) setup.mixes.push({ id: "auto", name: App.t("fans.mixAuto"), func: "max", inputs: [cpu, gpu] });
       return "mix:auto";
     }
-    return cpu || gpu;
+    return cpu || gpu || (tempSensors()[0] || {}).id || null;
   }
   /** "auto" | 0..4 (the dial) | "custom" (set up on the Advanced view) */
   function levelOf(g, members) {
@@ -546,6 +616,7 @@
     if (!cv) { cv = { id, name: App.t("fans.g." + g), type: "graph", src: simpleSrc(g), points: [], hyst: 2, resp: 3, skip_edges: true }; setup.curves.push(cv); }
     cv.type = "graph"; cv.points = simplePts(g, lv); cv.name = App.t("fans.g." + g);
     if (!cv.src) cv.src = simpleSrc(g);
+    if (!cv.src) { setup.curves = setup.curves.filter((x) => x !== cv); return; }   // no temperature to follow
     members.forEach((c) => { c.curve = id; c.mode = "curve"; });
     commit();
   }
@@ -614,10 +685,16 @@
       const word = h("b", { class: "fsg-word" });
       const autoB = h("button", { class: "chip", text: App.t("fans.mode.auto"), title: App.t("fans.autoD") });
       const custom = h("div", { class: "fsg-custom" }, h("span", { class: "muted", text: App.t("fans.customSet") }),
-        h("button", { class: "chip", text: App.t("fans.simplify"), title: App.t("fans.simplifyTip"), onClick: () => { setLevel(g, members, 2); paint(); tick(); } }));
+        h("button", { class: "chip", text: App.t("fans.simplify"), title: App.t("fans.simplifyTip"), onClick: () => change(2) }));
+      /** leaving a hand-made setup of the group can be undone */
+      const change = (lv) => {
+        const prev = levelOf(g, members) === "custom" ? clone(setup) : null;
+        setLevel(g, members, lv); paint(); tick();
+        if (prev) undoable(App.t("fans.g." + g) + ": " + word.textContent, prev);
+      };
       const dial = slider({ min: 0, max: LEVELS - 1, step: 1, value: 2, onInput: (v) => { setLevel(g, members, v); paint(); } });
       const dialRow = h("div", { class: "fsg-dial" }, h("span", { class: "muted", text: App.t("fans.lvQuiet") }), dial, h("span", { class: "muted", text: App.t("fans.lvCool") }));
-      autoB.onclick = () => { setLevel(g, members, levelOf(g, members) === "auto" ? 2 : "auto"); paint(); tick(); };
+      autoB.onclick = () => change(levelOf(g, members) === "auto" ? 2 : "auto");
       /** shows the group's state without rebuilding the card */
       function paint() {
         const lv = levelOf(g, members);
@@ -645,12 +722,12 @@
   const kit = {
     h, slider, scan, graph, numRow, row: (l, v, t) => h("div", { class: "srow", title: t || "" }, h("span", { class: "lb", text: l }), h("div", { class: "fval" }, v)),
     get st() { return st; }, get setup() { return setup; }, power, sel, pref, commit, control, curveOf, sensorName, tempSensors, temp, pctOf, rpmOf, driven, value,
-    primary, uid, toast, tick, redraw: () => draw(), pointsOf, interp, hwTag, curveSrc,
+    primary, uid, toast, tick, undoable, clone, redraw: () => draw(), pointsOf, interp, hwTag, curveSrc,
   };
 
   App.Fans = {
     kit,
     render,
-    leave() { stop(); clearTimeout(saveT); if (setup) api.invoke("fans_setup_set", { setup }).catch(() => {}); },
+    leave() { stop(); flush().catch(toast); },
   };
 })();

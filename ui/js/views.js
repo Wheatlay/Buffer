@@ -222,6 +222,7 @@
     if (!r) { cls = "off"; text = App.t("rec.pill.off"); }
     else if (r.post_roll_left_ms > 0) { cls = "saving"; text = App.t("rec.pill.saveIn", { n: Math.ceil(r.post_roll_left_ms / 1000) }); }
     else if (r.saving) { cls = "saving"; text = App.t("rec.pill.saving"); }
+    else if (r.off) { cls = "off"; text = App.t("rec.pill.off"); }
     else if (r.idle) { cls = "idle"; text = App.t("rec.pill.idle"); }
     else if (!r.recording) { cls = "bad"; text = App.t("rec.pill.stopped"); }
     else if (down.length) { cls = "warn"; text = App.t("rec.pill.warn"); }
@@ -255,7 +256,7 @@
 
   function recTooltip() {
     const r = S.recorder;
-    if (!r) return App.t("rec.tip.off");
+    if (!r || r.off) return App.t("rec.tip.off");
     if (r.idle) return App.t("rec.tip.idle");
     if (!r.recording) return r.last_error || App.t("rec.tip.stopped");
     const down = r.sources.filter(faulty).map((s) => s.name);
@@ -312,15 +313,14 @@
     if (S.view === "set" && Settings.live()) Settings.paintRecorder();
   };
   /* A recorder that was up and then vanished (crash, killed by another tool) is relaunched, and the user is told.
-     A stop the user asked for is left alone: from this window (Rec.expectDown), and from the tray or anywhere else
+     A stop the user asked for is left alone: "Quit" in the tray or anywhere else
      (the recorder leaves a marker when it is closed on purpose, a crash leaves none). */
   let wasUp = false, downPolls = 0, lastRelaunch = 0;
-  Rec.expectDown = 0;
   function watchdog() {
     if (S.recorder) { wasUp = true; downPolls = 0; return; }
     if (!wasUp || ++downPolls < 3) return;
     const now = Date.now();
-    if (now - Rec.expectDown < 20000 || now - lastRelaunch < 30000) return;
+    if (now - lastRelaunch < 30000) return;
     lastRelaunch = now;
     wasUp = false;
     api.invoke("recorder_quit_deliberate").catch(() => false)

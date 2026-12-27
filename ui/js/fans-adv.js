@@ -19,12 +19,12 @@
   function convert(c, type) {
     if (c.type === type) return;
     const old = K.pointsOf(c), src = c.src || K.primary("cpu") || K.primary("gpu"), keep = { id: c.id, name: c.name, hyst: c.hyst || 0, resp: c.resp || 0, skip_edges: c.skip_edges !== false };
-    const others = K.setup.curves.filter((x) => x.id !== c.id), ctl = K.setup.controls[0];
+    const others = K.setup.curves.filter((x) => x.id !== c.id), ctl = K.setup.controls.find((x) => x.curve !== c.id && !x.hidden);
     const f = {
       graph: () => ({ src, points: old.length >= 2 ? old.map((p) => p.slice()) : [[40, 30], [55, 45], [70, 70], [85, 100]] }),
       linear: () => ({ src, tmin: old.length ? old[0][0] : 40, tmax: old.length ? old[old.length - 1][0] : 80, pmin: old.length ? old[0][1] : 30, pmax: old.length ? old[old.length - 1][1] : 100 }),
       flat: () => ({ pct: Math.round(K.interp(old, 50) / 5) * 5 || 40 }),
-      mix: () => ({ func: "max", curves: others.slice(0, 2).map((x) => x.id) }),
+      mix: () => ({ func: "max", curves: others.filter(mixable).slice(0, 2).map((x) => x.id) }),
       sync: () => ({ control: ctl ? ctl.id : "", offset: 0, proportional: false }),
       trigger: () => ({ src, idle_t: 40, load_t: 70, idle_pct: 30, load_pct: 80 }),
       auto: () => ({ src, idle_t: 40, load_t: 70, min: 20, max: 100, step: 5, deadband: 6 }),
@@ -35,6 +35,32 @@
   }
 
   const typeSeg = (c, on) => h("div", { class: "seg", title: t("fans.typeTip") }, TYPES.map((x) => h("button", { class: c.type === x ? "on" : "", text: t("fans.type." + x), onClick: () => { convert(c, x); on(); } })));
+
+  /** a Mix works on curves that have their own value: not on another Mix or a Sync */
+  const mixable = (x) => x.type !== "mix" && x.type !== "sync";
+
+  /* ───── what drives a control: the board, a fixed speed or a curve (shared by the views) ───── */
+
+  function driveSelect(c, on) {
+    return h("select", { class: "field", "aria-label": t("fans.curve"), title: c.mode === "auto" ? t("fans.autoD") : "", onClick: (e) => e.stopPropagation(), onChange: (e) => {
+      const v = e.target.value;
+      // Manual starts at the speed the fan has now, so picking it changes nothing by itself
+      if (v === "manual") { if (c.mode !== "manual") c.manual = K.pctOf(c); c.mode = "manual"; } else if (v === "auto") c.mode = "auto"; else { c.curve = v; c.mode = "curve"; }
+      K.commit(); on && on();
+    } }, h("option", { value: "auto", text: t("fans.mode.auto"), selected: c.mode === "auto" }), h("option", { value: "manual", text: t("fans.mode.manual"), selected: c.mode === "manual" }),
+      K.setup.curves.map((x) => h("option", { value: x.id, text: x.name, selected: c.mode === "curve" && c.curve === x.id })));
+  }
+  const manualRow = (c) => K.numRow(t("fans.speed"), "", Math.round(c.manual), 0, 100, 5, "%", (v) => { c.manual = v; K.commit(); });
+
+  /** a curve goes away: its fans return to the board, Mix curves stop counting on it; one click brings it all back */
+  function deleteCurve(c) {
+    const S = K.setup, prev = K.clone(S);
+    S.curves.splice(S.curves.indexOf(c), 1);
+    S.controls.forEach((x) => { if (x.curve === c.id) { x.curve = null; if (x.mode === "curve") x.mode = "auto"; } });
+    S.curves.forEach((x) => { if (x.type === "mix") x.curves = x.curves.filter((i) => i !== c.id); });
+    K.sel.curve = (S.curves[0] || {}).id; K.commit(); K.redraw();
+    K.undoable(t("fans.curveDeleted", { name: c.name }), prev);
+  }
 
   /* ───── inspectors (shared by the three views) ───── */
 
@@ -51,11 +77,11 @@
     if (c.type === "auto") rows.push(num(t("fans.idleT"), t("fans.idleTip"), "idle_t", 20, 90, 1, "°"), num(t("fans.loadT"), t("fans.autoLoadTip"), "load_t", 30, 100, 1, "°"), num(t("fans.minimum"), "", "min", 0, 100, 5, "%"), num(t("fans.pmax"), "", "max", 0, 100, 5, "%"), num(t("fans.step"), t("fans.stepTip"), "step", 1, 20, 1, "%"), num(t("fans.deadband"), t("fans.deadbandTip"), "deadband", 1, 20, 1, "°"));
     if (c.type === "mix") {
       rows.push(K.row(t("fans.function"), App.ui.segc(MIXFN.map((f) => [f, t("fans.fn." + f)]), c.func, (v) => { c.func = v; K.commit(); redraw && redraw(); })));
-      rows.push(K.row(t("fans.mixOf"), h("div", { class: "rowflex" }, K.setup.curves.filter((x) => x.id !== c.id && x.type !== "mix").map((x) => h("span", { class: "chip" + (c.curves.includes(x.id) ? " on" : ""), text: x.name,
+      rows.push(K.row(t("fans.mixOf"), h("div", { class: "rowflex" }, K.setup.curves.filter((x) => x.id !== c.id && mixable(x)).map((x) => h("span", { class: "chip" + (c.curves.includes(x.id) ? " on" : ""), text: x.name,
         onClick: (e) => { const i = c.curves.indexOf(x.id); if (i < 0) c.curves.push(x.id); else c.curves.splice(i, 1); e.target.classList.toggle("on", i < 0); K.commit(); } })))));
     }
     if (c.type === "sync") {
-      rows.push(K.row(t("fans.follow"), h("select", { class: "field", onChange: (e) => { c.control = e.target.value; K.commit(); } }, K.setup.controls.map((x) => h("option", { value: x.id, text: x.name, selected: x.id === c.control })))));
+      rows.push(K.row(t("fans.follow"), h("select", { class: "field", onChange: (e) => { c.control = e.target.value; K.commit(); } }, K.setup.controls.filter((x) => x.id === c.control || (!x.hidden && x.curve !== c.id)).map((x) => h("option", { value: x.id, text: x.name, selected: x.id === c.control })))));
       rows.push(K.numRow(t("fans.offset"), t("fans.syncOffsetTip"), Math.round(c.offset), -50, 50, 1, "%", (v) => { c.offset = v; K.commit(); }));
       rows.push(h("div", { class: "trow", onClick: (e) => { c.proportional = !c.proportional; e.currentTarget.querySelector(".toggle").classList.toggle("on", c.proportional); K.commit(); } },
         h("div", null, h("div", { class: "tt", text: t("fans.proportional") })), h("span", { class: "toggle lg" + (c.proportional ? " on" : "") })));
@@ -88,7 +114,7 @@
     ];
   }
 
-  const usedBy = (cid) => K.setup.controls.filter((c) => c.curve === cid);
+  const usedBy = (cid) => K.setup.controls.filter((c) => c.mode === "curve" && c.curve === cid);
 
   /** Mix sensors: a small editor under the sensors list */
   function newCurve() {
@@ -106,7 +132,7 @@
       h("span", { class: "dot" }), h("span", { class: "nm", text: c.name }), h("span", { class: "r", text: t("fans.type." + c.type) }));
     const frow = (c) => h("button", { class: "frow" + (c.id === K.sel.ctl ? " sel" : ""), "data-f": c.id, onClick: () => { K.sel.ctl = c.id; if (c.curve) K.sel.curve = c.curve; pickCurve(K.sel.curve); } },
       h("span", { "data-dot": c.id, class: "dot" }), h("span", { class: "nm", text: c.name }), h("span", { class: "r" }, h("span", { "data-pct": c.id, text: "0" }), "%"),
-      h("span", { class: "sub" }, K.scan("ctl", c.id, 14), h("span", { class: "sp" }), h("span", { text: (S.curves.find((x) => x.id === c.curve) || {}).name || t("fans.noCurve") })));
+      h("span", { class: "sub" }, K.scan("ctl", c.id, 14), h("span", { class: "sp" }), h("span", { text: c.mode !== "curve" ? t("fans.mode." + c.mode) : (S.curves.find((x) => x.id === c.curve) || {}).name || t("fans.noCurve") })));
     list.append(App.ui.cap(t("fans.curves")), ...S.curves.map(crow),
       h("button", { class: "frow dim", onClick: () => { newCurve(); K.redraw(); } }, h("span"), h("span", { class: "nm", text: "+ " + t("fans.newCurve") }), h("span")),
       App.ui.cap(t("fans.fans")), ...S.controls.filter((c) => !c.hidden).map(frow),
@@ -124,11 +150,9 @@
       const name = h("input", { class: "field fname", value: c.name, maxlength: 40, "aria-label": t("fans.rename"), onChange: (e) => { c.name = e.target.value.trim() || c.name; K.commit(); list.querySelector(`[data-c="${CSS.escape(c.id)}"] .nm`).textContent = c.name; } });
       const gh = h("div", { id: "fgraph" });
       const assign = h("select", { class: "field", "aria-label": t("fans.assign"), onChange: (e) => { const x = K.control(e.target.value); if (x) { x.curve = c.id; x.mode = "curve"; K.commit(); } e.target.value = ""; center(); K.tick(); } },
-        h("option", { value: "", text: "+ " + t("fans.assign") }), S.controls.filter((x) => x.curve !== c.id).map((x) => h("option", { value: x.id, text: x.name })));
+        h("option", { value: "", text: "+ " + t("fans.assign") }), S.controls.filter((x) => !x.hidden && !(x.mode === "curve" && x.curve === c.id)).map((x) => h("option", { value: x.id, text: x.name })));
       const body = c.type === "mix" || c.type === "sync" ? h("div", { class: "card2 fpad" }, ...curveFields(c, center)) : h("div", { class: "card2 fgraphbox" }, gh);
-      mid.replaceChildren(h("div", { class: "rowflex" }, name, h("span", { class: "sp" }), h("button", { class: "fico", text: "✕", title: t("fans.deleteCurve"), onClick: () => {
-        const idx = S.curves.indexOf(c); S.curves.splice(idx, 1); S.controls.forEach((x) => { if (x.curve === c.id) { x.curve = null; x.mode = "auto"; } }); K.sel.curve = (S.curves[0] || {}).id; K.commit(); K.redraw();
-      } })),
+      mid.replaceChildren(h("div", { class: "rowflex" }, name, h("span", { class: "sp" }), h("button", { class: "fico", text: "✕", title: t("fans.deleteCurve"), onClick: () => deleteCurve(c) })),
         h("div", { class: "rowflex" }, typeSeg(c, center)), body,
         h("div", { class: "rowflex" }, h("span", { class: "cap", text: t("fans.usedBy") }), ...usedBy(c.id).map((x) => h("span", { class: "chip on", text: x.name })), assign),
         ...(c.type === "graph" ? [h("div", { class: "muted fhint", text: t("fans.hint") })] : []));
@@ -150,7 +174,7 @@
     const rows = Math.max(sens.length, S.curves.length, ctls.length), tall = rows * (HH + GAP) - GAP, Y = (i) => 22 + i * (HH + GAP) + HH / 2;
     const si = Object.fromEntries(sens.map((s, i) => [s, i])), ci = Object.fromEntries(S.curves.map((c, i) => [c.id, i]));
     const e1 = S.curves.filter((c) => c.src && si[c.src] != null).map((c) => [si[c.src], ci[c.id], "s:" + c.src, "c:" + c.id]);
-    const e2 = ctls.filter((c) => c.curve && ci[c.curve] != null).map((c, i) => [ci[c.curve], ctls.indexOf(c), "c:" + c.curve, "f:" + c.id]);
+    const e2 = ctls.filter((c) => c.mode === "curve" && c.curve && ci[c.curve] != null).map((c, i) => [ci[c.curve], ctls.indexOf(c), "c:" + c.curve, "f:" + c.id]);
     const svg = (es) => {
       const ns = "http://www.w3.org/2000/svg", s = document.createElementNS(ns, "svg");
       s.setAttribute("class", "wsvg"); s.setAttribute("viewBox", `0 0 70 ${tall + 22}`); s.setAttribute("preserveAspectRatio", "none"); s.setAttribute("height", tall + 22);
@@ -167,9 +191,9 @@
     const drawer = h("div", { class: "fdrawer" });
     const chain = (key) => {
       const set = new Set([key]), [k, id] = [key[0], key.slice(2)];
-      const addC = (cid) => { set.add("c:" + cid); const c = K.curveOf(cid); if (c && c.src) set.add("s:" + c.src); S.controls.filter((x) => x.curve === cid).forEach((x) => set.add("f:" + x.id)); };
+      const addC = (cid) => { set.add("c:" + cid); const c = K.curveOf(cid); if (c && c.src) set.add("s:" + c.src); usedBy(cid).forEach((x) => set.add("f:" + x.id)); };
       if (k === "s") S.curves.filter((c) => c.src === id).forEach((c) => addC(c.id)); else if (k === "c") addC(id);
-      else { const c = K.control(id); if (c && c.curve) { addC(c.curve); [...set].forEach((n) => n[0] === "f" && n !== key && set.delete(n)); } }
+      else { const c = K.control(id); if (c && c.mode === "curve" && c.curve) { addC(c.curve); [...set].forEach((n) => n[0] === "f" && n !== key && set.delete(n)); } }
       return set;
     };
     let cur = null;
@@ -194,8 +218,7 @@
       } else if (k === "f") {
         const c = K.control(id);
         drawer.replaceChildren(h("div", { class: "fstack" }, App.ui.cap(t("fans.fan")), h("div", { class: "ftitle sm", text: c.name }),
-          h("div", { class: "rowflex" }, h("select", { class: "field", "aria-label": t("fans.curve"), onChange: (e) => { c.curve = e.target.value || null; c.mode = c.curve ? "curve" : "auto"; K.commit(); K.redraw(); } },
-            h("option", { value: "", text: t("fans.noCurve"), selected: !c.curve }), S.curves.map((x) => h("option", { value: x.id, text: x.name, selected: x.id === c.curve }))))), h("div", null, ...controlFields(c)), h("div"));
+          h("div", { class: "rowflex" }, driveSelect(c, () => K.redraw())), c.mode === "manual" ? manualRow(c) : null), h("div", null, ...controlFields(c)), h("div"));
       } else {
         const m = S.mixes.find((x) => "mix:" + x.id === id), s = K.tempSensors().find((x) => x.id === id);
         drawer.replaceChildren(h("div", { class: "fstack" }, App.ui.cap(t("fans.sensor")), h("div", { class: "ftitle sm", text: K.sensorName(id) }),
@@ -272,12 +295,8 @@
 
     /* control cards: click picks (in place, no rebuild), the select picks the curve, drag reorders */
     const cardOf = (c) => {
-      const sel = h("select", { class: "field", "aria-label": t("fans.curve"), onClick: (e) => e.stopPropagation(), onChange: (e) => {
-        const v = e.target.value;
-        if (v === "auto") { c.mode = "auto"; } else if (v === "manual") { c.mode = "manual"; } else { c.curve = v; c.mode = "curve"; }
-        K.commit(); refreshCurves(); if (c.id === K.sel.ctl) show(c.id, tabId);
-      } }, h("option", { value: "auto", text: t("fans.mode.auto"), selected: c.mode === "auto" }), h("option", { value: "manual", text: t("fans.mode.manual"), selected: c.mode === "manual" }),
-        S.curves.map((x) => h("option", { value: x.id, text: x.name, selected: c.mode === "curve" && c.curve === x.id })));
+      // Manual opens its speed slider at once
+      const sel = driveSelect(c, () => { refreshCurves(); if (c.mode === "manual") show(c.id, "curve"); else if (c.id === K.sel.ctl) show(c.id, tabId); });
       const card = h("div", { class: "fcard" + (c.id === K.sel.ctl ? " sel" : ""), "data-card": c.id, tabindex: 0, role: "button", "aria-label": c.name,
         onClick: () => show(c.id), onKeydown: (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); show(c.id); } } },
         h("div", { class: "fc-top" }, h("span", { class: "fc-mini" }), h("div", { class: "fc-nm" }, h("b", { text: c.name }), h("span", { class: "mono muted fc-where" })), h("span", { "data-dot": c.id, class: "dot" })),
@@ -382,7 +401,12 @@
       stage.select(id); stage.setEditing(which === "place"); markCurve(); syncTabs();
       cards.querySelectorAll("[data-card]").forEach((x) => x.classList.toggle("sel", x.dataset.card === id));
       title.textContent = c.name; hist.fan.length = 0;
-      if (which === "curve") showCurve();
+      if (which === "curve") {
+        // only a control that follows a curve shows one: another fan's curve here would be edited by mistake
+        if (c.mode === "manual") tab.replaceChildren(h("div", { class: "card2 fpad" }, manualRow(c)));
+        else if (c.mode === "auto") tab.replaceChildren(h("div", { class: "card2 fpad muted", text: t("fans.autoD") }));
+        else showCurve();
+      }
       else if (which === "tune") {
         // name and visibility first, then the tuning
         const nameIn = h("input", { class: "field", value: c.name, maxlength: 40, "aria-label": t("fans.rename"), onChange: (e) => {
