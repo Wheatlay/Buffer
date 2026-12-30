@@ -16,7 +16,7 @@ winget install Wheatlay.Buffer
 
 ---
 
-Small on purpose. No launcher, no account, no overlay, nothing to babysit.
+Small on purpose. No launcher, no account, nothing to babysit.
 
 | | |
 |---|---|
@@ -42,9 +42,9 @@ Small on purpose. No launcher, no account, no overlay, nothing to babysit.
 - **Editor.** Trim, 16:9 crop, speed, per-track volume and loudness, a zoomable timeline.
 - **Live EQ (optional).** A 7-band parametric EQ for your outputs and your mic, in the style of SteelSeries Sonar: presets for games, voice and music, AutoEQ correction for your headphone model, presets that switch with the game in front, and an output switch on a hotkey. The sound is processed by [Equalizer APO](https://sourceforge.net/projects/equalizerapo/) inside Windows itself, so there is no added delay and it keeps working with Buffer closed. It is not part of the installer: the first-run setup or the EQ page downloads and installs it only if you turn the EQ on. Note that clips recorded from a device include the EQ.
 - **Sound Switcher.** A second tray icon in the style of EarTrumpet: click it for every playback device and the volume of each app, change the default output, mute, or scroll over the icon to change the volume. Switch output (and microphone) with a hotkey, with a short popup naming the new device. The EQ follows the device you switch to.
-- **RGB (optional).** One page for the lights of your PC: colour, brightness and power per device, or an Advanced view with a 3D/2D model of your desk and case and effects synced across devices. Colour calibration with Warmth and Tint dials, profiles and share codes. It runs on [OpenRGB](https://openrgb.org), which is installed on request and never bundled, and the lights stay on after you close the window.
+- **RGB (optional).** Pick a ready-made look for every light at once, set devices one by one, or use the Advanced view with a 3D/2D model of your desk and case and effects synced across devices. Colour calibration with Warmth and Tint dials, profiles and share codes. It runs on [OpenRGB](https://openrgb.org), which is installed on request and never bundled, and the lights stay on after you close the window.
 - **FPS overlay (optional).** Frame rate, 1% low, a frame time graph and GPU / CPU / memory in a corner of the game; a shortcut steps through presets you can build line by line (numbers, bars or graphs), and it can stay on the desktop too. Nothing is injected into the game, and it stays out of your clips unless you want it there.
-- **Fans (optional).** Fan curves for your CPU, graphics card and case fans: a Simple view with one Quiet-to-Cool dial per group, or Advanced with Curves, Wiring and a Case view with live fan speeds and an airflow estimate. Buffer finds out which fan is which by spinning each one, imports your setup from FanControl, and has profiles and share codes. Fail-safe: if Buffer stops, the fans go back to the board's own settings. Needs administrator approval once; it uses [LibreHardwareMonitor](https://github.com/LibreHardwareMonitor/LibreHardwareMonitor).
+- **Fans (optional).** Quiet, Normal or Performance for your CPU, graphics card and case fans, tuned to your PC with or without a microphone; or Advanced with a panel, curves, wiring and a case view with live speeds and airflow. Buffer finds out which fan is which by spinning each one, imports your setup from FanControl, and has profiles and share codes. Fail-safe: if Buffer stops, the fans go back to the board's own settings. Needs administrator approval once; it uses [LibreHardwareMonitor](https://github.com/LibreHardwareMonitor/LibreHardwareMonitor).
 - **Exports to a size.** Pick Discord (10 MB), Boost (50 MB) or 500 MB and drag the result straight into a chat window.
 - **Updates itself.** Updates are checked in the background and verified against Buffer's key; installing takes a few seconds, and the bundled FFmpeg is only rewritten when it changed.
 - **Your language.** English, Polski, Deutsch, Español, Français, Українська, Türkçe, 日本語 and 简体中文.

@@ -825,7 +825,7 @@
 
   /* Zaawansowane: what is normally left alone: tools, the recorder's own status, the cache. */
   async function renderAdvancedTab(pane) {
-    const [tools, rgb, fans] = await Promise.all([api.invoke("tools_status").catch(() => null), api.invoke("rgb_status").catch(() => null), api.invoke("fans_status").catch(() => null)]);
+    const [tools, rgb, fans, fps] = await Promise.all([api.invoke("tools_status").catch(() => null), api.invoke("rgb_status").catch(() => null), api.invoke("fans_status").catch(() => null), api.invoke("recorder_cmd", { cmd: "fps-status" }).catch(() => null)]);
     // the folder walk is the slowest part and only fills one line: show the page first, write the size in when it is known
     const sizeLine = h("span", { text: App.t("cache.used", { size: "…" }) });
     api.invoke("cache_size").catch(() => 0).then((b) => { sizeLine.textContent = App.t("cache.used", { size: App.fmtMB(b) }); });
@@ -872,7 +872,16 @@
               U.sure(App.t("fans.removeHelper"), App.t("fans.removeTip"), async () => {
                 try { await api.invoke("fans_uninstall"); App.toast(App.t("fans.removed"), "ok"); } catch (e) { const err = App.installError(e); if (err) App.toast(App.t("fans.err", { err }), "err"); }
                 App.Settings.render(true);
-              }))))) : null));
+              }))))) : null,
+      // FPS: only off; its helper is the one of the fans, removed above
+      fps && fps.installed && fps.settings ? h("div", null, U.cap(App.t("nav.fps")),
+        h("div", { class: "card2 pad stackrows" },
+          h("div", { class: "between" }, h("span", { text: App.t("fps.state." + (fps.settings.enabled ? "on" : "off")) }),
+            fps.settings.enabled ? h("button", { class: "btn", text: App.t("fans.off"), onClick: async (e) => {
+              e.currentTarget.disabled = true;
+              await api.invoke("recorder_cmd", { cmd: 'fps-set {"enabled":false}' }).catch(() => {});
+              App.toast(App.t("fps.offDone"), "ok"); App.Settings.render(true);
+            } }) : null))) : null));
   }
 
   // fill the version label once the settings page is on screen

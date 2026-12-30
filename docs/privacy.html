@@ -19,7 +19,7 @@
 <main>
 <p><a href="./">&larr; Buffer</a></p>
 <h1>Privacy Policy</h1>
-<p class="muted">Applies to the Buffer desktop app for Windows (all versions). Last updated: 18.12.2026.</p>
+<p class="muted">Applies to the Buffer desktop app for Windows (all versions). Last updated: 30.12.2026.</p>
 
 <h2>Summary</h2>
 <p>Buffer records and stores everything on your own PC. It has no accounts, no telemetry, no analytics, no ads and no
@@ -30,16 +30,18 @@ crash reporting. Your recordings, audio and settings are never uploaded or sent 
 audio, voice-chat audio (for example Discord) and your microphone. You choose the sources, and you can turn any of them
 off or stop recording at any time in Settings or from the tray icon.</p>
 
+<p>The optional FPS overlay reads from Windows when the game in front shows a frame, and temperatures, load and power from your
+hardware. It only shows these numbers; nothing of it is saved or sent.</p>
 <h2>Where it is stored and for how long</h2>
 <ul>
   <li><b>Rolling buffer:</b> the last few minutes (the length you set) are kept as short temporary segments in
-  <code>%LOCALAPPDATA%\moments-lite\buffer</code>. Older segments are overwritten continuously; nothing older than the
+  <code>%LOCALAPPDATA%\BufferData\buffer</code>. Older segments are overwritten continuously; nothing older than the
   buffer length is kept.</li>
   <li><b>Saved clips:</b> only when you press the save shortcut (or Save in the app/tray) is a clip written as an MP4 to
   your clips folder (default <code>%USERPROFILE%\Videos\Buffer</code>, changeable in Settings). Clips and exports stay
   until you delete them, in the app's library or in File Explorer.</li>
-  <li><b>Settings:</b> stored as files in <code>%APPDATA%\moments-lite</code> and <code>%APPDATA%\Buffer</code>
-  (recording, EQ, RGB, fan settings, favourites).</li>
+  <li><b>Settings:</b> stored as files in <code>%APPDATA%\Buffer</code>
+  (recording, EQ, RGB, fan and FPS settings, favourites).</li>
 </ul>
 <p><b>Deleting your data:</b> delete clips in the library or the clips folder. Uninstalling Buffer removes the app; to
 remove everything, also delete the folders listed above.</p>
@@ -50,8 +52,7 @@ another app). Buffer makes only these network requests, none of which contain pe
 <ul>
   <li><b>Update check:</b> downloads <code>latest.json</code> and, if you accept, the new installer from GitHub
   (<code>github.com/Wheatlay/Buffer</code>).</li>
-  <li><b>Optional components, only when you turn them on:</b> Equalizer APO (SourceForge), OpenRGB and PawnIO (GitHub),
-  the fan-control library (GitHub), and headphone EQ profiles from the AutoEq project (GitHub).</li>
+  <li><b>Optional components, only when you turn them on:</b> Equalizer APO (SourceForge), OpenRGB and PawnIO (GitHub), and headphone EQ profiles from the AutoEq project (GitHub).</li>
 </ul>
 <p>These downloads are ordinary HTTPS requests, so the hosting service (GitHub, SourceForge) sees your IP address under
 its own privacy policy. Buffer sends no identifiers of its own.</p>

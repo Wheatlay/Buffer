@@ -1,6 +1,6 @@
 # Buffer: notes for Claude
 
-Windows clip recorder/editor, live EQ, sound switcher and RGB control. Rust workspace + Tauri v2, plain HTML/CSS/JS UI in
+Windows clip recorder/editor, live EQ, sound switcher, RGB, fan control and FPS overlay. Rust workspace + Tauri v2, plain HTML/CSS/JS UI in
 `ui/` (no bundler). Architecture and measured facts live in `STATE.md`; the look in `DESIGN.md`. Read both before UI work.
 
 ## How to work here
