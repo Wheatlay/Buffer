@@ -1,0 +1,908 @@
+{
+  "$schema": "../../schema/codeset.schema.json",
+  "id": "tpv-e2a0",
+  "vendor": "TPV Technology",
+  "brands": [
+    "Philips",
+    "Philips Evnia",
+    "AOC",
+    "AGON by AOC"
+  ],
+  "summary": "Extended VCP page used by TPV-made monitors: VCP code E2, sub-page A0, one item byte. Advertised in the capabilities string as E2A0xx(...). Unreachable through the Windows dxva2 API (one-byte codes only); needs raw I2C (NVAPI, ADL, Intel IGCL, Linux i2c-dev / ddcutil raw).",
+  "prefix": "E2A0",
+  "wire_format": {
+    "get": {
+      "payload": "01 E2 A0 <item>",
+      "verification": "verified"
+    },
+    "reply": {
+      "payload": "02 <err> E2 <maxHi> <maxLo> <curHi> <curLo>",
+      "verification": "verified",
+      "notes": "Standard VCP reply. The item byte is not echoed, so a reply alone does not prove the item exists: unadvertised items have been seen to return a uniform placeholder (max=3, cur=0). Trust only items listed in the capabilities string."
+    },
+    "set": {
+      "payload": "03 E2 A0 <item> <valHi> <valLo>",
+      "verification": "unverified",
+      "notes": "By analogy with standard Set VCP. Please report results."
+    },
+    "transport_notes": "Frame: 6E 51 (80|len) <payload> <xor checksum seeded with 6E^51>. Wait about 50 ms before reading the reply from 6F."
+  },
+  "items": {
+    "00": {
+      "name": "Audio mode",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "Evnia Precision Center 1.13.0",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "01": {
+      "name": "Audio EQ",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "Evnia Precision Center 1.13.0",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "02": {
+      "name": "MBR (motion blur reduction)",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "Evnia Precision Center 1.13.0",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "03": {
+      "name": "MBR sync",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "Evnia Precision Center 1.13.0",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "04": {
+      "name": "Smart Crosshair",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "Evnia Precision Center 1.13.0",
+          "date": "2026-11-04"
+        }
+      ],
+      "notes": "Tested on PHLC29F (2026-11-04): write accepted and read back as 01, but no crosshair appeared in the current picture mode; probably needs a game mode."
+    },
+    "05": {
+      "name": "Shadow Boost",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "Evnia Precision Center 1.13.0",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "06": {
+      "name": "SharpShooter size",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "Evnia Precision Center 1.13.0",
+          "date": "2026-11-04"
+        },
+        {
+          "type": "vendor-software",
+          "ref": "AOC G-Menu 3.34.0 (Windows)",
+          "date": "2026-11-04"
+        }
+      ],
+      "value_names": {
+        "00": "1.0x",
+        "01": "1.5x",
+        "02": "2.0x",
+        "03": "Off"
+      }
+    },
+    "07": {
+      "name": "Low input lag",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "Evnia Precision Center 1.13.0",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "08": {
+      "name": "SmartFrame",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "Evnia Precision Center 1.13.0",
+          "date": "2026-11-04"
+        }
+      ],
+      "notes": "Tested on PHLC29F (2026-11-04): write accepted, but the option is greyed out in the OSD in the current picture mode, so the effect could not be seen."
+    },
+    "09": {
+      "name": "SmartFrame size",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "Evnia Precision Center 1.13.0",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "0A": {
+      "name": "SmartFrame brightness",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "Evnia Precision Center 1.13.0",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "0B": {
+      "name": "SmartFrame contrast",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "Evnia Precision Center 1.13.0",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "0C": {
+      "name": "SmartFrame horizontal position",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "Evnia Precision Center 1.13.0",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "0D": {
+      "name": "SmartFrame vertical position",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "Evnia Precision Center 1.13.0",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "0E": {
+      "name": "OSD horizontal position",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "Evnia Precision Center 1.13.0",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "0F": {
+      "name": "OSD vertical position",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "Evnia Precision Center 1.13.0",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "10": {
+      "name": "OSD transparency",
+      "status": "confirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "Evnia Precision Center 1.13.0",
+          "date": "2026-11-04"
+        },
+        {
+          "type": "hardware-test",
+          "ref": "monitor-vcp set on PHLC29F: set 02, OSD became semi-transparent; restored 00",
+          "date": "2026-11-04"
+        }
+      ],
+      "confirmed_on": [
+        "PHLC29F"
+      ],
+      "test": {
+        "values": [
+          "03",
+          "00"
+        ],
+        "question": "Open the monitor menu (OSD). Is the menu now see-through (more transparent than before)?"
+      }
+    },
+    "11": {
+      "name": "OSD timeout",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "Evnia Precision Center 1.13.0",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "12": {
+      "name": "USB-C setting",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "Evnia Precision Center 1.13.0",
+          "date": "2026-11-04"
+        },
+        {
+          "type": "vendor-software",
+          "ref": "AOC G-Menu 3.34.0 (Windows)",
+          "date": "2026-11-04"
+        }
+      ],
+      "value_names": {
+        "00": "USB 2.0",
+        "01": "USB 3.2"
+      }
+    },
+    "13": {
+      "name": "USB standby mode",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "Evnia Precision Center 1.13.0",
+          "date": "2026-11-04"
+        },
+        {
+          "type": "vendor-software",
+          "ref": "AOC G-Menu 3.34.0 (Windows)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "14": {
+      "name": "USB upstream",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "Evnia Precision Center 1.13.0",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "15": {
+      "name": "KVM",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "Evnia Precision Center 1.13.0",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "17": {
+      "name": "CEC",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "Evnia Precision Center 1.13.0",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "18": {
+      "name": "Local dimming",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "Evnia Precision Center 1.13.0",
+          "date": "2026-11-04"
+        },
+        {
+          "type": "vendor-software",
+          "ref": "AOC G-Menu 3.34.0 (Windows)",
+          "date": "2026-11-04"
+        }
+      ],
+      "value_names": {
+        "00": "Off",
+        "01": "On",
+        "02": "Weak",
+        "03": "Medium",
+        "04": "Strong"
+      }
+    },
+    "19": {
+      "name": "Ambiglow light mode",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "Evnia Precision Center 1.13.0",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "1A": {
+      "name": "Ambiglow colors",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "Evnia Precision Center 1.13.0",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "1B": {
+      "name": "Ambiglow light position",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "Evnia Precision Center 1.13.0",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "1C": {
+      "name": "Ambiglow light brightness",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "Evnia Precision Center 1.13.0",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "1D": {
+      "name": "Ambiglow light speed",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "Evnia Precision Center 1.13.0",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "1E": {
+      "name": "Ambiglow light direction",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "Evnia Precision Center 1.13.0",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "1F": {
+      "name": "HDMI refresh rate",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "Evnia Precision Center 1.13.0",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "20": {
+      "name": "Color space",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "Evnia Precision Center 1.13.0",
+          "date": "2026-11-04"
+        },
+        {
+          "type": "vendor-software",
+          "ref": "AOC G-Menu 3.34.0 (Windows)",
+          "date": "2026-11-04"
+        }
+      ],
+      "value_names": {
+        "00": "Panel native",
+        "01": "NTSC",
+        "02": "sRGB",
+        "03": "Adobe RGB",
+        "04": "DCI-P3",
+        "05": "Rec. 2020",
+        "06": "Rec. 709",
+        "07": "D mode",
+        "08": "Rec. 2020 HDR",
+        "09": "DCI-P3 HDR",
+        "0A": "Off",
+        "0B": "On",
+        "0C": "Adobe RGB D50",
+        "0D": "DCI-P3 D50",
+        "0E": "Display P3",
+        "80": "CMR sRGB",
+        "81": "CMR Display P3",
+        "82": "CMR DCI-P3",
+        "83": "CMR DCI-P3 D50",
+        "84": "CMR Adobe RGB",
+        "85": "CMR Adobe RGB D50",
+        "86": "CMR Rec. 2020",
+        "87": "CMR Rec. 709",
+        "88": "CMR Rec. 2020 HDR",
+        "89": "CMR DCI-P3 HDR",
+        "8A": "CMR custom"
+      }
+    },
+    "21": {
+      "name": "DP-out multi-stream",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "Evnia Precision Center 1.13.0",
+          "date": "2026-11-04"
+        },
+        {
+          "type": "vendor-software",
+          "ref": "AOC G-Menu 3.34.0 (Windows)",
+          "date": "2026-11-04"
+        }
+      ],
+      "value_names": {
+        "00": "Off",
+        "01": "Clone",
+        "02": "Extend"
+      }
+    },
+    "22": {
+      "name": "ErgoSensor",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "Evnia Precision Center 1.13.0",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "25": {
+      "name": "SharpShooter location",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "Evnia Precision Center 1.13.0",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "34": {
+      "name": "Pixel orbiting",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "Evnia Precision Center 1.13.0",
+          "date": "2026-11-04"
+        },
+        {
+          "type": "vendor-software",
+          "ref": "AOC G-Menu 3.34.0 (Windows)",
+          "date": "2026-11-04"
+        }
+      ],
+      "value_names": {
+        "00": "Off",
+        "01": "Weak",
+        "02": "Medium",
+        "03": "Strong",
+        "04": "Strongest"
+      }
+    },
+    "35": {
+      "name": "Screen saver",
+      "status": "confirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "Evnia Precision Center 1.13.0",
+          "date": "2026-11-04"
+        },
+        {
+          "type": "vendor-software",
+          "ref": "AOC G-Menu 3.34.0 (Windows)",
+          "date": "2026-11-04"
+        },
+        {
+          "type": "hardware-test",
+          "ref": "monitor-vcp set on PHLC29F: set 02 (was 03), OSD showed Screen saver = Slow; restored 03",
+          "date": "2026-11-04"
+        }
+      ],
+      "value_names": {
+        "00": "Off",
+        "01": "On",
+        "02": "Slow",
+        "03": "Fast"
+      },
+      "confirmed_on": [
+        "PHLC29F"
+      ]
+    },
+    "36": {
+      "name": "Pixel Refresh",
+      "value_names": {
+        "00": "idle",
+        "01": "start"
+      },
+      "flags": [
+        "long-running",
+        "power"
+      ],
+      "notes": "OLED care. Takes a few minutes; screen goes dark and the power LED blinks. Do not unplug power while it runs.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "Evnia Precision Center 1.13.0",
+          "date": "2026-11-04"
+        },
+        {
+          "type": "vendor-software",
+          "ref": "AOC G-Menu 3.34.0 (Windows)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "37": {
+      "name": "Panel Refresh",
+      "value_names": {
+        "00": "idle",
+        "01": "start"
+      },
+      "flags": [
+        "long-running",
+        "power"
+      ],
+      "notes": "OLED care. Takes about an hour; power LED blinks. Do not unplug power.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "Evnia Precision Center 1.13.0",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "40": {
+      "name": "Adaptive-Sync",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "AOC G-Menu 3.34.0 (Windows)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "41": {
+      "name": "Fan control",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "Evnia Precision Center 1.13.0",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "43": {
+      "name": "Auto warning (OLED care reminders)",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "Evnia Precision Center 1.13.0",
+          "date": "2026-11-04"
+        },
+        {
+          "type": "vendor-software",
+          "ref": "AOC G-Menu 3.34.0 (Windows)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "45": {
+      "name": "Shadow Boost",
+      "value_names": {
+        "00": "Off",
+        "01": "Level 1",
+        "02": "Level 2",
+        "03": "Level 3",
+        "04": "Dynamic"
+      },
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "AOC G-Menu 3.34.0 (Windows)",
+          "date": "2026-11-04"
+        }
+      ],
+      "test": {
+        "values": [
+          "02",
+          "00"
+        ]
+      }
+    },
+    "46": {
+      "name": "LEA",
+      "notes": "Abbreviation as used by the vendor software; expansion unknown.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "AOC G-Menu 3.34.0 (Windows)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "47": {
+      "name": "UniBright",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "Evnia Precision Center 1.13.0",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "4B": {
+      "name": "Thermal protection",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "Evnia Precision Center 1.13.0",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "4C": {
+      "name": "Multi-logo protection",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "AOC G-Menu 3.34.0 (Windows)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "4D": {
+      "name": "Boundary dimmer",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "AOC G-Menu 3.34.0 (Windows)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "4E": {
+      "name": "Taskbar dimmer",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "AOC G-Menu 3.34.0 (Windows)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "4F": {
+      "name": "Thermal protection",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "AOC G-Menu 3.34.0 (Windows)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "54": {
+      "name": "Pixel Refresh count",
+      "notes": "Read-only counter.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "Evnia Precision Center 1.13.0",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "55": {
+      "name": "Panel Refresh count",
+      "notes": "Read-only counter.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "Evnia Precision Center 1.13.0",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "59": {
+      "name": "Dual resolution",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "Evnia Precision Center 1.13.0",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "61": {
+      "name": "Auto Pixel Refresh",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "Evnia Precision Center 1.13.0",
+          "date": "2026-11-04"
+        },
+        {
+          "type": "vendor-software",
+          "ref": "AOC G-Menu 3.34.0 (Windows)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "67": {
+      "name": "Race Assist",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "AOC G-Menu 3.34.0 (Windows)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "68": {
+      "name": "Spot Light",
+      "value_names": {
+        "00": "Off",
+        "01": "Low",
+        "02": "Medium",
+        "03": "Strong"
+      },
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "AOC G-Menu 3.34.0 (Windows)",
+          "date": "2026-11-04"
+        }
+      ],
+      "test": {
+        "values": [
+          "02",
+          "00"
+        ]
+      }
+    },
+    "69": {
+      "name": "Night Sight",
+      "value_names": {
+        "00": "Off",
+        "01": "Low",
+        "02": "Medium",
+        "03": "Strong"
+      },
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "AOC G-Menu 3.34.0 (Windows)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "6A": {
+      "name": "Clear Sight",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "AOC G-Menu 3.34.0 (Windows)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "6B": {
+      "name": "Profile",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "Evnia Precision Center 1.13.0",
+          "date": "2026-11-04"
+        },
+        {
+          "type": "vendor-software",
+          "ref": "AOC G-Menu 3.34.0 (Windows)",
+          "date": "2026-11-04"
+        }
+      ],
+      "notes": "AOC G-Menu names this item LifeGlow; the meaning may differ between brands."
+    },
+    "6C": {
+      "name": "Auto Vision",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "AOC G-Menu 3.34.0 (Windows)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "88": {
+      "name": "Game picture mode",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "Evnia Precision Center 1.13.0",
+          "date": "2026-11-04"
+        }
+      ]
+    }
+  },
+  "notes": [
+    "Item names are identifiers observed in the vendor's monitor-configuration software for interoperability. No vendor code or files are included in this repository.",
+    "Items 16, 24, 38, 39, 40, 42 and 44 are advertised by the Philips 34M2C8600 but have no known name yet."
+  ]
+}

@@ -1,0 +1,1996 @@
+{
+  "$schema": "../../schema/codeset.schema.json",
+  "id": "eizo-hid",
+  "vendor": "EIZO",
+  "brands": [
+    "EIZO FlexScan",
+    "EIZO ColorEdge"
+  ],
+  "manufacturer_codes": [
+    "ENC"
+  ],
+  "transport": "usb-hid-vendor",
+  "usb": {
+    "vendor_id": "056D",
+    "notes": "EIZO monitors with a USB upstream port. Settings are HID feature values; usage = (page << 16) | usage id. Vendor pages FF00-FF03; standard picture controls use the VESA USB Monitor Control usage page 0x82 and are not listed here."
+  },
+  "summary": "EIZO vendor HID usages (pages FF00-FF03) used by Screen InStyle / the EIZO monitor-control library, keyed by the full 32-bit usage. Names come from the library's API function that reads or writes the usage. Covers calibration, LUT, EcoView, PiP/layout, key lock, power and many ColorEdge functions. Brightness, contrast, input and volume go through the VESA page and other code paths and are not mapped yet.",
+  "wire_format": {
+    "get": {
+      "payload": "HID Get Feature for the report that holds <usage>",
+      "verification": "unverified",
+      "notes": "Report IDs and value sizes come from the monitor's HID report descriptor; read it to find the report for a usage."
+    },
+    "reply": {
+      "payload": "feature report with the usage value",
+      "verification": "unverified"
+    },
+    "set": {
+      "payload": "HID Set Feature with the usage value",
+      "verification": "unverified"
+    },
+    "transport_notes": "USB HID feature reports (HidD_GetFeature / HidD_SetFeature). Not DDC/CI."
+  },
+  "items": {
+    "FF000047": {
+      "name": "Usage Time",
+      "notes": "HID usage page FF00, usage 0047.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "EIZO Screen InStyle 1.1.19 (Windows), libemc.dll",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "FF00004E": {
+      "name": "RC Self Diagnosis",
+      "notes": "HID usage page FF00, usage 004E.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "EIZO Screen InStyle 1.1.19 (Windows), libemc.dll",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "FF00004F": {
+      "name": "RC Self Compensation Target",
+      "notes": "HID usage page FF00, usage 004F.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "EIZO Screen InStyle 1.1.19 (Windows), libemc.dll",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "FF000077": {
+      "name": "RC Self Compensation Bright Param",
+      "notes": "HID usage page FF00, usage 0077.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "EIZO Screen InStyle 1.1.19 (Windows), libemc.dll",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "FF000078": {
+      "name": "RC Self Compensation Color Balance",
+      "notes": "HID usage page FF00, usage 0078.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "EIZO Screen InStyle 1.1.19 (Windows), libemc.dll",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "FF00007B": {
+      "name": "Mono Model LUT Select",
+      "notes": "HID usage page FF00, usage 007B.",
+      "flags": [
+        "persistent"
+      ],
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "EIZO Screen InStyle 1.1.19 (Windows), libemc.dll",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "FF00007F": {
+      "name": "Red Lightness",
+      "notes": "HID usage page FF00, usage 007F. Also used by: Cyan Lightness, Blue Lightness, Green Lightness, Yellow Lightness, 6 Colors Lightness…. Probably an array or indexed usage.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "EIZO Screen InStyle 1.1.19 (Windows), libemc.dll",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "FF0000C5": {
+      "name": "Power Emergency",
+      "notes": "HID usage page FF00, usage 00C5. Also used by: Power Emergency Enable, Power Emergency Direct. Probably an array or indexed usage.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "EIZO Screen InStyle 1.1.19 (Windows), libemc.dll",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "FF0000D3": {
+      "name": "Power LED",
+      "notes": "HID usage page FF00, usage 00D3. Also used by: Range Power LED. Probably an array or indexed usage.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "EIZO Screen InStyle 1.1.19 (Windows), libemc.dll",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "FF0000D4": {
+      "name": "Enable EIZO Logo",
+      "notes": "HID usage page FF00, usage 00D4.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "EIZO Screen InStyle 1.1.19 (Windows), libemc.dll",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "FF0000D8": {
+      "name": "Firmware Version",
+      "notes": "HID usage page FF00, usage 00D8.",
+      "flags": [
+        "destructive"
+      ],
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "EIZO Screen InStyle 1.1.19 (Windows), libemc.dll",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "FF0000D9": {
+      "name": "Enable DC5 V Output",
+      "notes": "HID usage page FF00, usage 00D9.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "EIZO Screen InStyle 1.1.19 (Windows), libemc.dll",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "FF0000E5": {
+      "name": "UDI",
+      "notes": "HID usage page FF00, usage 00E5.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "EIZO Screen InStyle 1.1.19 (Windows), libemc.dll",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "FF0000F2": {
+      "name": "Flavor",
+      "notes": "HID usage page FF00, usage 00F2.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "EIZO Screen InStyle 1.1.19 (Windows), libemc.dll",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "FF0000F3": {
+      "name": "Mode",
+      "notes": "HID usage page FF00, usage 00F3. Also used by: Mode Name, Fine Contrast, Eco View Optimizer Status, Self Calibration Target Color Mode. Probably an array or indexed usage.",
+      "flags": [
+        "persistent"
+      ],
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "EIZO Screen InStyle 1.1.19 (Windows), libemc.dll",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "FF0000F4": {
+      "name": "Mode Skip",
+      "notes": "HID usage page FF00, usage 00F4. Also used by: Fine Contrast Skip. Probably an array or indexed usage.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "EIZO Screen InStyle 1.1.19 (Windows), libemc.dll",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "FF0000F5": {
+      "name": "IIS Mode",
+      "notes": "HID usage page FF00, usage 00F5.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "EIZO Screen InStyle 1.1.19 (Windows), libemc.dll",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "FF0000F6": {
+      "name": "Mode",
+      "notes": "HID usage page FF00, usage 00F6. Also used by: Color Route, Mode For Custom IIS. Probably an array or indexed usage.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "EIZO Screen InStyle 1.1.19 (Windows), libemc.dll",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "FF0000F7": {
+      "name": "IIS Area",
+      "notes": "HID usage page FF00, usage 00F7.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "EIZO Screen InStyle 1.1.19 (Windows), libemc.dll",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "FF0000F8": {
+      "name": "IIS Area",
+      "notes": "HID usage page FF00, usage 00F8.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "EIZO Screen InStyle 1.1.19 (Windows), libemc.dll",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "FF0000FA": {
+      "name": "Mode Of Output Segment",
+      "notes": "HID usage page FF00, usage 00FA.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "EIZO Screen InStyle 1.1.19 (Windows), libemc.dll",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "FF010031": {
+      "name": "Monitor Direction",
+      "notes": "HID usage page FF01, usage 0031.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "EIZO Screen InStyle 1.1.19 (Windows), libemc.dll",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "FF01003B": {
+      "name": "Signal Type Selection",
+      "notes": "HID usage page FF01, usage 003B. Also used by: Signal Type Selections. Probably an array or indexed usage.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "EIZO Screen InStyle 1.1.19 (Windows), libemc.dll",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "FF010049": {
+      "name": "Color Banding",
+      "notes": "HID usage page FF01, usage 0049.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "EIZO Screen InStyle 1.1.19 (Windows), libemc.dll",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "FF01004F": {
+      "name": "Gamut Index",
+      "notes": "HID usage page FF01, usage 004F.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "EIZO Screen InStyle 1.1.19 (Windows), libemc.dll",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "FF010050": {
+      "name": "System Chromaticity",
+      "notes": "HID usage page FF01, usage 0050.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "EIZO Screen InStyle 1.1.19 (Windows), libemc.dll",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "FF010052": {
+      "name": "Color Disable",
+      "notes": "HID usage page FF01, usage 0052. Also used by: Color Disabling. Probably an array or indexed usage.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "EIZO Screen InStyle 1.1.19 (Windows), libemc.dll",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "FF010054": {
+      "name": "Power Save Setting",
+      "notes": "HID usage page FF01, usage 0054. Also used by: Power Save Setting V2. Probably an array or indexed usage.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "EIZO Screen InStyle 1.1.19 (Windows), libemc.dll",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "FF010056": {
+      "name": "Sub Pixel Drive Setting",
+      "notes": "HID usage page FF01, usage 0056.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "EIZO Screen InStyle 1.1.19 (Windows), libemc.dll",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "FF010057": {
+      "name": "Auto Eco View Settings",
+      "notes": "HID usage page FF01, usage 0057. Also used by: Auto Eco View Ambient Light Range. Probably an array or indexed usage.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "EIZO Screen InStyle 1.1.19 (Windows), libemc.dll",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "FF01005A": {
+      "name": "EV Custom Key Lock",
+      "notes": "HID usage page FF01, usage 005A.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "EIZO Screen InStyle 1.1.19 (Windows), libemc.dll",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "FF01005D": {
+      "name": "DUE Bright Improve Setting",
+      "notes": "HID usage page FF01, usage 005D. Also used by: DUE Bright Improve Setting Default. Probably an array or indexed usage.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "EIZO Screen InStyle 1.1.19 (Windows), libemc.dll",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "FF010060": {
+      "name": "Signal Information",
+      "notes": "HID usage page FF01, usage 0060.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "EIZO Screen InStyle 1.1.19 (Windows), libemc.dll",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "FF010061": {
+      "name": "Pixel Error Analyzer",
+      "notes": "HID usage page FF01, usage 0061.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "EIZO Screen InStyle 1.1.19 (Windows), libemc.dll",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "FF010064": {
+      "name": "Clipping",
+      "notes": "HID usage page FF01, usage 0064.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "EIZO Screen InStyle 1.1.19 (Windows), libemc.dll",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "FF010065": {
+      "name": "Candela",
+      "notes": "HID usage page FF01, usage 0065.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "EIZO Screen InStyle 1.1.19 (Windows), libemc.dll",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "FF010066": {
+      "name": "Candela Param",
+      "notes": "HID usage page FF01, usage 0066.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "EIZO Screen InStyle 1.1.19 (Windows), libemc.dll",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "FF010067": {
+      "name": "Max Candela",
+      "notes": "HID usage page FF01, usage 0067.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "EIZO Screen InStyle 1.1.19 (Windows), libemc.dll",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "FF010068": {
+      "name": "USB Power Save",
+      "notes": "HID usage page FF01, usage 0068.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "EIZO Screen InStyle 1.1.19 (Windows), libemc.dll",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "FF010069": {
+      "name": "DUE Priority",
+      "notes": "HID usage page FF01, usage 0069.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "EIZO Screen InStyle 1.1.19 (Windows), libemc.dll",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "FF01006A": {
+      "name": "Registered License",
+      "notes": "HID usage page FF01, usage 006A.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "EIZO Screen InStyle 1.1.19 (Windows), libemc.dll",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "FF01006B": {
+      "name": "Range Extension Setting",
+      "notes": "HID usage page FF01, usage 006B.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "EIZO Screen InStyle 1.1.19 (Windows), libemc.dll",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "FF01006C": {
+      "name": "XYZ Format",
+      "notes": "HID usage page FF01, usage 006C.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "EIZO Screen InStyle 1.1.19 (Windows), libemc.dll",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "FF01006D": {
+      "name": "Stop Report",
+      "notes": "HID usage page FF01, usage 006D. Also used by: 2nd Power Off Time. Probably an array or indexed usage.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "EIZO Screen InStyle 1.1.19 (Windows), libemc.dll",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "FF01006E": {
+      "name": "Power Save Time",
+      "notes": "HID usage page FF01, usage 006E.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "EIZO Screen InStyle 1.1.19 (Windows), libemc.dll",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "FF01006F": {
+      "name": "Key Push",
+      "notes": "HID usage page FF01, usage 006F.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "EIZO Screen InStyle 1.1.19 (Windows), libemc.dll",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "FF010072": {
+      "name": "USB Power Delivery",
+      "notes": "HID usage page FF01, usage 0072.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "EIZO Screen InStyle 1.1.19 (Windows), libemc.dll",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "FF010073": {
+      "name": "USB Selection",
+      "notes": "HID usage page FF01, usage 0073. Also used by: USB Selection Active. Probably an array or indexed usage.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "EIZO Screen InStyle 1.1.19 (Windows), libemc.dll",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "FF010074": {
+      "name": "KVM Setting",
+      "notes": "HID usage page FF01, usage 0074. Also used by: KVM Setting V2. Probably an array or indexed usage.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "EIZO Screen InStyle 1.1.19 (Windows), libemc.dll",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "FF010075": {
+      "name": "Pin P Shortcut Key Visible",
+      "notes": "HID usage page FF01, usage 0075.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "EIZO Screen InStyle 1.1.19 (Windows), libemc.dll",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "FF010076": {
+      "name": "RC Signal Select Support Mode",
+      "notes": "HID usage page FF01, usage 0076. Also used by: RC Signal Select Support Mode V2. Probably an array or indexed usage.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "EIZO Screen InStyle 1.1.19 (Windows), libemc.dll",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "FF010077": {
+      "name": "Hybrid Gamma PXL",
+      "notes": "HID usage page FF01, usage 0077.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "EIZO Screen InStyle 1.1.19 (Windows), libemc.dll",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "FF010078": {
+      "name": "Auto Eco View Settings V2",
+      "notes": "HID usage page FF01, usage 0078.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "EIZO Screen InStyle 1.1.19 (Windows), libemc.dll",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "FF010082": {
+      "name": "Center Marker",
+      "notes": "HID usage page FF01, usage 0082. Also used by: Hide Center Marker. Probably an array or indexed usage.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "EIZO Screen InStyle 1.1.19 (Windows), libemc.dll",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "FF01009B": {
+      "name": "RC Correlation Sensor SN",
+      "notes": "HID usage page FF01, usage 009B.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "EIZO Screen InStyle 1.1.19 (Windows), libemc.dll",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "FF01009C": {
+      "name": "RC Correlation Data",
+      "notes": "HID usage page FF01, usage 009C.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "EIZO Screen InStyle 1.1.19 (Windows), libemc.dll",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "FF01009D": {
+      "name": "Uniformity Enable",
+      "notes": "HID usage page FF01, usage 009D.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "EIZO Screen InStyle 1.1.19 (Windows), libemc.dll",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "FF0100A5": {
+      "name": "Calibration Data Copy",
+      "notes": "HID usage page FF01, usage 00A5.",
+      "flags": [
+        "persistent"
+      ],
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "EIZO Screen InStyle 1.1.19 (Windows), libemc.dll",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "FF0100A6": {
+      "name": "IFS Calibration Window",
+      "notes": "HID usage page FF01, usage 00A6.",
+      "flags": [
+        "persistent"
+      ],
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "EIZO Screen InStyle 1.1.19 (Windows), libemc.dll",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "FF0100B0": {
+      "name": "3 D LUT",
+      "notes": "HID usage page FF01, usage 00B0.",
+      "flags": [
+        "persistent"
+      ],
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "EIZO Screen InStyle 1.1.19 (Windows), libemc.dll",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "FF0100B2": {
+      "name": "3 D LUT",
+      "notes": "HID usage page FF01, usage 00B2. Also used by: 3 D LUT Grid. Probably an array or indexed usage.",
+      "flags": [
+        "persistent"
+      ],
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "EIZO Screen InStyle 1.1.19 (Windows), libemc.dll",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "FF0100C5": {
+      "name": "Black Insertion",
+      "notes": "HID usage page FF01, usage 00C5.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "EIZO Screen InStyle 1.1.19 (Windows), libemc.dll",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "FF0100C6": {
+      "name": "Pseudo Interlace",
+      "notes": "HID usage page FF01, usage 00C6.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "EIZO Screen InStyle 1.1.19 (Windows), libemc.dll",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "FF0100C7": {
+      "name": "Range Extension",
+      "notes": "HID usage page FF01, usage 00C7.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "EIZO Screen InStyle 1.1.19 (Windows), libemc.dll",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "FF0100CA": {
+      "name": "Signal Format",
+      "notes": "HID usage page FF01, usage 00CA.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "EIZO Screen InStyle 1.1.19 (Windows), libemc.dll",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "FF0100CD": {
+      "name": "Black Level",
+      "notes": "HID usage page FF01, usage 00CD. Also used by: Range Black Level. Probably an array or indexed usage.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "EIZO Screen InStyle 1.1.19 (Windows), libemc.dll",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "FF0100CE": {
+      "name": "Safe Area Marker",
+      "notes": "HID usage page FF01, usage 00CE.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "EIZO Screen InStyle 1.1.19 (Windows), libemc.dll",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "FF0100CF": {
+      "name": "3 D LUT Selection",
+      "notes": "HID usage page FF01, usage 00CF.",
+      "flags": [
+        "persistent"
+      ],
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "EIZO Screen InStyle 1.1.19 (Windows), libemc.dll",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "FF0100D7": {
+      "name": "Color Matrix32",
+      "notes": "HID usage page FF01, usage 00D7. Also used by: Color Matrix Adjusted For G5 Bug32. Probably an array or indexed usage.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "EIZO Screen InStyle 1.1.19 (Windows), libemc.dll",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "FF0100D8": {
+      "name": "Asic Matrix32",
+      "notes": "HID usage page FF01, usage 00D8. Also used by: Color Matrix32. Probably an array or indexed usage.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "EIZO Screen InStyle 1.1.19 (Windows), libemc.dll",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "FF0100DF": {
+      "name": "Color Temperature",
+      "notes": "HID usage page FF01, usage 00DF. Also used by: Color Temperature Index. Probably an array or indexed usage.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "EIZO Screen InStyle 1.1.19 (Windows), libemc.dll",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "FF0100F5": {
+      "name": "Media Emu Selection",
+      "notes": "HID usage page FF01, usage 00F5. Also used by: Media Emu Enable1 D LUT, Max Rear LUT Direct Mono, Media Emu Enable3 D LUT, Max Rear LUT Direct Color. Probably an array or indexed usage.",
+      "flags": [
+        "persistent"
+      ],
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "EIZO Screen InStyle 1.1.19 (Windows), libemc.dll",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "FF0100F9": {
+      "name": "EV Active Window",
+      "notes": "HID usage page FF01, usage 00F9.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "EIZO Screen InStyle 1.1.19 (Windows), libemc.dll",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "FF0100FA": {
+      "name": "EV Pby P Layout",
+      "notes": "HID usage page FF01, usage 00FA.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "EIZO Screen InStyle 1.1.19 (Windows), libemc.dll",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "FF0100FB": {
+      "name": "Enable Whole Window Color Setting",
+      "notes": "HID usage page FF01, usage 00FB.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "EIZO Screen InStyle 1.1.19 (Windows), libemc.dll",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "FF0100FD": {
+      "name": "Monochrome Conversion",
+      "notes": "HID usage page FF01, usage 00FD.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "EIZO Screen InStyle 1.1.19 (Windows), libemc.dll",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "FF010100": {
+      "name": "Target Selection",
+      "notes": "HID usage page FF01, usage 0100. Also used by: Target Selection Mode, Target Selection Layout ID, Target Selection Input Port. Probably an array or indexed usage.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "EIZO Screen InStyle 1.1.19 (Windows), libemc.dll",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "FF010101": {
+      "name": "Layout",
+      "notes": "HID usage page FF01, usage 0101.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "EIZO Screen InStyle 1.1.19 (Windows), libemc.dll",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "FF010103": {
+      "name": "Output Segment",
+      "notes": "HID usage page FF01, usage 0103.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "EIZO Screen InStyle 1.1.19 (Windows), libemc.dll",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "FF010108": {
+      "name": "Generic Report",
+      "notes": "HID usage page FF01, usage 0108. Also used by: Unregister Callback All. Probably an array or indexed usage.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "EIZO Screen InStyle 1.1.19 (Windows), libemc.dll",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "FF010109": {
+      "name": "Luminance Type",
+      "notes": "HID usage page FF01, usage 0109.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "EIZO Screen InStyle 1.1.19 (Windows), libemc.dll",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "FF01010A": {
+      "name": "Signal Info Frame",
+      "notes": "HID usage page FF01, usage 010A.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "EIZO Screen InStyle 1.1.19 (Windows), libemc.dll",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "FF01010B": {
+      "name": "Candela OSD Range HDR",
+      "notes": "HID usage page FF01, usage 010B.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "EIZO Screen InStyle 1.1.19 (Windows), libemc.dll",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "FF01010F": {
+      "name": "Front LUT",
+      "notes": "HID usage page FF01, usage 010F. Also used by: Front LUT Max Raw Value. Probably an array or indexed usage.",
+      "flags": [
+        "persistent"
+      ],
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "EIZO Screen InStyle 1.1.19 (Windows), libemc.dll",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "FF010110": {
+      "name": "Color Patch",
+      "notes": "HID usage page FF01, usage 0110. Also used by: Hide Color Patch, Color Patch Fixed, Color Patch Bit Depth. Probably an array or indexed usage.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "EIZO Screen InStyle 1.1.19 (Windows), libemc.dll",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "FF010112": {
+      "name": "Front Key",
+      "notes": "HID usage page FF01, usage 0112. Also used by: Front Key Shortcut. Probably an array or indexed usage.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "EIZO Screen InStyle 1.1.19 (Windows), libemc.dll",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "FF010113": {
+      "name": "Luminance Warning",
+      "notes": "HID usage page FF01, usage 0113.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "EIZO Screen InStyle 1.1.19 (Windows), libemc.dll",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "FF010114": {
+      "name": "HLG System Gamma",
+      "notes": "HID usage page FF01, usage 0114. Also used by: HLG System Gamma Enable, HLG System Gamma Clipping. Probably an array or indexed usage.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "EIZO Screen InStyle 1.1.19 (Windows), libemc.dll",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "FF010115": {
+      "name": "Information OSD",
+      "notes": "HID usage page FF01, usage 0115. Also used by: Hide Information OSD. Probably an array or indexed usage.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "EIZO Screen InStyle 1.1.19 (Windows), libemc.dll",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "FF010117": {
+      "name": "Blue Only",
+      "notes": "HID usage page FF01, usage 0117. Also used by: Blue Only Enable. Probably an array or indexed usage.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "EIZO Screen InStyle 1.1.19 (Windows), libemc.dll",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "FF010119": {
+      "name": "Black Level Lift",
+      "notes": "HID usage page FF01, usage 0119. Also used by: Range Black Level Lift. Probably an array or indexed usage.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "EIZO Screen InStyle 1.1.19 (Windows), libemc.dll",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "FF01011A": {
+      "name": "Limited109 Setting",
+      "notes": "HID usage page FF01, usage 011A.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "EIZO Screen InStyle 1.1.19 (Windows), libemc.dll",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "FF01011B": {
+      "name": "Dshot",
+      "notes": "HID usage page FF01, usage 011B.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "EIZO Screen InStyle 1.1.19 (Windows), libemc.dll",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "FF01011D": {
+      "name": "Quick Check",
+      "notes": "HID usage page FF01, usage 011D.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "EIZO Screen InStyle 1.1.19 (Windows), libemc.dll",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "FF01011E": {
+      "name": "Sync Signal Enable",
+      "notes": "HID usage page FF01, usage 011E.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "EIZO Screen InStyle 1.1.19 (Windows), libemc.dll",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "FF01011F": {
+      "name": "System Chromaticity All",
+      "notes": "HID usage page FF01, usage 011F.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "EIZO Screen InStyle 1.1.19 (Windows), libemc.dll",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "FF010120": {
+      "name": "Rollback System Chromaticity All",
+      "notes": "HID usage page FF01, usage 0120.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "EIZO Screen InStyle 1.1.19 (Windows), libemc.dll",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "FF010121": {
+      "name": "Instant Backlight Booster",
+      "notes": "HID usage page FF01, usage 0121.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "EIZO Screen InStyle 1.1.19 (Windows), libemc.dll",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "FF010125": {
+      "name": "Input Port Interlocked With USB Selection",
+      "notes": "HID usage page FF01, usage 0125.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "EIZO Screen InStyle 1.1.19 (Windows), libemc.dll",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "FF010126": {
+      "name": "Accumulated Dimmer Out",
+      "notes": "HID usage page FF01, usage 0126.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "EIZO Screen InStyle 1.1.19 (Windows), libemc.dll",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "FF010129": {
+      "name": "PQ Clipping Luminance",
+      "notes": "HID usage page FF01, usage 0129.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "EIZO Screen InStyle 1.1.19 (Windows), libemc.dll",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "FF01012B": {
+      "name": "Split Display Settings",
+      "notes": "HID usage page FF01, usage 012B.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "EIZO Screen InStyle 1.1.19 (Windows), libemc.dll",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "FF01012C": {
+      "name": "Brightness Table",
+      "notes": "HID usage page FF01, usage 012C.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "EIZO Screen InStyle 1.1.19 (Windows), libemc.dll",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "FF01012D": {
+      "name": "Eco View Dimmer Out",
+      "notes": "HID usage page FF01, usage 012D.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "EIZO Screen InStyle 1.1.19 (Windows), libemc.dll",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "FF01012E": {
+      "name": "Pixel Inspection",
+      "notes": "HID usage page FF01, usage 012E. Also used by: Show Pixel Inspection Marker, Hide Pixel Inspection Marker, Pixel Inspection With Bit Depth. Probably an array or indexed usage.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "EIZO Screen InStyle 1.1.19 (Windows), libemc.dll",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "FF010134": {
+      "name": "Input Signal Display Area",
+      "notes": "HID usage page FF01, usage 0134.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "EIZO Screen InStyle 1.1.19 (Windows), libemc.dll",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "FF010135": {
+      "name": "Remote Pin Lock With Timer",
+      "notes": "HID usage page FF01, usage 0135.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "EIZO Screen InStyle 1.1.19 (Windows), libemc.dll",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "FF010140": {
+      "name": "Pixel Inspection Burst Mode",
+      "notes": "HID usage page FF01, usage 0140.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "EIZO Screen InStyle 1.1.19 (Windows), libemc.dll",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "FF02000D": {
+      "name": "Front LUT Enabled",
+      "notes": "HID usage page FF02, usage 000D.",
+      "flags": [
+        "persistent"
+      ],
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "EIZO Screen InStyle 1.1.19 (Windows), libemc.dll",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "FF02000E": {
+      "name": "DUE Enable",
+      "notes": "HID usage page FF02, usage 000E.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "EIZO Screen InStyle 1.1.19 (Windows), libemc.dll",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "FF02002B": {
+      "name": "Color Matrix Enable",
+      "notes": "HID usage page FF02, usage 002B.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "EIZO Screen InStyle 1.1.19 (Windows), libemc.dll",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "FF020037": {
+      "name": "EDIDDDC Write",
+      "notes": "HID usage page FF02, usage 0037.",
+      "flags": [
+        "destructive"
+      ],
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "EIZO Screen InStyle 1.1.19 (Windows), libemc.dll",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "FF020047": {
+      "name": "Gamma TC Status",
+      "notes": "HID usage page FF02, usage 0047.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "EIZO Screen InStyle 1.1.19 (Windows), libemc.dll",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "FF020048": {
+      "name": "Gamma TC Parameter",
+      "notes": "HID usage page FF02, usage 0048.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "EIZO Screen InStyle 1.1.19 (Windows), libemc.dll",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "FF020049": {
+      "name": "DUETC Status",
+      "notes": "HID usage page FF02, usage 0049.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "EIZO Screen InStyle 1.1.19 (Windows), libemc.dll",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "FF020055": {
+      "name": "Factory Panel Luminance",
+      "notes": "HID usage page FF02, usage 0055.",
+      "flags": [
+        "persistent"
+      ],
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "EIZO Screen InStyle 1.1.19 (Windows), libemc.dll",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "FF020063": {
+      "name": "Media Emu Selection At Mode",
+      "notes": "HID usage page FF02, usage 0063.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "EIZO Screen InStyle 1.1.19 (Windows), libemc.dll",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "FF020082": {
+      "name": "Rear LUT",
+      "notes": "HID usage page FF02, usage 0082.",
+      "flags": [
+        "persistent"
+      ],
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "EIZO Screen InStyle 1.1.19 (Windows), libemc.dll",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "FF0200C9": {
+      "name": "Eco View Sense V2",
+      "notes": "HID usage page FF02, usage 00C9. Also used by: Eco View Sense Time, Eco View Sense Level, Eco View Sense Time Index, Eco View Sense Sensitivity. Probably an array or indexed usage.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "EIZO Screen InStyle 1.1.19 (Windows), libemc.dll",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "FF0200DD": {
+      "name": "Gain Definition",
+      "notes": "HID usage page FF02, usage 00DD.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "EIZO Screen InStyle 1.1.19 (Windows), libemc.dll",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "FF02010C": {
+      "name": "HDCP Authentication Status",
+      "notes": "HID usage page FF02, usage 010C.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "EIZO Screen InStyle 1.1.19 (Windows), libemc.dll",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "FF020115": {
+      "name": "USB Power Delivery AD Value",
+      "notes": "HID usage page FF02, usage 0115.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "EIZO Screen InStyle 1.1.19 (Windows), libemc.dll",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "FF030001": {
+      "name": "Self QC Cal State",
+      "notes": "HID usage page FF03, usage 0001. Also used by: Self Calibration State. Probably an array or indexed usage.",
+      "flags": [
+        "persistent"
+      ],
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "EIZO Screen InStyle 1.1.19 (Windows), libemc.dll",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "FF030002": {
+      "name": "Measure Ambient Light",
+      "notes": "HID usage page FF03, usage 0002.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "EIZO Screen InStyle 1.1.19 (Windows), libemc.dll",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "FF030003": {
+      "name": "Self QCGSC",
+      "notes": "HID usage page FF03, usage 0003. Also used by: Self QCGSC State. Probably an array or indexed usage.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "EIZO Screen InStyle 1.1.19 (Windows), libemc.dll",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "FF030004": {
+      "name": "Self QCLEA",
+      "notes": "HID usage page FF03, usage 0004. Also used by: Self QCLEA State, Self QCLEA State To Stop. Probably an array or indexed usage.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "EIZO Screen InStyle 1.1.19 (Windows), libemc.dll",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "FF030005": {
+      "name": "Self QCCSC",
+      "notes": "HID usage page FF03, usage 0005.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "EIZO Screen InStyle 1.1.19 (Windows), libemc.dll",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "FF030021": {
+      "name": "Self Calibration",
+      "notes": "HID usage page FF03, usage 0021.",
+      "flags": [
+        "persistent"
+      ],
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "EIZO Screen InStyle 1.1.19 (Windows), libemc.dll",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "FF030022": {
+      "name": "Self QC Cal Schedule",
+      "notes": "HID usage page FF03, usage 0022. Also used by: Self Calibration Schedule, Self Calibration Schedule V2. Probably an array or indexed usage.",
+      "flags": [
+        "persistent"
+      ],
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "EIZO Screen InStyle 1.1.19 (Windows), libemc.dll",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "FF030023": {
+      "name": "Self Calibration Clock Time",
+      "notes": "HID usage page FF03, usage 0023.",
+      "flags": [
+        "persistent"
+      ],
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "EIZO Screen InStyle 1.1.19 (Windows), libemc.dll",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "FF030025": {
+      "name": "Self Correction",
+      "notes": "HID usage page FF03, usage 0025. Also used by: Self Correction Target. Probably an array or indexed usage.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "EIZO Screen InStyle 1.1.19 (Windows), libemc.dll",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "FF030026": {
+      "name": "Self Calibration Target V2",
+      "notes": "HID usage page FF03, usage 0026.",
+      "flags": [
+        "persistent"
+      ],
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "EIZO Screen InStyle 1.1.19 (Windows), libemc.dll",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "FF030027": {
+      "name": "Self Target Pairing",
+      "notes": "HID usage page FF03, usage 0027.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "EIZO Screen InStyle 1.1.19 (Windows), libemc.dll",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "FF030028": {
+      "name": "Self QC Cal Target Gamut",
+      "notes": "HID usage page FF03, usage 0028. Also used by: Self QC Cal Target Execute CSC. Probably an array or indexed usage.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "EIZO Screen InStyle 1.1.19 (Windows), libemc.dll",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "FF030029": {
+      "name": "Self Next Schedule",
+      "notes": "HID usage page FF03, usage 0029.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "EIZO Screen InStyle 1.1.19 (Windows), libemc.dll",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "FF03002A": {
+      "name": "Self Target Enable",
+      "notes": "HID usage page FF03, usage 002A.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "EIZO Screen InStyle 1.1.19 (Windows), libemc.dll",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "FF030030": {
+      "name": "Self QCGSC Schedule",
+      "notes": "HID usage page FF03, usage 0030.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "EIZO Screen InStyle 1.1.19 (Windows), libemc.dll",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "FF030040": {
+      "name": "Self QCLEA Meas Timing",
+      "notes": "HID usage page FF03, usage 0040.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "EIZO Screen InStyle 1.1.19 (Windows), libemc.dll",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "FF03004A": {
+      "name": "Self QCCSC Schedule",
+      "notes": "HID usage page FF03, usage 004A.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "EIZO Screen InStyle 1.1.19 (Windows), libemc.dll",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "FF030051": {
+      "name": "Self Calibration Result Time",
+      "notes": "HID usage page FF03, usage 0051.",
+      "flags": [
+        "persistent"
+      ],
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "EIZO Screen InStyle 1.1.19 (Windows), libemc.dll",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "FF030053": {
+      "name": "Self Calibration Result Ambient Light",
+      "notes": "HID usage page FF03, usage 0053.",
+      "flags": [
+        "persistent"
+      ],
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "EIZO Screen InStyle 1.1.19 (Windows), libemc.dll",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "FF030055": {
+      "name": "Self QC Error Code",
+      "notes": "HID usage page FF03, usage 0055.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "EIZO Screen InStyle 1.1.19 (Windows), libemc.dll",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "FF030058": {
+      "name": "Self Calibration Result V2",
+      "notes": "HID usage page FF03, usage 0058.",
+      "flags": [
+        "persistent"
+      ],
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "EIZO Screen InStyle 1.1.19 (Windows), libemc.dll",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "FF03005A": {
+      "name": "Self QC Cal Last Target Gamut",
+      "notes": "HID usage page FF03, usage 005A. Also used by: Self QC Cal Last Target CSC Target, Self QC Cal Last Target Execute CSC. Probably an array or indexed usage.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "EIZO Screen InStyle 1.1.19 (Windows), libemc.dll",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "FF030062": {
+      "name": "Self QCGSC Last Target",
+      "notes": "HID usage page FF03, usage 0062.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "EIZO Screen InStyle 1.1.19 (Windows), libemc.dll",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "FF030063": {
+      "name": "Self QCGSC Result",
+      "notes": "HID usage page FF03, usage 0063.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "EIZO Screen InStyle 1.1.19 (Windows), libemc.dll",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "FF030080": {
+      "name": "Self Calibration Mutex",
+      "notes": "HID usage page FF03, usage 0080.",
+      "flags": [
+        "persistent"
+      ],
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "EIZO Screen InStyle 1.1.19 (Windows), libemc.dll",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "FF030081": {
+      "name": "Self QC Target Select",
+      "notes": "HID usage page FF03, usage 0081. Also used by: Self Calibration Control Color Mode. Probably an array or indexed usage.",
+      "flags": [
+        "persistent"
+      ],
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "EIZO Screen InStyle 1.1.19 (Windows), libemc.dll",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "FF030082": {
+      "name": "Gamma Adjustment State",
+      "notes": "HID usage page FF03, usage 0082.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "EIZO Screen InStyle 1.1.19 (Windows), libemc.dll",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "FF030083": {
+      "name": "Ambient Light Cancel On Self Calibration",
+      "notes": "HID usage page FF03, usage 0083.",
+      "flags": [
+        "persistent"
+      ],
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "EIZO Screen InStyle 1.1.19 (Windows), libemc.dll",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "FF030085": {
+      "name": "Self Target Index",
+      "notes": "HID usage page FF03, usage 0085.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "EIZO Screen InStyle 1.1.19 (Windows), libemc.dll",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "FF030086": {
+      "name": "Self QC Recalibration For GSC Error Enable",
+      "notes": "HID usage page FF03, usage 0086.",
+      "flags": [
+        "persistent"
+      ],
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "EIZO Screen InStyle 1.1.19 (Windows), libemc.dll",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "FF030087": {
+      "name": "Self QC Recalibration For CSC Error Enable",
+      "notes": "HID usage page FF03, usage 0087.",
+      "flags": [
+        "persistent"
+      ],
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "EIZO Screen InStyle 1.1.19 (Windows), libemc.dll",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "FF030092": {
+      "name": "Usage Time With RTC",
+      "notes": "HID usage page FF03, usage 0092.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "EIZO Screen InStyle 1.1.19 (Windows), libemc.dll",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "FF0300A0": {
+      "name": "Self Schedule Menu Lock",
+      "notes": "HID usage page FF03, usage 00A0.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "EIZO Screen InStyle 1.1.19 (Windows), libemc.dll",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "FF0300E0": {
+      "name": "Self Calibration Aging Time",
+      "notes": "HID usage page FF03, usage 00E0. Also used by: Self Calibration Aging Time For Brightness Change. Probably an array or indexed usage.",
+      "flags": [
+        "persistent"
+      ],
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "EIZO Screen InStyle 1.1.19 (Windows), libemc.dll",
+          "date": "2026-11-04"
+        }
+      ]
+    }
+  },
+  "notes": [
+    "Extracted by pairing each exported EmCtrl* function with the usage constant in its implementation (static analysis). Only functions with a single usage constant are used; names are function names split into words. Facts only; no vendor code is included.",
+    "Several unrelated functions share a usage (e.g. FF0000F3, FF00007F); these are probably indexed/array usages, so treat the name as a hint."
+  ]
+}

@@ -21,6 +21,8 @@ pub struct Display {
     pub main: bool,
     /// its part of the desktop, for `desktop`
     pub gdi: String,
+    /// its device path, for `desktop::disconnect`
+    pub path: String,
     edid: Vec<u8>,
     handle: HANDLE,
     raw: Option<Option<nvapi::Output>>,
@@ -113,7 +115,7 @@ pub fn list() -> Vec<Display> {
             let (pnp, name) = identity(&edid).unwrap_or_else(|| (path.split('#').nth(1).unwrap_or("").into(), String::new()));
             let desc = p.szPhysicalMonitorDescription;
             let name = if name.is_empty() { text(&desc) } else { name };
-            out.push(Display { key: pnp.clone(), pnp, name, rect, main: i.monitorInfo.dwFlags & 1 != 0, gdi: text(&i.szDevice), edid, handle: p.hPhysicalMonitor, raw: None });
+            out.push(Display { key: pnp.clone(), pnp, name, rect, main: i.monitorInfo.dwFlags & 1 != 0, gdi: text(&i.szDevice), path, edid, handle: p.hPhysicalMonitor, raw: None });
         }
     }
     // left to right, as they stand

@@ -153,6 +153,30 @@ const TESTS = {
     const go = [...row("Pixel Refresh").querySelectorAll("button")].find((b) => b.classList.contains("btn")); go.click(); await T.sleep(80); T.eq(m.settings[5].now, 0, "an hour in the dark needs a second click"); go.click(); await T.until(() => m.settings[5].now === 1, "started");
   }],
 
+  "Monitors: disconnect one, keep it, connect it again": [async () => {
+    await T.go("mon"); const cards = () => T.all("#v-mon .moncard").length, off = App.t("mon.away");
+    const gone = async () => { T.btn("#v-mon .moncard", off).click(); await T.until(() => T.q("#v-mon .monidle") && !T.q("#v-mon .montrial").hidden, "the question"); };
+    await gone(); T.eq(cards(), 2, "one card and its way back"); T.ok(!T.q("#v-mon .moncard:not(.monidle)").textContent.includes(off), "the last one stays");
+    T.btn("#v-mon .montrial", App.t("mon.back")).click(); await T.until(() => !T.q("#v-mon .monidle"), "back"); T.eq(cards(), 2, "both");
+    await gone(); T.btn("#v-mon .montrial", App.t("mon.keep")).click(); await T.until(() => T.q("#v-mon .montrial").hidden, "kept"); T.ok(T.q("#v-mon .monidle"), "still away");
+    T.btn("#v-mon .monidle", App.t("mon.connect")).click(); await T.until(() => !T.q("#v-mon .monidle"), "connected");
+  }],
+
+  "Right click: names on the Monitors page, never the browser's menu": [async () => {
+    await T.go("mon"); const m = __mock.mon.monitors[1], card = () => T.all("#v-mon .moncard")[1];
+    const right = (el) => { const e = new MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: 300, clientY: 200 }); el.dispatchEvent(e); return e.defaultPrevented; };
+    const type = (v) => { const i = T.q("#v-mon .monname"); i.value = v; i.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter" })); };
+    await T.keeps("#v-mon .moncard", "the cards", async () => {
+      right(T.btn("#v-mon .moncard:nth-child(2)", "HDMI-1")); T.btn(".navmenu", App.t("mon.rename")).click(); type("PS5");
+      await T.until(() => card().textContent.includes("PS5"), "the input's name"); T.eq(m.settings[2].now, 15, "renaming switches nothing");
+      right(card().querySelector(".monhd")); T.btn(".navmenu", App.t("mon.rename")).click(); type("Desk");
+      await T.until(() => card().querySelector("b").textContent === "Desk", "the monitor's name");
+      right(card().querySelector(".monhd")); T.btn(".navmenu", App.t("mon.nameBack")).click(); await T.until(() => card().querySelector("b").textContent === "Demo Wide 34", "its own name again");
+    });
+    for (const v of ["lib", "eq", "snd", "rgb", "fans", "fps", "mon", "set"]) { await T.go(v); T.ok(right(T.q("#v-" + v)), "browser menu on " + v); }
+    const i = document.createElement("input"); document.body.append(i); T.ok(!right(i), "text fields keep copy and paste"); i.remove();
+  }],
+
   "Settings: Check automatically also reaches the recorder": [async () => {
     await T.until(() => __mock.shown, "start"); await T.sleep(400);
     await T.go("set"); T.btn("#v-set", App.t("set.tab.about")).click();

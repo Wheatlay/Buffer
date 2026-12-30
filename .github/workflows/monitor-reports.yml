@@ -1,0 +1,37 @@
+name: monitor reports
+
+# Once a week: takes what Buffer's users confirmed about their monitors, puts it on a branch and opens an issue with the link.
+# Nothing reaches the app until a person merges that branch. Anybody can write to the service, so names people typed are
+# never copied here, only codes that passed the checks in scripts/pull-monitor-reports.js.
+on:
+  schedule:
+    - cron: "40 5 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  issues: write
+
+jobs:
+  pull:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node scripts/pull-monitor-reports.js
+      - name: Offer it for review
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          git add monitors-db/confirmed.json crates/ml-monitors/data/db.json docs/monitors.json
+          git diff --cached --quiet && exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c monitor-reports
+          git commit -m "Monitors: settings confirmed by users"
+          git push --force origin monitor-reports
+          title="Monitors: newly confirmed settings to look at"
+          [ -n "$(gh issue list --state open --search "\"$title\" in:title" --json number --jq '.[].number')" ] && exit 0
+          gh issue create --title "$title" --body "Compare and merge: ${{ github.server_url }}/${{ github.repository }}/compare/main...monitor-reports?expand=1"

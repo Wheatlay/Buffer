@@ -1,0 +1,297 @@
+{
+  "$schema": "../../schema/codeset.schema.json",
+  "id": "acer",
+  "vendor": "Acer",
+  "brands": [
+    "Acer",
+    "Acer Predator",
+    "Acer Nitro"
+  ],
+  "manufacturer_codes": [
+    "ACR"
+  ],
+  "summary": "Acer vendor codes: four selector/data register pairs (E0/E1, E7/E8, EB/EC, ED/EE) carry most features (key lock, overdrive, refresh rate, FreeSync, VRB, Ultra Low Latency, sniper crosshair, ultra-wide mode, OLED care), plus direct codes for display mode (E2), Black Boost (E5), calibration mode (E9) and color space (EA). Only valid on Acer monitors (EDID maker ACR).",
+  "wire_format": {
+    "get": {
+      "payload": "03 <selector-code> 00 <feature>, then 01 <data-code>",
+      "verification": "unverified"
+    },
+    "reply": {
+      "payload": "02 <err> <code> <type> <maxHi> <maxLo> <curHi> <curLo>",
+      "verification": "unverified"
+    },
+    "set": {
+      "payload": "03 <selector-code> 00 <feature>, then 03 <data-code> <valHi> <valLo>",
+      "verification": "unverified"
+    },
+    "transport_notes": "Standard MCCS framing via the Windows monitor API (SetVCPFeature / GetVCPFeatureAndVCPFeatureReply); the library waits a configurable delay between the selector and data writes."
+  },
+  "items": {
+    "87": {
+      "name": "Sharpness (MCCS) / Saturation (Acer library)",
+      "notes": "Acer's library writes saturation to 87 (MCCS Sharpness) but reads it from 8A (MCCS Saturation). Treat 8A as saturation.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "Acer Display Widget (Windows, AcerDisplayWidget.msi from acer.com, 04.11.2026), Monitor_MCCS_API_x64.dll",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "E0": {
+      "name": "Feature selector for E1",
+      "subfunctions": {
+        "00": {
+          "name": "Key lock"
+        },
+        "01": {
+          "name": "Power key lock"
+        },
+        "02": {
+          "name": "Power indicator"
+        },
+        "03": {
+          "name": "Serial number (read)"
+        },
+        "04": {
+          "name": "Overdrive"
+        },
+        "05": {
+          "name": "Refresh rate"
+        },
+        "06": {
+          "name": "Aim point type (crosshair)"
+        },
+        "07": {
+          "name": "ColorSense"
+        },
+        "08": {
+          "name": "Lighting selection"
+        },
+        "09": {
+          "name": "LightSense"
+        },
+        "0A": {
+          "name": "ProxiSense"
+        },
+        "0B": {
+          "name": "Firmware version (read)"
+        }
+      },
+      "notes": "Write the selector to E0, wait (the vendor library sleeps a configurable delay), then read or write the value on E1.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "Acer Display Widget (Windows, AcerDisplayWidget.msi from acer.com, 04.11.2026), Monitor_MCCS_API_x64.dll",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "E1": {
+      "name": "Feature value (selected by E0)",
+      "notes": "Data register for the feature chosen with E0; see E0 for the list.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "Acer Display Widget (Windows, AcerDisplayWidget.msi from acer.com, 04.11.2026), Monitor_MCCS_API_x64.dll",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "E2": {
+      "name": "Display mode (picture preset)",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "Acer Display Widget (Windows, AcerDisplayWidget.msi from acer.com, 04.11.2026), Monitor_MCCS_API_x64.dll",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "E5": {
+      "name": "Black Boost",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "Acer Display Widget (Windows, AcerDisplayWidget.msi from acer.com, 04.11.2026), Monitor_MCCS_API_x64.dll",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "E7": {
+      "name": "Feature selector for E8",
+      "subfunctions": {
+        "00": {
+          "name": "Blue light filter"
+        },
+        "01": {
+          "name": "Gamma"
+        },
+        "02": {
+          "name": "Color temperature"
+        },
+        "03": {
+          "name": "USB port select"
+        }
+      },
+      "notes": "Write the selector to E7, wait (the vendor library sleeps a configurable delay), then read or write the value on E8.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "Acer Display Widget (Windows, AcerDisplayWidget.msi from acer.com, 04.11.2026), Monitor_MCCS_API_x64.dll",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "E8": {
+      "name": "Feature value (selected by E7)",
+      "notes": "Data register for the feature chosen with E7; see E7 for the list.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "Acer Display Widget (Windows, AcerDisplayWidget.msi from acer.com, 04.11.2026), Monitor_MCCS_API_x64.dll",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "E9": {
+      "name": "Calibration mode",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "Acer Display Widget (Windows, AcerDisplayWidget.msi from acer.com, 04.11.2026), Monitor_MCCS_API_x64.dll",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "EA": {
+      "name": "Color space",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "Acer Display Widget (Windows, AcerDisplayWidget.msi from acer.com, 04.11.2026), Monitor_MCCS_API_x64.dll",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "EB": {
+      "name": "Feature selector for EC",
+      "subfunctions": {
+        "00": {
+          "name": "FreeSync"
+        },
+        "01": {
+          "name": "VRB (visual response boost)"
+        },
+        "02": {
+          "name": "Ultra Low Latency"
+        },
+        "03": {
+          "name": "Advanced Black Boost"
+        },
+        "04": {
+          "name": "Aim point color"
+        },
+        "05": {
+          "name": "Sniper ratio"
+        },
+        "06": {
+          "name": "Sniper size"
+        },
+        "07": {
+          "name": "Sniper night vision"
+        },
+        "08": {
+          "name": "Ultra-wide mode"
+        },
+        "09": {
+          "name": "Ultra-wide screen position"
+        },
+        "0A": {
+          "name": "Timer / Wide mode (see notes)"
+        },
+        "0B": {
+          "name": "Adaptive dimming"
+        },
+        "0F": {
+          "name": "Wide mode / Timer (see notes)"
+        }
+      },
+      "notes": "Write the selector to EB, wait (the vendor library sleeps a configurable delay), then read or write the value on EC. The vendor library writes Timer with selector 0A and Wide mode with 0F, but reads Wide mode with 0A and Timer with 0F; one direction is a vendor bug, so check on hardware.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "Acer Display Widget (Windows, AcerDisplayWidget.msi from acer.com, 04.11.2026), Monitor_MCCS_API_x64.dll",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "EC": {
+      "name": "Feature value (selected by EB)",
+      "notes": "Data register for the feature chosen with EB; see EB for the list.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "Acer Display Widget (Windows, AcerDisplayWidget.msi from acer.com, 04.11.2026), Monitor_MCCS_API_x64.dll",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "ED": {
+      "name": "Feature selector for EE",
+      "subfunctions": {
+        "00": {
+          "name": "Image retention refresh (OLED)"
+        },
+        "01": {
+          "name": "Pixel centering (OLED)"
+        },
+        "02": {
+          "name": "Static image upkeep (OLED)"
+        },
+        "03": {
+          "name": "Edge protection (OLED)"
+        },
+        "04": {
+          "name": "AI protection (OLED)"
+        }
+      },
+      "notes": "Write the selector to ED, wait (the vendor library sleeps a configurable delay), then read or write the value on EE.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "Acer Display Widget (Windows, AcerDisplayWidget.msi from acer.com, 04.11.2026), Monitor_MCCS_API_x64.dll",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "EE": {
+      "name": "Feature value (selected by ED)",
+      "notes": "Data register for the feature chosen with ED; see ED for the list.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "Acer Display Widget (Windows, AcerDisplayWidget.msi from acer.com, 04.11.2026), Monitor_MCCS_API_x64.dll",
+          "date": "2026-11-04"
+        }
+      ]
+    }
+  },
+  "notes": [
+    "Extracted from the vendor library's exported Monitor_Set_* / Monitor_Get_* functions (debug symbols shipped with the app; decompiled with Ghidra). Facts only; no vendor code is included.",
+    "Value ranges per feature are not in the library; they come from the monitor (Get reply max)."
+  ]
+}

@@ -1,0 +1,1077 @@
+{
+  "$schema": "../../schema/codeset.schema.json",
+  "id": "lenovo",
+  "vendor": "Lenovo",
+  "brands": [
+    "Lenovo",
+    "ThinkVision",
+    "Lenovo Legion"
+  ],
+  "manufacturer_codes": [
+    "LEN"
+  ],
+  "summary": "Lenovo meanings for the MCCS manufacturer range (E0-FD) and Lenovo value lists for standard codes. F8/F7 form an indexed feature page (KVM, daisy chain, presence detection, LED lighting, magnifier...). Only valid on Lenovo monitors (EDID maker LEN).",
+  "wire_format": {
+    "get": {
+      "payload": "01 <code>",
+      "verification": "unverified",
+      "notes": "For F7: first Set F8 = feature index, then Get F7."
+    },
+    "reply": {
+      "payload": "02 <err> <code> <type> <maxHi> <maxLo> <curHi> <curLo>",
+      "verification": "unverified"
+    },
+    "set": {
+      "payload": "03 <code> <valHi> <valLo>",
+      "verification": "unverified",
+      "notes": "Some codes pack two settings: low byte and high byte are listed separately in the item notes. For F7: Set F8 = feature index first."
+    },
+    "transport_notes": "Standard MCCS framing through the Windows monitor API (MC_SetVCPFeature / MC_GetVCPFeature). The F8-then-F7 order and the byte layout are inferred from the vendor's code definition file, not traced in code."
+  },
+  "items": {
+    "04": {
+      "name": "Restore Factory",
+      "flags": [
+        "destructive"
+      ],
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "Lenovo Accessories and Display Manager 2.0.1.1 (Windows), VCPCodeDef.json 1.7",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "14": {
+      "name": "Color Preset",
+      "value_names": {
+        "01": "sRGB",
+        "02": "Display Native",
+        "05": "Reddish(6500K)",
+        "06": "Neutral(7500K)",
+        "08": "Bluish(9300K)",
+        "0B": "Custom 1",
+        "0C": "Custom 2",
+        "0D": "Custom 3",
+        "0E": "BT.709",
+        "0F": "DCI-P3",
+        "10": "BT.2020",
+        "11": "Adobe RGB (P32u)",
+        "12": "Low Blue Light",
+        "13": "DICOM",
+        "15": "Color Sync Mode"
+      },
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "Lenovo Accessories and Display Manager 2.0.1.1 (Windows), VCPCodeDef.json 1.7",
+          "date": "2026-11-04"
+        }
+      ],
+      "test": {
+        "values": [
+          "08",
+          "05",
+          "06"
+        ]
+      }
+    },
+    "60": {
+      "name": "Input Source",
+      "value_names": {
+        "03": "DVI1",
+        "04": "DVI2",
+        "0F": "DP1",
+        "10": "DP2",
+        "11": "HDMI1",
+        "12": "HDMI2",
+        "13": "HDMI3",
+        "14": "HDMI4",
+        "15": "HDMI5",
+        "16": "HDMI6",
+        "17": "HDMI7",
+        "18": "HDMI8",
+        "19": "HDMI9",
+        "1A": "HDMI10",
+        "1B": "HDMI11",
+        "1C": "HDMI12",
+        "1D": "HDMI13",
+        "1E": "HDMI14",
+        "1F": "HDMI15",
+        "21": "DP3",
+        "22": "DP4",
+        "23": "DP5",
+        "24": "DP6",
+        "25": "DP7",
+        "26": "DP8",
+        "27": "DP9",
+        "28": "DP10",
+        "29": "DP11",
+        "2A": "DP12",
+        "2B": "DP13",
+        "2C": "DP14",
+        "2D": "DP15",
+        "2E": "DP16",
+        "2F": "DP17",
+        "31": "USB-C1",
+        "32": "USB-C2",
+        "33": "USB-C3",
+        "34": "USB-C4",
+        "35": "USB-C5",
+        "36": "USB-C6",
+        "37": "USB-C7",
+        "38": "USB-C8",
+        "39": "USB-C9",
+        "3A": "USB-C10",
+        "3B": "USB-C11",
+        "3C": "USB-C12",
+        "3D": "USB-C13",
+        "3E": "USB-C14",
+        "3F": "USB-C15",
+        "41": "VGA1",
+        "42": "VGA2",
+        "43": "VGA3",
+        "44": "VGA4",
+        "45": "VGA5",
+        "46": "VGA6",
+        "47": "VGA7",
+        "48": "VGA8",
+        "49": "VGA9",
+        "4A": "VGA10",
+        "4B": "VGA11",
+        "4C": "VGA12",
+        "4D": "VGA13",
+        "4E": "VGA14",
+        "4F": "VGA15",
+        "51": "USB-B1",
+        "52": "USB-B2",
+        "53": "USB-B3",
+        "54": "USB-B4",
+        "55": "USB-B5",
+        "56": "USB-B6",
+        "57": "USB-B7",
+        "58": "USB-B8",
+        "59": "USB-B9",
+        "5A": "USB-B10",
+        "5B": "USB-B11",
+        "5C": "USB-B12",
+        "5D": "USB-B13",
+        "5E": "USB-B14",
+        "5F": "USB-B15",
+        "61": "DVI3",
+        "62": "DVI4",
+        "63": "DVI5",
+        "64": "DVI6",
+        "65": "DVI7",
+        "66": "DVI8",
+        "67": "DVI9",
+        "68": "DVI10",
+        "69": "DVI11",
+        "6A": "DVI12",
+        "6B": "DVI13",
+        "6C": "DVI14",
+        "6D": "DVI15",
+        "6E": "DVI16",
+        "6F": "DVI17",
+        "E0": "TIO Flex",
+        "FE": "Auto"
+      },
+      "notes": "High byte uses the same list (second source, e.g. the USB/KVM host).",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "Lenovo Accessories and Display Manager 2.0.1.1 (Windows), VCPCodeDef.json 1.7",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "86": {
+      "name": "Display Scaling",
+      "value_names": {
+        "01": "No scaling",
+        "02": "Full Screen",
+        "05": "Original AR",
+        "0B": "4:3",
+        "0C": "5:4",
+        "0F": "16:9",
+        "10": "16:10"
+      },
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "Lenovo Accessories and Display Manager 2.0.1.1 (Windows), VCPCodeDef.json 1.7",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "A4": {
+      "name": "Window Mask Control",
+      "notes": "Whole 16-bit value: 0000 Hide, FFFF Display.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "Lenovo Accessories and Display Manager 2.0.1.1 (Windows), VCPCodeDef.json 1.7",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "C6": {
+      "name": "Application Enable Key",
+      "notes": "Whole 16-bit value: 0043 supported.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "Lenovo Accessories and Display Manager 2.0.1.1 (Windows), VCPCodeDef.json 1.7",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "CC": {
+      "name": "Language Select",
+      "value_names": {
+        "02": "English",
+        "03": "French",
+        "04": "German",
+        "05": "Italian",
+        "06": "Japanese",
+        "09": "Russian",
+        "0A": "Spanish",
+        "0D": "Chinese Simplified"
+      },
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "Lenovo Accessories and Display Manager 2.0.1.1 (Windows), VCPCodeDef.json 1.7",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "D6": {
+      "name": "Power Mode",
+      "value_names": {
+        "01": "Power on",
+        "04": "Standby Mode",
+        "05": "Power off"
+      },
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "Lenovo Accessories and Display Manager 2.0.1.1 (Windows), VCPCodeDef.json 1.7",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "DC": {
+      "name": "Scenario Mode",
+      "value_names": {
+        "00": "Panel Native",
+        "01": "Image Creation",
+        "03": "Digital Cinema",
+        "05": "Video Creation",
+        "06": "Low Blue Light",
+        "07": "Web Browsing",
+        "08": "Gaming",
+        "09": "Professional Image",
+        "0A": "Ebook"
+      },
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "Lenovo Accessories and Display Manager 2.0.1.1 (Windows), VCPCodeDef.json 1.7",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "E0": {
+      "name": "Over Drive",
+      "value_names": {
+        "00": "Off",
+        "01": "Normal",
+        "02": "Extreme",
+        "03": "Level 1",
+        "04": "Level 2",
+        "05": "Level 3",
+        "06": "Level 4",
+        "07": "Level 5"
+      },
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "Lenovo Accessories and Display Manager 2.0.1.1 (Windows), VCPCodeDef.json 1.7",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "EA": {
+      "name": "Dynamic Contrast Ratio",
+      "value_names": {
+        "00": "Off",
+        "01": "On"
+      },
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "Lenovo Accessories and Display Manager 2.0.1.1 (Windows), VCPCodeDef.json 1.7",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "EB": {
+      "name": "Color/Scenario Active State/Game Mode",
+      "value_names": {
+        "00": "Scenario Mode",
+        "01": "Color Preset",
+        "02": "Game Mode"
+      },
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "Lenovo Accessories and Display Manager 2.0.1.1 (Windows), VCPCodeDef.json 1.7",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "EC": {
+      "name": "USB Charge",
+      "value_names": {
+        "00": "off",
+        "01": "on"
+      },
+      "notes": "Low and high byte are separate settings. High byte: 00 Auto, 01 Minimum, 02 Extreme, 03 Off.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "Lenovo Accessories and Display Manager 2.0.1.1 (Windows), VCPCodeDef.json 1.7",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "ED": {
+      "name": "USB-C Source/Speed",
+      "value_names": {
+        "31": "USB-C 1",
+        "32": "USB-C 2",
+        "33": "USB-C 3",
+        "34": "USB-C 4",
+        "35": "USB-C 5",
+        "36": "USB-C 6",
+        "37": "USB-C 7",
+        "38": "USB-C 8",
+        "39": "USB-C 9",
+        "3A": "USB-C 10",
+        "3B": "USB-C 11",
+        "3C": "USB-C 12",
+        "3D": "USB-C 13",
+        "3E": "USB-C 14",
+        "3F": "USB-C 15",
+        "51": "USB-B 1",
+        "52": "USB-B 2",
+        "53": "USB-B 3",
+        "54": "USB-B 4",
+        "55": "USB-B 5",
+        "56": "USB-B 6",
+        "57": "USB-B 7",
+        "58": "USB-B 8",
+        "59": "USB-B 9",
+        "5A": "USB-B 10",
+        "5B": "USB-B 11",
+        "5C": "USB-B 12",
+        "5D": "USB-B 13",
+        "5E": "USB-B 14",
+        "5F": "USB-B 15"
+      },
+      "notes": "Low and high byte are separate settings. High byte: 00 USB 3.1, 01 USB 2.0.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "Lenovo Accessories and Display Manager 2.0.1.1 (Windows), VCPCodeDef.json 1.7",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "EF": {
+      "name": "HDR",
+      "value_names": {
+        "00": "Off",
+        "01": "Auto",
+        "02": "HDR1000",
+        "03": "HLG",
+        "04": "Dolby Vision",
+        "05": "HDR",
+        "06": "HDR400",
+        "07": "HDR Game",
+        "08": "HDR Movie",
+        "09": "HDR Photo",
+        "0A": "Dolby Vision Bright",
+        "0B": "Dolby Vision Dark",
+        "0C": "HDR10",
+        "0D": "HDR sRGB",
+        "0E": "HDR Adobe RGB",
+        "0F": "HDR DCI-P3",
+        "10": "TB400"
+      },
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "Lenovo Accessories and Display Manager 2.0.1.1 (Windows), VCPCodeDef.json 1.7",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "F0": {
+      "name": "Audio Source",
+      "value_names": {
+        "0F": "DP1",
+        "10": "DP2",
+        "11": "HDMI1",
+        "12": "HDMI2",
+        "13": "HDMI3",
+        "14": "HDMI4",
+        "15": "HDMI5",
+        "16": "HDMI6",
+        "17": "HDMI7",
+        "18": "HDMI8",
+        "19": "HDMI9",
+        "1A": "HDMI10",
+        "1B": "HDMI11",
+        "1C": "HDMI12",
+        "1D": "HDMI13",
+        "1E": "HDMI14",
+        "1F": "HDMI15",
+        "21": "DP3",
+        "22": "DP4",
+        "23": "DP5",
+        "24": "DP6",
+        "25": "DP7",
+        "26": "DP8",
+        "27": "DP9",
+        "28": "DP10",
+        "29": "DP11",
+        "2A": "DP12",
+        "2B": "DP13",
+        "2C": "DP14",
+        "2D": "DP15",
+        "2E": "DP16",
+        "2F": "DP17",
+        "31": "USB-C1",
+        "32": "USB-C2",
+        "33": "USB-C3",
+        "34": "USB-C4",
+        "35": "USB-C5",
+        "36": "USB-C6",
+        "37": "USB-C7",
+        "38": "USB-C8",
+        "39": "USB-C9",
+        "3A": "USB-C10",
+        "3B": "USB-C11",
+        "3C": "USB-C12",
+        "3D": "USB-C13",
+        "3E": "USB-C14",
+        "3F": "USB-C15",
+        "FE": "Auto"
+      },
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "Lenovo Accessories and Display Manager 2.0.1.1 (Windows), VCPCodeDef.json 1.7",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "F1": {
+      "name": "Color Preset for PIP/PBP",
+      "value_names": {
+        "01": "sRGB",
+        "02": "Display Native",
+        "05": "Reddish(6500K)",
+        "06": "Neutral(7500K)",
+        "08": "Bluish(9300K)",
+        "0B": "Custom 1",
+        "0C": "Custom 2",
+        "0D": "Custom 3",
+        "0E": "BT.709",
+        "0F": "DCI-P3",
+        "10": "BT.2020",
+        "11": "Adobe RGB (P32u)"
+      },
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "Lenovo Accessories and Display Manager 2.0.1.1 (Windows), VCPCodeDef.json 1.7",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "F2": {
+      "name": "PIP/PBP Swap",
+      "value_names": {
+        "00": "Disable PIP/PBP window",
+        "01": "Swap source",
+        "03": "Turns off full screen mode"
+      },
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "Lenovo Accessories and Display Manager 2.0.1.1 (Windows), VCPCodeDef.json 1.7",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "F4": {
+      "name": "PIP Size",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "Lenovo Accessories and Display Manager 2.0.1.1 (Windows), VCPCodeDef.json 1.7",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "F5": {
+      "name": "PBP Control",
+      "value_names": {
+        "00": "Off",
+        "01": "Right",
+        "02": "Left",
+        "03": "Top",
+        "04": "Bottom"
+      },
+      "notes": "Low and high byte are separate settings. High byte: 00 Off, 01 1:1, 02 2:1, 03 1:2, 04 3:1.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "Lenovo Accessories and Display Manager 2.0.1.1 (Windows), VCPCodeDef.json 1.7",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "F6": {
+      "name": "Lock Monitor",
+      "value_format": "bitfield",
+      "bits": {
+        "0001": {
+          "name": "Lock display"
+        },
+        "0002": {
+          "name": "Lock OSD"
+        },
+        "0004": {
+          "name": "Lock USB"
+        }
+      },
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "Lenovo Accessories and Display Manager 2.0.1.1 (Windows), VCPCodeDef.json 1.7",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "F7": {
+      "name": "Monitor features (indexed by F8)",
+      "subfunctions": {
+        "01": {
+          "name": "Sync technology",
+          "value_names": {
+            "00": "no sync",
+            "01": "Free Sync",
+            "02": "G-sync",
+            "03": "G-sync compatible",
+            "04": "FreeSync+G-Sync Compatible"
+          }
+        },
+        "02": {
+          "name": "Monitor size"
+        },
+        "03": {
+          "name": "Traffic light",
+          "value_names": {
+            "00": "off",
+            "01": "auto",
+            "02": "busy(red)",
+            "03": "free(green)"
+          }
+        },
+        "04": {
+          "name": "Charge power"
+        },
+        "05": {
+          "name": "Smart energy",
+          "value_names": {
+            "00": "off",
+            "01": "on"
+          }
+        },
+        "06": {
+          "name": "Daisy Chain",
+          "value_names": {
+            "00": "Off",
+            "01": "On",
+            "02": "Auto",
+            "03": "DisplayPort",
+            "04": "USB-C"
+          }
+        },
+        "07": {
+          "name": "Disable/Enable KVM binding",
+          "value_names": {
+            "00": "disabled",
+            "01": "enabled"
+          }
+        },
+        "08": {
+          "name": "Switch KVM",
+          "value_names": {
+            "00": "reserved"
+          }
+        },
+        "09": {
+          "name": "Reserved",
+          "value_names": {
+            "00": "reserved"
+          }
+        },
+        "0A": {
+          "name": "Reserved",
+          "value_names": {
+            "00": "reserved"
+          }
+        },
+        "0B": {
+          "name": "DP Select",
+          "value_names": {
+            "00": "DP1.2",
+            "01": "DP1.4",
+            "02": "DP1.1"
+          }
+        },
+        "0C": {
+          "name": "Energy Saving Mode",
+          "value_names": {
+            "00": "Off",
+            "01": "On"
+          }
+        },
+        "0D": {
+          "name": "USB Select",
+          "value_names": {
+            "00": "USB2.0",
+            "01": "USB3.0",
+            "02": "USB3.2"
+          }
+        },
+        "0E": {
+          "name": "Smart Audio",
+          "value_names": {
+            "00": "Off",
+            "01": "On"
+          }
+        },
+        "0F": {
+          "name": "Face Tracking",
+          "value_names": {
+            "00": "Off",
+            "01": "On"
+          }
+        },
+        "10": {
+          "name": "Auto-alarm",
+          "value_names": {
+            "00": "Off",
+            "01": "On"
+          }
+        },
+        "11": {
+          "name": "Waken on Touch",
+          "value_names": {
+            "00": "Off",
+            "01": "On"
+          }
+        },
+        "12": {
+          "name": "VPro",
+          "value_names": {
+            "00": "Off",
+            "01": "On"
+          }
+        },
+        "13": {
+          "name": "Smart Light",
+          "value_names": {
+            "00": "Off",
+            "01": "On"
+          }
+        },
+        "14": {
+          "name": "EKVM",
+          "value_names": {
+            "00": "Off",
+            "01": "On",
+            "02": "Keyboard On",
+            "03": "Mouse On"
+          }
+        },
+        "15": {
+          "name": "True Split",
+          "value_names": {
+            "00": "Off",
+            "01": "1:1",
+            "02": "1:3",
+            "03": "3:1",
+            "04": "1:1:1"
+          }
+        },
+        "16": {
+          "name": "Lan Indicator",
+          "value_names": {
+            "00": "Off",
+            "01": "On"
+          }
+        },
+        "17": {
+          "name": "Audio Smart Switch",
+          "value_names": {
+            "00": "Off",
+            "01": "On"
+          }
+        },
+        "18": {
+          "name": "Light Control",
+          "value_names": {
+            "00": "Off",
+            "01": "On"
+          }
+        },
+        "19": {
+          "name": "Light Control Range"
+        },
+        "1A": {
+          "name": "Overclock",
+          "value_names": {
+            "00": "Off",
+            "01": "On"
+          }
+        },
+        "1B": {
+          "name": "Touch Enablement",
+          "value_names": {
+            "00": "Off",
+            "01": "On"
+          }
+        },
+        "1C": {
+          "name": "Get native resolution of the monitor"
+        },
+        "1D": {
+          "name": "Set gaming light mode",
+          "value_names": {
+            "00": "Off",
+            "01": "Breathing",
+            "02": "Flashing",
+            "03": "Marquee",
+            "04": "Rainbow wave",
+            "05": "Fireworks",
+            "06": "Starry Sky",
+            "07": "Rhythm"
+          }
+        },
+        "1E": {
+          "name": "Enable disable Smart ECO Mode",
+          "value_names": {
+            "00": "Off",
+            "01": "On"
+          }
+        },
+        "1F": {
+          "name": "Enable disable Sitting Reminder",
+          "value_names": {
+            "00": "Off",
+            "01": "On"
+          }
+        },
+        "20": {
+          "name": "Enable disable Distance Warning",
+          "value_names": {
+            "00": "Off",
+            "01": "On"
+          }
+        },
+        "21": {
+          "name": "Enable disable Ambient Light Detection",
+          "value_names": {
+            "00": "Off",
+            "01": "On"
+          }
+        },
+        "22": {
+          "name": "Set Presence Detection",
+          "value_names": {
+            "00": "Off",
+            "01": "Fast",
+            "02": "Nomal",
+            "03": "Slow"
+          }
+        },
+        "24": {
+          "name": "Set orientation of OSD",
+          "value_names": {
+            "00": "landscape",
+            "01": "portrait",
+            "02": "landscape flipped",
+            "03": "portrait flipped"
+          }
+        },
+        "25": {
+          "name": "Smart face framing",
+          "value_names": {
+            "00": "Off",
+            "01": "On"
+          }
+        },
+        "26": {
+          "name": "Multi-person detection",
+          "value_names": {
+            "00": "Off",
+            "01": "On"
+          }
+        },
+        "27": {
+          "name": "Smart volume control",
+          "value_names": {
+            "00": "Off",
+            "01": "On"
+          }
+        },
+        "28": {
+          "name": "Magnifier",
+          "value_names": {
+            "00": "Off",
+            "01": "On"
+          }
+        },
+        "29": {
+          "name": "Smart Panel Brightness",
+          "value_names": {
+            "00": "On",
+            "01": "Off"
+          }
+        },
+        "2A": {
+          "name": "E-ARC",
+          "value_names": {
+            "00": "Off",
+            "01": "Auto"
+          }
+        },
+        "2B": {
+          "name": "Smart ambient light sensor",
+          "value_names": {
+            "00": "Off",
+            "01": "On"
+          }
+        },
+        "2D": {
+          "name": "Multi-sync",
+          "value_names": {
+            "00": "Off",
+            "01": "On"
+          }
+        },
+        "2E": {
+          "name": "AI power saving",
+          "value_names": {
+            "00": "Off",
+            "01": "On"
+          }
+        }
+      },
+      "notes": "Two-step access: write the feature index to F8, then read or write F7. Sub-function keys here are the F8 index, not a byte inside F7's value. Features with a two-byte index (KVM per-PC settings, Game1/Game2 tuning, LED colors, magnifier) are named in F8's value list.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "Lenovo Accessories and Display Manager 2.0.1.1 (Windows), VCPCodeDef.json 1.7",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "F8": {
+      "name": "Monitor Feature Index",
+      "value_names": {
+        "00": "reserved",
+        "01": "Sync technology",
+        "02": "Monitor size",
+        "03": "Traffic light",
+        "04": "Charge power",
+        "05": "Smart energy",
+        "06": "Daisy Chain",
+        "07": "Disable/Enable KVM binding",
+        "08": "Switch KVM",
+        "09": "Reserved",
+        "0A": "Reserved",
+        "0B": "DP Select",
+        "0C": "Energy Saving Mode",
+        "0D": "USB Select",
+        "0E": "Smart Audio",
+        "0F": "Face Tracking",
+        "10": "Auto-alarm",
+        "11": "Waken on Touch",
+        "12": "vPro",
+        "13": "Smart Light",
+        "14": "eKVM",
+        "15": "True Split",
+        "16": "Lan Indicator",
+        "17": "Audio Smart Switch",
+        "18": "Light Control",
+        "19": "Light Control Range",
+        "1A": "Overclock",
+        "1B": "Touch Enablement",
+        "1C": "Get native resolution of the monitor",
+        "1D": "Set gaming light mode",
+        "1E": "Enable disable Smart ECO Mode",
+        "1F": "Enable disable Sitting Reminder",
+        "20": "Enable disable Distance Warning",
+        "21": "Enable disable Ambient Light Detection",
+        "22": "Set Presence Detection",
+        "23": "Video Source Capability Query Rules",
+        "24": "Set orientation of OSD",
+        "25": "Smart face framing",
+        "26": "Multi-person detection",
+        "27": "Smart volume control",
+        "28": "Magnifier",
+        "29": "Smart Panel Brightness",
+        "2A": "E-ARC",
+        "2B": "Smart ambient light sensor",
+        "2D": "Multi-sync",
+        "2E": "AI power saving",
+        "0107": "Set video source and USB source for PC1",
+        "0109": "Set contrast and brightness for Game1",
+        "010A": "Set contrast and brightness for scenario mode Game2",
+        "011D": "Set red value of a LED lamp",
+        "0128": "Set Magnifier size",
+        "0129": "Set Smart Pixel Adjustment",
+        "0207": "Set video source and USB source for PC2",
+        "0209": "Set overdrive and saturation for Game1",
+        "020A": "Set overdrive and saturation for scenario mode Game2",
+        "021D": "Set green value of a LED lamp",
+        "0228": "Set Magnifier scope",
+        "0229": "Set Smart User Detection",
+        "0309": "Set gamma for Game1",
+        "030A": "Set gamma for Game2",
+        "031D": "Set blue value of a LED lamp",
+        "0409": "Set overdrive for Game1",
+        "040A": "Set overdrive for Game2",
+        "041D": "Set color preference",
+        "0429": "Set Screen Protection Notice",
+        "051D": "Set speed of a lighting effect",
+        "061D": "Set brightness for all the LED lamps",
+        "071D": "Get Overall light mode"
+      },
+      "notes": "Selects which feature F7 reads or writes. Low byte = feature, high byte = sub-item (e.g. 0107 = PC1 video/USB source for KVM).",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "Lenovo Accessories and Display Manager 2.0.1.1 (Windows), VCPCodeDef.json 1.7",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "F9": {
+      "name": "Game Mode",
+      "value_names": {
+        "00": "Game Mode off",
+        "01": "FPS1",
+        "02": "FPS2",
+        "03": "RCG",
+        "04": "RTS",
+        "05": "Game 1",
+        "06": "Game 2",
+        "07": "MOBA",
+        "08": "ACT",
+        "09": "RPG",
+        "0A": "Standard"
+      },
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "Lenovo Accessories and Display Manager 2.0.1.1 (Windows), VCPCodeDef.json 1.7",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "FA": {
+      "name": "Mutex Test",
+      "notes": "Value is the whole 16-bit value. Internal (mutex test / gaming dashboard); not for end users.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "Lenovo Accessories and Display Manager 2.0.1.1 (Windows), VCPCodeDef.json 1.7",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "FB": {
+      "name": "Gaming Dashboard Control 1",
+      "notes": "Value is the whole 16-bit value. Internal (mutex test / gaming dashboard); not for end users.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "Lenovo Accessories and Display Manager 2.0.1.1 (Windows), VCPCodeDef.json 1.7",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "FC": {
+      "name": "Gaming Dashboard Control 2",
+      "notes": "Value is the whole 16-bit value. Internal (mutex test / gaming dashboard); not for end users.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "Lenovo Accessories and Display Manager 2.0.1.1 (Windows), VCPCodeDef.json 1.7",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "FD": {
+      "name": "Read Hardware ID",
+      "notes": "Value is the multi-byte reply. Reads a hardware ID; may identify the unit.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "Lenovo Accessories and Display Manager 2.0.1.1 (Windows), VCPCodeDef.json 1.7",
+          "date": "2026-11-04"
+        }
+      ]
+    }
+  },
+  "notes": [
+    "Taken from the code definition file shipped with the vendor software (VCPCodeDef.json, version 1.7): code names, value lists and the byte each list applies to. Facts only; the file itself is not copied."
+  ]
+}

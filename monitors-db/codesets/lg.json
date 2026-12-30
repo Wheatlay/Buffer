@@ -1,0 +1,574 @@
+{
+  "$schema": "../../schema/codeset.schema.json",
+  "id": "lg",
+  "vendor": "LG Electronics",
+  "brands": [
+    "LG",
+    "LG UltraGear",
+    "LG UltraFine",
+    "LG UltraWide"
+  ],
+  "manufacturer_codes": [
+    "GSM"
+  ],
+  "summary": "LG meanings for the MCCS manufacturer range (E0-FE) and for vendor codes LG places in gaps of the standard range (15, 45, 4D-4F, 69, 6A, 7A, A1, AF). Only valid on LG monitors (EDID maker GSM). Single-byte codes, reachable through the Windows monitor API as well as raw I2C.",
+  "wire_format": {
+    "get": {
+      "payload": "01 <code>",
+      "verification": "unverified"
+    },
+    "reply": {
+      "payload": "02 <err> <code> <type> <maxHi> <maxLo> <curHi> <curLo>",
+      "verification": "unverified"
+    },
+    "set": {
+      "payload": "03 <code> <valHi> <valLo>",
+      "verification": "unverified"
+    },
+    "transport_notes": "Standard MCCS framing. Some models are also driven over USB (a virtual COM port) by the vendor software; this set covers DDC/CI."
+  },
+  "items": {
+    "15": {
+      "name": "Picture mode",
+      "notes": "Value is an index into the picture-mode list the monitor reports through 4D/4E/4F/45; names differ per model.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "LG OnScreen Control 9.47 (Windows)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "45": {
+      "name": "Picture mode list (part 4)",
+      "notes": "Read-only list of supported picture modes, see 4D.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "LG OnScreen Control 9.47 (Windows)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "4D": {
+      "name": "Picture mode list",
+      "notes": "Read-only. The vendor software reads 4D, 4E, 4F and 45 to build the picture-mode menu for the connected model.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "LG OnScreen Control 9.47 (Windows)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "4E": {
+      "name": "Picture mode list (part 2)",
+      "notes": "Read-only, see 4D.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "LG OnScreen Control 9.47 (Windows)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "4F": {
+      "name": "Picture mode list (part 3)",
+      "notes": "Read-only, see 4D.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "LG OnScreen Control 9.47 (Windows)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "69": {
+      "name": "Color temperature value",
+      "notes": "Value is an index into the list read from 6A.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "LG OnScreen Control 9.47 (Windows)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "6A": {
+      "name": "Color temperature list",
+      "notes": "Read-only list of supported color temperatures.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "LG OnScreen Control 9.47 (Windows)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "7A": {
+      "name": "Gamma list",
+      "notes": "Read-only list of supported gamma modes; the current mode is MCCS 72.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "LG OnScreen Control 9.47 (Windows)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "A1": {
+      "name": "Monitor ID (extended)",
+      "notes": "Read-only.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "LG OnScreen Control 9.47 (Windows)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "AF": {
+      "name": "Monitor model name",
+      "notes": "Read-only.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "LG OnScreen Control 9.47 (Windows)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "E0": {
+      "name": "Eye fine window",
+      "notes": "Written by the vendor software in a two-step sequence together with E1.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "LG OnScreen Control 9.47 (Windows)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "E1": {
+      "name": "Dual web mode",
+      "notes": "Written together with E0; meaning of values not decoded.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "LG OnScreen Control 9.47 (Windows)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "E2": {
+      "name": "HDR state",
+      "notes": "The vendor software disables some picture controls while this reads 2 (HDR signal active).",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "LG OnScreen Control 9.47 (Windows)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "E3": {
+      "name": "Smart dual monitor / ULMB state",
+      "notes": "The vendor software reads it as a ULMB state: 0101 and 0102 mean a ULMB (strobing) mode is active, in which response time moves to E4.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "LG OnScreen Control 9.47 (Windows)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "E4": {
+      "name": "Calibration command",
+      "notes": "Factory/calibration channel. Also used for response time while a ULMB mode is active. Do not write blindly.",
+      "flags": [
+        "destructive"
+      ],
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "LG OnScreen Control 9.47 (Windows)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "E5": {
+      "name": "Read gamma from scaler (calibration)",
+      "notes": "Calibration only.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "LG OnScreen Control 9.47 (Windows)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "E6": {
+      "name": "Write gamma LUT (calibration)",
+      "flags": [
+        "destructive"
+      ],
+      "notes": "Calibration only; overwrites the panel LUT.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "LG OnScreen Control 9.47 (Windows)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "E7": {
+      "name": "Write color matrix (calibration)",
+      "flags": [
+        "destructive"
+      ],
+      "notes": "Calibration only.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "LG OnScreen Control 9.47 (Windows)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "E8": {
+      "name": "Scaler block enable/disable (calibration)",
+      "flags": [
+        "destructive"
+      ],
+      "notes": "Calibration only.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "LG OnScreen Control 9.47 (Windows)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "E9": {
+      "name": "Scaler test pattern enable/disable",
+      "notes": "Calibration only.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "LG OnScreen Control 9.47 (Windows)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "EA": {
+      "name": "Display scaler internal test pattern",
+      "notes": "Calibration only.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "LG OnScreen Control 9.47 (Windows)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "EB": {
+      "name": "Write new color matrix (calibration)",
+      "flags": [
+        "destructive"
+      ],
+      "notes": "Calibration only.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "LG OnScreen Control 9.47 (Windows)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "EC": {
+      "name": "Smart resolution",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "LG OnScreen Control 9.47 (Windows)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "ED": {
+      "name": "PIP mode",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "LG OnScreen Control 9.47 (Windows)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "EE": {
+      "name": "Screen Split OSD menu",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "LG OnScreen Control 9.47 (Windows)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "EF": {
+      "name": "Display ID",
+      "notes": "Read-only. Also read to refresh FreeSync state.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "LG OnScreen Control 9.47 (Windows)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "F0": {
+      "name": "Heartbeat",
+      "notes": "Keep-alive used by the vendor software.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "LG OnScreen Control 9.47 (Windows)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "F1": {
+      "name": "F-Engine brightness",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "LG OnScreen Control 9.47 (Windows)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "F2": {
+      "name": "F-Engine ACE (contrast enhancement)",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "LG OnScreen Control 9.47 (Windows)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "F3": {
+      "name": "F-Engine RCM (color management)",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "LG OnScreen Control 9.47 (Windows)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "F4": {
+      "name": "Aspect ratio list",
+      "notes": "Read-only list of supported aspect ratios.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "LG OnScreen Control 9.47 (Windows)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "F5": {
+      "name": "Aspect ratio",
+      "notes": "Value is an index into the list read from F4.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "LG OnScreen Control 9.47 (Windows)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "F6": {
+      "name": "Smart Energy Saving (SES)",
+      "value_names": {
+        "00": "off",
+        "01": "low",
+        "02": "high"
+      },
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "LG OnScreen Control 9.47 (Windows)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "F7": {
+      "name": "Response time",
+      "value_names": {
+        "00": "off",
+        "01": "faster",
+        "02": "fast",
+        "03": "normal"
+      },
+      "notes": "While a ULMB mode is active (E3 = 0101/0102) the vendor software uses E4 instead.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "LG OnScreen Control 9.47 (Windows)",
+          "date": "2026-11-04"
+        }
+      ],
+      "test": {
+        "values": [
+          "02",
+          "03"
+        ]
+      }
+    },
+    "F8": {
+      "name": "FreeSync / Adaptive-Sync",
+      "value_names": {
+        "00": "off",
+        "01": "on",
+        "02": "basic",
+        "03": "extended"
+      },
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "LG OnScreen Control 9.47 (Windows)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "F9": {
+      "name": "Black Stabilizer",
+      "notes": "Raw value is 5x the menu value (menu 0-20 = raw 0-100 in steps of 5).",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "LG OnScreen Control 9.47 (Windows)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "FA": {
+      "name": "Motion blur reduction (1ms MBR)",
+      "value_names": {
+        "01": "on",
+        "02": "off"
+      },
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "LG OnScreen Control 9.47 (Windows)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "FB": {
+      "name": "Scaler ISP area (firmware)",
+      "flags": [
+        "destructive"
+      ],
+      "notes": "Firmware update path. Do not write.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "LG OnScreen Control 9.47 (Windows)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "FC": {
+      "name": "F-Engine mode select",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "LG OnScreen Control 9.47 (Windows)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "FD": {
+      "name": "Power LED / FocusView",
+      "value_names": {
+        "0000": "off",
+        "0100": "on"
+      },
+      "notes": "Named power lamp indicator; on FocusView-capable models the vendor software uses it as the FocusView switch.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "LG OnScreen Control 9.47 (Windows)",
+          "date": "2026-11-04"
+        }
+      ],
+      "test": {
+        "values": [
+          "0000",
+          "0100"
+        ],
+        "question": "Did the power LED on the monitor turn off or on?"
+      }
+    },
+    "FE": {
+      "name": "Gamma preset",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "LG OnScreen Control 9.47 (Windows)",
+          "date": "2026-11-04"
+        }
+      ]
+    }
+  },
+  "notes": [
+    "Extracted from the vendor software's opcode enum (182 entries) and its command-line handler, with value names from the same handler. Facts only; no vendor code is included.",
+    "Picture mode, color temperature, gamma and aspect ratio are model-specific lists read from the monitor; their indices have no fixed names.",
+    "E4-EB and FB are calibration and firmware channels. They are listed so tools can avoid them."
+  ]
+}

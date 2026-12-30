@@ -1,13 +1,38 @@
-//! What the codes mean: `data/db.json`, made by `scripts/build-monitor-db.js` from the open database monitor-vcp-codes (CC0).
+//! What the codes mean: `data/db.json`, made by `scripts/build-monitor-db.js` from `monitors-db/` (CC0).
 
 use crate::ddc::Code;
 use serde::Deserialize;
-use std::{collections::BTreeMap, sync::OnceLock};
+use std::{collections::BTreeMap, sync::{OnceLock, RwLock}};
 
 #[derive(Deserialize)]
 struct Db {
     sets: Vec<Set>,
     models: BTreeMap<String, Model>,
+    /// model -> codes Buffer's users saw working on it
+    #[serde(default)]
+    confirmed: Confirmed,
+}
+
+type Confirmed = BTreeMap<String, Vec<String>>;
+
+/// The same list, newer than this program (`docs/monitors.json`).
+static LATER: RwLock<Confirmed> = RwLock::new(BTreeMap::new());
+
+/// Takes a newer list of confirmed settings. It can only turn "untested" into "confirmed" for codes known here: names,
+/// values and new codes come with the program alone, so nothing that is fetched ever decides what is sent to a monitor.
+pub fn learn(text: &str) -> bool {
+    #[derive(Deserialize)]
+    struct List {
+        v: u32,
+        confirmed: Confirmed,
+    }
+    match serde_json::from_str::<List>(text) {
+        Ok(l) if l.v == 1 => {
+            *LATER.write().unwrap() = l.confirmed;
+            true
+        }
+        _ => false,
+    }
 }
 
 #[derive(Deserialize)]
@@ -71,7 +96,9 @@ pub fn value(pnp: &str, code: Code, v: u16) -> Option<&'static str> {
 /// Somebody saw this code work on this model.
 pub fn confirmed(pnp: &str, code: Code) -> bool {
     let hex = code.to_string();
-    find(pnp, code).is_some_and(|i| i.ok.iter().any(|m| m == pnp)) || db().models.get(pnp).is_some_and(|m| m.ok.contains(&hex))
+    let Some(item) = find(pnp, code) else { return false };
+    let in_list = |l: &Confirmed| l.get(pnp).is_some_and(|c| c.contains(&hex));
+    item.ok.iter().any(|m| m == pnp) || db().models.get(pnp).is_some_and(|m| m.ok.contains(&hex)) || in_list(&db().confirmed) || in_list(&LATER.read().unwrap())
 }
 
 /// "Philips 34M2C8600", if the model is known.
@@ -101,6 +128,17 @@ mod tests {
         assert_eq!(value("XXX0000", c("60"), 0x11), Some("HDMI-1"));
         assert_eq!(value("DEL4073", c("DC"), 3), Some("Movie"));
         assert_eq!(name("DEL4073").as_deref(), Some("Dell U2312HM"));
+    }
+
+    #[test]
+    fn a_newer_list_only_confirms() {
+        assert!(!confirmed("SAM1234", c("10")));
+        assert!(!learn("<html>") && !learn(r#"{"v":2,"confirmed":{"SAM1234":["10"]}}"#));
+        assert!(learn(r#"{"v":1,"confirmed":{"SAM1234":["10","04"]}}"#));
+        assert!(confirmed("SAM1234", c("10")) && !confirmed("SAM1234", c("12")));
+        assert!(!confirmed("SAM1234", c("04")) && find("SAM1234", c("04")).is_none(), "a factory reset stays unknown");
+        // what is published is what the program reads
+        assert!(learn(include_str!("../../../docs/monitors.json")) && confirmed("PHLC29F", c("E2A035")));
     }
 
     #[test]

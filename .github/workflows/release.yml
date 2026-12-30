@@ -49,7 +49,7 @@ jobs:
       - name: UI click tests and translations
         if: steps.guard.outputs.skip != 'true'
         shell: bash
-        run: node scripts/check-i18n.js && node scripts/check-ui.js
+        run: node scripts/check-i18n.js && node services/monitor-reports/test.js && node scripts/check-ui.js
 
       - name: Rust toolchain
         if: steps.guard.outputs.skip != 'true'

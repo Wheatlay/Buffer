@@ -58,6 +58,9 @@
     if (S.view === "set") Settings.render();
   };
 
+  // the browser's own menu (Back, Reload, Print…) has no place in a program; text fields keep theirs for copy and paste
+  document.addEventListener("contextmenu", (e) => { if (!e.target.closest?.("input:not([type=range]):not([type=checkbox]), textarea, [contenteditable]")) e.preventDefault(); });
+
   let navMenuEl = null;
   function closeNavMenu() {
     if (!navMenuEl) return;

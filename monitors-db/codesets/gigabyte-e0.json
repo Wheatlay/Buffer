@@ -1,0 +1,930 @@
+{
+  "$schema": "../../schema/codeset.schema.json",
+  "id": "gigabyte-e0",
+  "vendor": "Gigabyte",
+  "brands": [
+    "Gigabyte",
+    "AORUS"
+  ],
+  "manufacturer_codes": [
+    "GBT"
+  ],
+  "summary": "Gigabyte / AORUS extended page: VCP code E0 plus one item byte (E0xx), the same idea as Philips E2A0xx. The vendor software sends it through the monitor's USB hub (Realtek/Genesys HID bridge carrying DDC/CI frames); whether plain DDC/CI over the video cable accepts it is unconfirmed.",
+  "prefix": "E0",
+  "wire_format": {
+    "get": {
+      "payload": "01 E0 <item>",
+      "verification": "unverified"
+    },
+    "reply": {
+      "payload": "02 <err> E0 ... <cur>",
+      "verification": "unverified"
+    },
+    "set": {
+      "payload": "03 E0 <item> <value> (or <valHi> <valLo> for values > FF)",
+      "verification": "unverified",
+      "notes": "gbmonctl sends this payload wrapped in a USB HID report to the monitor's hub (Realtek 0BDA:1100)."
+    },
+    "transport_notes": "USB: requires the monitor's USB upstream cable. See kelvie/gbmonctl and P403n1x87/m27q for working USB code."
+  },
+  "items": {
+    "00": {
+      "name": "Dashboard / game timer control",
+      "notes": "Used by several dashboard and timer actions.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "Gigabyte OSD Sidekick B21.1104.1",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "02": {
+      "name": "Black Equalizer",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "Gigabyte OSD Sidekick B21.1104.1",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "03": {
+      "name": "Color temperature",
+      "value_names": {
+        "00": "cool",
+        "01": "normal",
+        "02": "warm",
+        "03": "user"
+      },
+      "status": "confirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "Gigabyte OSD Sidekick B21.1104.1",
+          "date": "2026-11-04"
+        },
+        {
+          "type": "third-party-db",
+          "ref": "kelvie/gbmonctl (MIT)",
+          "notes": "https://github.com/kelvie/gbmonctl"
+        },
+        {
+          "type": "third-party-db",
+          "ref": "kelvie/gbmonctl main.go (MIT): working control tool written on the author's own Gigabyte M32U",
+          "notes": "https://github.com/kelvie/gbmonctl; confirmation by that project's author, not re-tested here",
+          "date": "2026-11-04"
+        }
+      ],
+      "confirmed_on": [
+        "GBT3204"
+      ],
+      "test": {
+        "values": [
+          "02",
+          "00"
+        ]
+      }
+    },
+    "04": {
+      "name": "User red gain",
+      "notes": "Only with color temperature = user.",
+      "status": "confirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "Gigabyte OSD Sidekick B21.1104.1",
+          "date": "2026-11-04"
+        },
+        {
+          "type": "third-party-db",
+          "ref": "kelvie/gbmonctl (MIT)",
+          "notes": "https://github.com/kelvie/gbmonctl"
+        },
+        {
+          "type": "third-party-db",
+          "ref": "kelvie/gbmonctl main.go (MIT): working control tool written on the author's own Gigabyte M32U",
+          "notes": "https://github.com/kelvie/gbmonctl; confirmation by that project's author, not re-tested here",
+          "date": "2026-11-04"
+        }
+      ],
+      "confirmed_on": [
+        "GBT3204"
+      ]
+    },
+    "05": {
+      "name": "User green gain",
+      "status": "confirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "Gigabyte OSD Sidekick B21.1104.1",
+          "date": "2026-11-04"
+        },
+        {
+          "type": "third-party-db",
+          "ref": "kelvie/gbmonctl (MIT)",
+          "notes": "https://github.com/kelvie/gbmonctl"
+        },
+        {
+          "type": "third-party-db",
+          "ref": "kelvie/gbmonctl main.go (MIT): working control tool written on the author's own Gigabyte M32U",
+          "notes": "https://github.com/kelvie/gbmonctl; confirmation by that project's author, not re-tested here",
+          "date": "2026-11-04"
+        }
+      ],
+      "confirmed_on": [
+        "GBT3204"
+      ]
+    },
+    "06": {
+      "name": "User blue gain",
+      "status": "confirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "Gigabyte OSD Sidekick B21.1104.1",
+          "date": "2026-11-04"
+        },
+        {
+          "type": "third-party-db",
+          "ref": "kelvie/gbmonctl (MIT)",
+          "notes": "https://github.com/kelvie/gbmonctl"
+        },
+        {
+          "type": "third-party-db",
+          "ref": "kelvie/gbmonctl main.go (MIT): working control tool written on the author's own Gigabyte M32U",
+          "notes": "https://github.com/kelvie/gbmonctl; confirmation by that project's author, not re-tested here",
+          "date": "2026-11-04"
+        }
+      ],
+      "confirmed_on": [
+        "GBT3204"
+      ]
+    },
+    "07": {
+      "name": "Gamma",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "Gigabyte OSD Sidekick B21.1104.1",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "08": {
+      "name": "Color vibrance",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "Gigabyte OSD Sidekick B21.1104.1",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "09": {
+      "name": "Overdrive",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "Gigabyte OSD Sidekick B21.1104.1",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "0A": {
+      "name": "Aim Stabilizer (DyAc)",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "Gigabyte OSD Sidekick B21.1104.1",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "0B": {
+      "name": "Low blue light",
+      "notes": "0 = no reduction, up to 10.",
+      "status": "confirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "Gigabyte OSD Sidekick B21.1104.1",
+          "date": "2026-11-04"
+        },
+        {
+          "type": "third-party-db",
+          "ref": "kelvie/gbmonctl (MIT)",
+          "notes": "https://github.com/kelvie/gbmonctl"
+        },
+        {
+          "type": "third-party-db",
+          "ref": "kelvie/gbmonctl main.go (MIT): working control tool written on the author's own Gigabyte M32U",
+          "notes": "https://github.com/kelvie/gbmonctl; confirmation by that project's author, not re-tested here",
+          "date": "2026-11-04"
+        }
+      ],
+      "confirmed_on": [
+        "GBT3204"
+      ]
+    },
+    "0C": {
+      "name": "FreeSync / Adaptive-Sync",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "Gigabyte OSD Sidekick B21.1104.1",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "0D": {
+      "name": "Super resolution",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "Gigabyte OSD Sidekick B21.1104.1",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "0E": {
+      "name": "PiP / PbP mode",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "Gigabyte OSD Sidekick B21.1104.1",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "0F": {
+      "name": "PbP source",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "Gigabyte OSD Sidekick B21.1104.1",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "10": {
+      "name": "PiP/PbP display switch",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "Gigabyte OSD Sidekick B21.1104.1",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "13": {
+      "name": "PiP/PbP audio switch",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "Gigabyte OSD Sidekick B21.1104.1",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "14": {
+      "name": "PiP size",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "Gigabyte OSD Sidekick B21.1104.1",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "15": {
+      "name": "PiP location",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "Gigabyte OSD Sidekick B21.1104.1",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "18": {
+      "name": "Dashboard on/off",
+      "value_names": {
+        "00": "off",
+        "01": "on"
+      },
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "Gigabyte OSD Sidekick B21.1104.1",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "19": {
+      "name": "Dashboard location",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "Gigabyte OSD Sidekick B21.1104.1",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "22": {
+      "name": "Refresh rate overlay",
+      "value_names": {
+        "00": "off",
+        "01": "on"
+      },
+      "status": "confirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "Gigabyte OSD Sidekick B21.1104.1",
+          "date": "2026-11-04"
+        },
+        {
+          "type": "third-party-db",
+          "ref": "kelvie/gbmonctl (MIT)",
+          "notes": "https://github.com/kelvie/gbmonctl"
+        },
+        {
+          "type": "third-party-db",
+          "ref": "kelvie/gbmonctl main.go (MIT): working control tool written on the author's own Gigabyte M32U",
+          "notes": "https://github.com/kelvie/gbmonctl; confirmation by that project's author, not re-tested here",
+          "date": "2026-11-04"
+        }
+      ],
+      "confirmed_on": [
+        "GBT3204"
+      ],
+      "test": {
+        "values": [
+          "01",
+          "00"
+        ],
+        "question": "Is the refresh rate now shown on the screen?"
+      }
+    },
+    "23": {
+      "name": "Game timer",
+      "value_names": {
+        "00": "off",
+        "01": "count up",
+        "02": "count down"
+      },
+      "status": "confirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "Gigabyte OSD Sidekick B21.1104.1",
+          "date": "2026-11-04"
+        },
+        {
+          "type": "third-party-db",
+          "ref": "kelvie/gbmonctl (MIT)",
+          "notes": "https://github.com/kelvie/gbmonctl"
+        },
+        {
+          "type": "third-party-db",
+          "ref": "kelvie/gbmonctl main.go (MIT): working control tool written on the author's own Gigabyte M32U",
+          "notes": "https://github.com/kelvie/gbmonctl; confirmation by that project's author, not re-tested here",
+          "date": "2026-11-04"
+        }
+      ],
+      "confirmed_on": [
+        "GBT3204"
+      ]
+    },
+    "25": {
+      "name": "Game timer value",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "Gigabyte OSD Sidekick B21.1104.1",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "26": {
+      "name": "Game timer set",
+      "notes": "High byte minutes, low byte seconds.",
+      "status": "confirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "Gigabyte OSD Sidekick B21.1104.1",
+          "date": "2026-11-04"
+        },
+        {
+          "type": "third-party-db",
+          "ref": "kelvie/gbmonctl (MIT)",
+          "notes": "https://github.com/kelvie/gbmonctl"
+        },
+        {
+          "type": "third-party-db",
+          "ref": "kelvie/gbmonctl main.go (MIT): working control tool written on the author's own Gigabyte M32U",
+          "notes": "https://github.com/kelvie/gbmonctl; confirmation by that project's author, not re-tested here",
+          "date": "2026-11-04"
+        }
+      ],
+      "confirmed_on": [
+        "GBT3204"
+      ]
+    },
+    "27": {
+      "name": "Game timer pause/resume",
+      "value_names": {
+        "00": "pause",
+        "01": "resume"
+      },
+      "status": "confirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "Gigabyte OSD Sidekick B21.1104.1",
+          "date": "2026-11-04"
+        },
+        {
+          "type": "third-party-db",
+          "ref": "kelvie/gbmonctl (MIT)",
+          "notes": "https://github.com/kelvie/gbmonctl"
+        },
+        {
+          "type": "third-party-db",
+          "ref": "kelvie/gbmonctl main.go (MIT): working control tool written on the author's own Gigabyte M32U",
+          "notes": "https://github.com/kelvie/gbmonctl; confirmation by that project's author, not re-tested here",
+          "date": "2026-11-04"
+        }
+      ],
+      "confirmed_on": [
+        "GBT3204"
+      ]
+    },
+    "28": {
+      "name": "Counter overlay",
+      "value_names": {
+        "00": "hide",
+        "01": "show"
+      },
+      "status": "confirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "Gigabyte OSD Sidekick B21.1104.1",
+          "date": "2026-11-04"
+        },
+        {
+          "type": "third-party-db",
+          "ref": "kelvie/gbmonctl (MIT)",
+          "notes": "https://github.com/kelvie/gbmonctl"
+        },
+        {
+          "type": "third-party-db",
+          "ref": "kelvie/gbmonctl main.go (MIT): working control tool written on the author's own Gigabyte M32U",
+          "notes": "https://github.com/kelvie/gbmonctl; confirmation by that project's author, not re-tested here",
+          "date": "2026-11-04"
+        }
+      ],
+      "confirmed_on": [
+        "GBT3204"
+      ]
+    },
+    "29": {
+      "name": "Counter value",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "Gigabyte OSD Sidekick B21.1104.1",
+          "date": "2026-11-04"
+        },
+        {
+          "type": "third-party-db",
+          "ref": "kelvie/gbmonctl (MIT)",
+          "notes": "https://github.com/kelvie/gbmonctl"
+        }
+      ]
+    },
+    "2B": {
+      "name": "Timer/counter location",
+      "notes": "High byte 0 left / 1 right, low byte 0 top / 1 center / 2 bottom.",
+      "status": "confirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "Gigabyte OSD Sidekick B21.1104.1",
+          "date": "2026-11-04"
+        },
+        {
+          "type": "third-party-db",
+          "ref": "kelvie/gbmonctl (MIT)",
+          "notes": "https://github.com/kelvie/gbmonctl"
+        },
+        {
+          "type": "third-party-db",
+          "ref": "kelvie/gbmonctl main.go (MIT): working control tool written on the author's own Gigabyte M32U",
+          "notes": "https://github.com/kelvie/gbmonctl; confirmation by that project's author, not re-tested here",
+          "date": "2026-11-04"
+        }
+      ],
+      "confirmed_on": [
+        "GBT3204"
+      ]
+    },
+    "2C": {
+      "name": "Picture mode",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "Gigabyte OSD Sidekick B21.1104.1",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "2D": {
+      "name": "Input source",
+      "value_names": {
+        "00": "HDMI 1",
+        "01": "HDMI 2",
+        "02": "DisplayPort",
+        "03": "USB-C"
+      },
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "Gigabyte OSD Sidekick B21.1104.1",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "2E": {
+      "name": "Audio input",
+      "value_names": {
+        "00": "HDMI/DP",
+        "01": "USB",
+        "02": "auto detect"
+      },
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "Gigabyte OSD Sidekick B21.1104.1",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "2F": {
+      "name": "OSD transparency",
+      "value_names": {
+        "00": "0%",
+        "01": "20%",
+        "02": "40%",
+        "03": "60%",
+        "04": "80%"
+      },
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "Gigabyte OSD Sidekick B21.1104.1",
+          "date": "2026-11-04"
+        }
+      ],
+      "test": {
+        "values": [
+          "03",
+          "00"
+        ],
+        "question": "Open the monitor menu (OSD). Is the menu now see-through (more transparent than before)?"
+      }
+    },
+    "30": {
+      "name": "OSD display time",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "Gigabyte OSD Sidekick B21.1104.1",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "31": {
+      "name": "LED indicator",
+      "value_names": {
+        "00": "medium",
+        "01": "off",
+        "02": "high"
+      },
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "Gigabyte OSD Sidekick B21.1104.1",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "32": {
+      "name": "Quick switch: up",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "Gigabyte OSD Sidekick B21.1104.1",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "33": {
+      "name": "Quick switch: down",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "Gigabyte OSD Sidekick B21.1104.1",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "34": {
+      "name": "Quick switch: right",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "Gigabyte OSD Sidekick B21.1104.1",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "35": {
+      "name": "Quick switch: left",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "Gigabyte OSD Sidekick B21.1104.1",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "37": {
+      "name": "Crosshair",
+      "notes": "0 off, 1-4 crosshair styles.",
+      "status": "confirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "Gigabyte OSD Sidekick B21.1104.1",
+          "date": "2026-11-04"
+        },
+        {
+          "type": "third-party-db",
+          "ref": "kelvie/gbmonctl (MIT)",
+          "notes": "https://github.com/kelvie/gbmonctl"
+        },
+        {
+          "type": "third-party-db",
+          "ref": "kelvie/gbmonctl main.go (MIT): working control tool written on the author's own Gigabyte M32U",
+          "notes": "https://github.com/kelvie/gbmonctl; confirmation by that project's author, not re-tested here",
+          "date": "2026-11-04"
+        }
+      ],
+      "confirmed_on": [
+        "GBT3204"
+      ]
+    },
+    "38": {
+      "name": "Firmware version",
+      "notes": "Read-only.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "Gigabyte OSD Sidekick B21.1104.1",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "49": {
+      "name": "Status (read)",
+      "notes": "Read by the vendor software as part of a status poll.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "Gigabyte OSD Sidekick B21.1104.1",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "4C": {
+      "name": "Picture reset",
+      "flags": [
+        "destructive"
+      ],
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "Gigabyte OSD Sidekick B21.1104.1",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "52": {
+      "name": "Status (read)",
+      "notes": "Read by the vendor software as part of a status poll.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "Gigabyte OSD Sidekick B21.1104.1",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "53": {
+      "name": "HDR",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "Gigabyte OSD Sidekick B21.1104.1",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "5F": {
+      "name": "OSD joystick: press",
+      "value_names": {
+        "01": "press"
+      },
+      "notes": "Virtual OSD button: drives the monitor menu from software.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "Gigabyte OSD Sidekick B21.1104.1",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "60": {
+      "name": "OSD joystick: up",
+      "value_names": {
+        "01": "press"
+      },
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "Gigabyte OSD Sidekick B21.1104.1",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "61": {
+      "name": "OSD joystick: down",
+      "value_names": {
+        "01": "press"
+      },
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "Gigabyte OSD Sidekick B21.1104.1",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "62": {
+      "name": "OSD joystick: right",
+      "value_names": {
+        "01": "press"
+      },
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "Gigabyte OSD Sidekick B21.1104.1",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "63": {
+      "name": "OSD joystick: left",
+      "value_names": {
+        "01": "press"
+      },
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "Gigabyte OSD Sidekick B21.1104.1",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "64": {
+      "name": "SoC number",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "Gigabyte OSD Sidekick B21.1104.1",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "69": {
+      "name": "KVM switch",
+      "value_names": {
+        "00": "USB-B device",
+        "01": "USB-C device"
+      },
+      "status": "confirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "Gigabyte OSD Sidekick B21.1104.1",
+          "date": "2026-11-04"
+        },
+        {
+          "type": "third-party-db",
+          "ref": "kelvie/gbmonctl (MIT)",
+          "notes": "https://github.com/kelvie/gbmonctl"
+        },
+        {
+          "type": "third-party-db",
+          "ref": "kelvie/gbmonctl main.go (MIT): working control tool written on the author's own Gigabyte M32U",
+          "notes": "https://github.com/kelvie/gbmonctl; confirmation by that project's author, not re-tested here",
+          "date": "2026-11-04"
+        }
+      ],
+      "confirmed_on": [
+        "GBT3204"
+      ]
+    },
+    "6A": {
+      "name": "KVM enabled",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "Gigabyte OSD Sidekick B21.1104.1",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "6B": {
+      "name": "KVM: input for USB-B device",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "Gigabyte OSD Sidekick B21.1104.1",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "6C": {
+      "name": "KVM: input for USB-C device",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "Gigabyte OSD Sidekick B21.1104.1",
+          "date": "2026-11-04"
+        }
+      ]
+    }
+  },
+  "notes": [
+    "Item numbers were mapped from the vendor software's UI handlers to E0xx; value names come from buttons that send fixed values.",
+    "Items marked with the gbmonctl source are also described by that MIT-licensed project."
+  ]
+}

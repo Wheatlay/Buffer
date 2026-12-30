@@ -1,7 +1,7 @@
 "use strict";
 /* Monitors page: brightness, picture mode, input and off for every monitor; Advanced: everything else the monitor offers.
    The recorder talks to the monitors (ml-recorder/src/monitors.rs) and answers every `mon-` command with the whole state.
-   What a setting is called comes from the open database monitor-vcp-codes; one nobody has seen working on this model says
+   What a setting is called comes from the open database monitors-db/; one nobody has seen working on this model says
    "untested", and after its first use the page asks whether it did what it says. */
 
 App.Mon = (function () {
@@ -73,13 +73,33 @@ App.Mon = (function () {
   /** the values as chips; `only` = which of them to show */
   const chips = (key, code, only) => {
     const s = of(key, code), list = s.choices.filter((c) => !only || only(c));
-    const el = h("div", { class: "monchips", role: "radiogroup", "aria-label": label(s) }, list.map((c) => h("button", { class: "chip", role: "radio", onClick: () => (code === "60" ? input(key, c) : set(key, code, c.v)) })));
+    const el = h("div", { class: "monchips", role: "radiogroup", "aria-label": label(s) }, list.map((c) => h("button", { class: "chip", role: "radio", title: App.t("mon.renameTip"), onContextmenu: (e) => nameMenu(e, key, code, c.v), onClick: () => (code === "60" ? input(key, c) : set(key, code, c.v)) })));
     el.paint = () => { const now = of(key, code); if (now) [...el.children].forEach((b, i) => { const c = now.choices.find((x) => x.v === list[i].v), on = now.now === c.v; b.textContent = named(now, c); b.classList.toggle("on", on); b.classList.toggle("blank", !c.name && !on); b.setAttribute("aria-checked", on); }); };
     return el;
   };
+  /** Puts a text field in the place of `el` until Enter, Esc or a click elsewhere; `save` gets the new text. */
+  function rename(el, now, save, max = 24) {
+    const inp = h("input", { class: "field monname", maxlength: max, spellcheck: false, placeholder: App.t("mon.namePh"), "aria-label": App.t("mon.rename"), value: now });
+    let done = false;
+    const end = (ok) => { if (done) return; done = true; const v = inp.value.trim(); inp.replaceWith(el); if (ok && v !== now) save(v); };
+    inp.onkeydown = (e) => { e.stopPropagation(); if (e.key === "Enter") end(true); if (e.key === "Escape") end(false); };
+    inp.onblur = () => end(true);
+    el.replaceWith(inp); inp.focus(); inp.select();
+  }
+  /** right click on a value: a name of the user's own, or the one it came with */
+  const nameMenu = (e, key, code, v) => {
+    const el = e.currentTarget, c = of(key, code)?.choices.find((x) => x.v === v), save = (name) => send("mon-name", { key, code, value: v, name });
+    if (c) App.ctxMenu(e, [[App.t("mon.rename"), () => rename(el, c.name || "", save)], c.own && [App.t("mon.nameBack"), () => save("")]].filter(Boolean));
+  };
+  const retitle = (key, el) => rename(el, mon(key).name, (name) => send("mon-title", { key, name: name === mon(key).model ? "" : name }), 32);
   const input = (key, c) => { if (of(key, "60").now !== c.v) set(key, "60", c.v); };
 
   const off = (key, cls) => h("button", { class: "btn " + (cls || ""), text: "⏻ " + App.t("mon.off"), title: App.t("mon.offTip"), onClick: () => send("mon-off", { key }) });
+
+  const away = (key) => (st.monitors.length > 1 ? h("button", { class: "btn ghost", text: App.t("mon.away"), title: App.t("mon.awayTip"), onClick: () => send("mon-away", { key }) }) : null);
+  /** Plugged in, but Windows does not use it: only a way back. */
+  const idleCard = (m) => h("section", { class: "card2 moncard monidle", "aria-label": m.name }, h("div", { class: "monhd" }, screen({ rect: [0, 0, 16, 9] }), h("div", null, h("b", { text: m.name }), h("span", { class: "muted", text: App.t("mon.idle") })), h("span", { class: "sp" }),
+    h("button", { class: "btn acc", text: App.t("mon.connect"), onClick: (e) => { e.currentTarget.disabled = true; send("mon-back", { path: m.path }); } })));
 
   /** A monitor as it stands on the desk. */
   function screen(m) {
@@ -117,8 +137,12 @@ App.Mon = (function () {
     // the shortcut's modes are the ones the user cares about
     const modes = known ? put(chips(m.key, m.mode, (c) => m.cycle.includes(c.v))) : null;
     const inputs = inp && inp.choices.some((c) => c.name) ? put(chips(m.key, "60", (c) => c.name)) : null;
+    const nm = h("b"), edit = h("button", { class: "fico", text: "✎", title: App.t("mon.rename"), "aria-label": App.t("mon.rename"), onClick: () => retitle(m.key, nm) });
+    nm.paint = () => { const n = mon(m.key); if (n) { nm.textContent = n.name; nm.title = n.model === n.name ? "" : n.model; } };
+    put(nm);
+    const menu = (e) => { const n = mon(m.key); App.ctxMenu(e, [[App.t("mon.rename"), () => retitle(m.key, nm)], n.name !== n.model && [App.t("mon.nameBack"), () => send("mon-title", { key: m.key, name: "" })]].filter(Boolean)); };
     const el = h("section", { class: "card2 moncard", "aria-label": m.name },
-      h("div", { class: "monhd" }, pic, h("div", null, h("b", { text: m.name }), h("span", { class: "muted", text: m.main ? App.t("mon.main") : "" })), h("span", { class: "sp" }), m.off ? off(m.key) : null),
+      h("div", { class: "monhd", onContextmenu: menu }, pic, h("div", null, h("div", { class: "monttl" }, nm, edit), h("span", { class: "muted", text: m.main ? App.t("mon.main") : "" })), h("span", { class: "sp" }), away(m.key), m.off ? off(m.key) : null),
       s && s.now != null
         ? line("bright", h("div", { class: "monbr" }, put(range(() => pct(of(m.key, "10")), 100, (v) => bright(m.key, v), App.t("mon.s.bright"))), put(num)))
         : h("p", { class: "muted monno", text: App.t("mon.silent"), title: App.t("mon.silentTip") }),
@@ -151,7 +175,7 @@ App.Mon = (function () {
     const text = h("span"), el = h("div", { class: "montrial", role: "alert", hidden: true }, text, h("span", { class: "sp" }),
       h("button", { class: "btn acc", text: App.t("mon.keep"), onClick: () => send("mon-keep", { keep: true }) }),
       h("button", { class: "btn", text: App.t("mon.back"), onClick: () => send("mon-keep", { keep: false }) }));
-    el.paint = () => { el.hidden = !st.trial; if (st.trial) text.textContent = App.t(st.trial.what === "hz" ? "mon.keepHz" : "mon.keepQ", { n: st.trial.left }); };
+    el.paint = () => { el.hidden = !st.trial; if (st.trial) text.textContent = App.t({ hz: "mon.keepHz", away: "mon.keepAway" }[st.trial.what] || "mon.keepQ", { n: st.trial.left }); };
     return el;
   }
 
@@ -180,15 +204,10 @@ App.Mon = (function () {
       ctl = put(sel);
     } else ctl = put(chips(m.key, code));
     // a name for the value that is on now: many menus have modes no list describes
-    const blank = () => { const n = of(m.key, code), c = n && n.choices.find((x) => x.v === n.now); return c && (!c.name || c.own) ? c : null; };
+    const blank = () => { const n = of(m.key, code), c = n && n.choices.find((x) => x.v === n.now); return c || null; };
     const pen = s.choices.length > 2 && !s.long ? h("button", { class: "fico", text: "✎", title: App.t("mon.nameTip"), "aria-label": App.t("mon.nameTip"), onClick: () => {
       const c = blank(); if (!c) return;
-      const inp = h("input", { class: "field", maxlength: 24, spellcheck: false, placeholder: App.t("mon.namePh"), value: c.own ? c.name : "" });
-      let done = false;
-      const end = (save) => { if (done) return; done = true; const v = inp.value.trim(); inp.replaceWith(pen); if (save && v !== (c.own ? c.name : "")) send("mon-name", { key: m.key, code, value: c.v, name: v }); };
-      inp.onkeydown = (e) => { if (e.key === "Enter") end(true); if (e.key === "Escape") end(false); };
-      inp.onblur = () => end(true);
-      pen.replaceWith(inp); inp.focus();
+      rename(pen, c.name || "", (name) => send("mon-name", { key: m.key, code, value: c.v, name }));
     } }) : null;
     const ask = h("div", { class: "monask", hidden: true }, h("span", { text: App.t("mon.did") }),
       h("button", { class: "btn sm", text: App.t("mon.yes"), onClick: () => answer(m.key, s, true) }), h("button", { class: "btn sm", text: App.t("mon.no"), onClick: () => answer(m.key, s, false) }));
@@ -250,7 +269,7 @@ App.Mon = (function () {
   /* ───── page ───── */
 
   /** what the page is built from: monitors, where they stand, and whether each answers */
-  const shape = () => (st.monitors || []).map((m) => m.key + m.rect + m.error + (of(m.key, "10")?.now != null) + m.rates + (m.hdr != null)).join() + st.ready;
+  const shape = () => (st.monitors || []).map((m) => m.key + (pref().level === "adv" ? m.name : "") + m.rect + m.error + (of(m.key, "10")?.now != null) + m.rates + (m.hdr != null)).join() + (st.idle || []).map((m) => m.path + m.name) + st.ready;
 
   function draw() {
     const adv = pref().level === "adv", list = st.monitors || [];
@@ -263,9 +282,9 @@ App.Mon = (function () {
     else if (!list.length) { parts = []; body = [App.emptyState(App.t("mon.none"), App.t("mon.noneD"), App.t("mon.again"), () => send("mon-again"))]; }
     else if (adv) { parts = [trial(), advanced()]; body = parts; }
     else {
-      const cards = list.map(card), opts = options(false), t = trial();
+      const cards = list.map(card), idle = (st.idle || []).map(idleCard), opts = options(false), t = trial();
       parts = [t, ...cards, opts];
-      body = [t, h("div", { class: "moncards" }, cards), opts];
+      body = [t, h("div", { class: "moncards" }, cards, idle), opts];
     }
     page.replaceChildren(h("div", { class: "fans simple" }, head, h("div", { class: "fbody" }, h("div", { class: "fsimple2" + (adv ? " fpsadv" : "") }, body))));
     repaint = () => {
@@ -273,7 +292,7 @@ App.Mon = (function () {
       if (now !== lastKey) return draw();                    // a monitor came or went
       parts.forEach((p) => p.paint());
       const no = st.refused ? st.refused.key + st.refused.code : "";
-      if (no && no !== told) { const s = of(st.refused.key, st.refused.code); App.toast(st.refused.code === "hz" || st.refused.code === "hdr" ? App.t("mon.refusedWin", { name: App.t("mon.s." + st.refused.code) }) : App.t("mon.refused", { name: s ? label(s) : "" }), "err"); }
+      if (no && no !== told) { const s = of(st.refused.key, st.refused.code); App.toast(st.refused.code === "away" ? App.t("mon.refusedWin", { name: App.t("mon.away") }) : st.refused.code === "hz" || st.refused.code === "hdr" ? App.t("mon.refusedWin", { name: App.t("mon.s." + st.refused.code) }) : App.t("mon.refused", { name: s ? label(s) : "" }), "err"); }
       told = no;
     };
     repaint();

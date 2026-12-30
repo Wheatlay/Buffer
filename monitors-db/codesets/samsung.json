@@ -1,0 +1,88 @@
+{
+  "$schema": "../../schema/codeset.schema.json",
+  "id": "samsung",
+  "vendor": "Samsung",
+  "brands": [
+    "Samsung",
+    "Samsung Odyssey"
+  ],
+  "manufacturer_codes": [
+    "SAM"
+  ],
+  "summary": "Samsung codes known from community work on the Odyssey Neo G9 57\" (PiP/PbP layout E2, pane source E3, non-standard input values on 60). Samsung's own tool (Samsung Display Manager) has been located but not decoded yet. Only valid on Samsung monitors (EDID maker SAM).",
+  "wire_format": {
+    "get": {
+      "payload": "01 <code>",
+      "verification": "unverified"
+    },
+    "reply": {
+      "payload": "02 <err> <code> <type> <maxHi> <maxLo> <curHi> <curLo>",
+      "verification": "unverified"
+    },
+    "set": {
+      "payload": "03 <code> <valHi> <valLo>",
+      "verification": "unverified"
+    },
+    "transport_notes": "Standard MCCS framing; the community scripts use the Windows monitor API through the Python monitorcontrol package."
+  },
+  "items": {
+    "60": {
+      "name": "Input source",
+      "value_names": {
+        "01": "HDMI 3",
+        "05": "HDMI 1",
+        "06": "HDMI 2",
+        "0F": "DisplayPort 1"
+      },
+      "notes": "Values seen on the Odyssey Neo G9 57\"; they differ from MCCS (HDMI 1 is 11 there). Other Samsung models may differ.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "third-party-db",
+          "ref": "gurgelx/Samsung-Odyssey-DDC-tools, switch.py",
+          "date": "2026-11-04",
+          "notes": "https://github.com/gurgelx/Samsung-Odyssey-DDC-tools"
+        }
+      ]
+    },
+    "E2": {
+      "name": "PiP/PbP layout",
+      "value_names": {
+        "00": "Off",
+        "01": "PiP",
+        "03": "PbP 50/50",
+        "06": "3-way split, square centre",
+        "07": "3-way split, large left",
+        "08": "3-way split, large middle",
+        "09": "3-way split, large right"
+      },
+      "notes": "Values seen on the Odyssey Neo G9 57\".",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "third-party-db",
+          "ref": "gurgelx/Samsung-Odyssey-DDC-tools, toggle_pbp.py",
+          "date": "2026-11-04",
+          "notes": "https://github.com/gurgelx/Samsung-Odyssey-DDC-tools"
+        }
+      ]
+    },
+    "E3": {
+      "name": "PiP/PbP pane source",
+      "notes": "Value = (pane << 8) | source. Pane: 00 left, 01 middle, 02 right. Source: 00 HDMI 1, 01 HDMI 2, 02 HDMI 3, 10 DisplayPort 1. Seen on the Odyssey Neo G9 57\".",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "third-party-db",
+          "ref": "gurgelx/Samsung-Odyssey-DDC-tools, split_switch.py",
+          "date": "2026-11-04",
+          "notes": "https://github.com/gurgelx/Samsung-Odyssey-DDC-tools"
+        }
+      ]
+    }
+  },
+  "notes": [
+    "Facts (codes and values) from a community project that has no licence; no code is copied.",
+    "Samsung Display Manager 1.2.6 (download on each model's support page, e.g. LS27FG702EUXEN) uses DDC/CI only for a few features: Eye Saver Mode, Adaptive Picture Mode, PiP/PbP and input source. SDM.dll is protected (VMProtect-style); a memory dump unpacks it, but the code that calls the VCP layer is virtualised, so the codes cannot be read statically. Tracing SetVCPFeature at run time needs a Samsung monitor attached."
+  ]
+}

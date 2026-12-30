@@ -1,0 +1,2282 @@
+{
+  "$schema": "../../schema/codeset.schema.json",
+  "id": "hp",
+  "vendor": "HP",
+  "brands": [
+    "HP",
+    "HP OMEN",
+    "HP Z"
+  ],
+  "manufacturer_codes": [
+    "HPN",
+    "HWP"
+  ],
+  "summary": "HP meanings for the MCCS manufacturer range (E0-FE). Most HP codes carry sub-functions in the high byte: E0 display settings (KVM, input names, USB binding), E1 features (HDR, PiP/PbP, timers, OSD, audio, webcam), E2/E3 ambient light zones, E8 timers, E9 gaming/webcam, F4 game overlays, F5 hardware info, FA-FE theft deterrence. Only valid on HP monitors (EDID maker HPN or HWP).",
+  "wire_format": {
+    "get": {
+      "payload": "03 <code> <sub|80> 00, wait ~200 ms, then 01 <code>",
+      "verification": "unverified",
+      "notes": "For sub-function codes the vendor software first writes (sub | 0x80) in the high byte, then does a normal Get; the value is the low byte of the reply."
+    },
+    "reply": {
+      "payload": "02 <err> <code> <type> <maxHi> <maxLo> <curHi> <curLo>",
+      "verification": "unverified"
+    },
+    "set": {
+      "payload": "03 <code> <sub> <value>",
+      "verification": "unverified",
+      "notes": "High byte = sub-function, low byte = value. Plain codes use the standard Set."
+    },
+    "transport_notes": "Standard MCCS framing, reachable through the Windows monitor API (the vendor software uses SetVCPFeature/GetVCPFeatureAndVCPFeatureReply)."
+  },
+  "items": {
+    "14": {
+      "name": "Select color preset",
+      "value_names": {
+        "01": "sRGB",
+        "02": "Display Native",
+        "03": "4000K",
+        "04": "5000K",
+        "05": "6500K",
+        "08": "9300K",
+        "09": "10000K",
+        "0A": "11500K",
+        "0B": "First User",
+        "0C": "Second User",
+        "0D": "Third User",
+        "0E": "Reading",
+        "0F": "Night",
+        "11": "Dicom",
+        "12": "Dicom0",
+        "13": "Dicom2"
+      },
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "HP Display Center 2.4.4 (Windows, SoftPaq sp165504)",
+          "date": "2026-11-04"
+        }
+      ],
+      "test": {
+        "values": [
+          "04",
+          "05",
+          "08"
+        ]
+      }
+    },
+    "60": {
+      "name": "Input source",
+      "value_names": {
+        "01": "AV 1",
+        "02": "AV 2",
+        "03": "DVI 1",
+        "04": "DVI 2",
+        "05": "Composite Video 1",
+        "06": "Composite Video 2",
+        "07": "S Video 1",
+        "08": "S Video 2",
+        "09": "Tuner 1",
+        "0A": "Tuner 2",
+        "0B": "Tuner 3",
+        "0C": "Component Video 1",
+        "0D": "Component Video 2",
+        "0E": "Component Video 3",
+        "0F": "Display Port 1",
+        "10": "Display Port 2",
+        "11": "HDMI 1",
+        "12": "HDMI 2",
+        "13": "USB-C 1",
+        "14": "USB-C 2",
+        "15": "USB-C 1 Thunderbolt1 Video",
+        "16": "USB-C 2 Thunderbolt2 Video"
+      },
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "HP Display Center 2.4.4 (Windows, SoftPaq sp165504)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "DC": {
+      "name": "Viewing mode (legacy)",
+      "value_names": {
+        "00": "Text",
+        "02": "Custom",
+        "03": "Movie or Cinema",
+        "04": "Legacy Photo",
+        "05": "Legacy Gaming",
+        "06": "Legacy HP Enhance Plus",
+        "07": "Legacy Low Blue Light",
+        "08": "Legacy Reading",
+        "09": "Legacy Night",
+        "0A": "Legacy Technicolor",
+        "0B": "Legacy Multimedia",
+        "0C": "Legacy Warm",
+        "0D": "Legacy Neutral or Standard",
+        "0E": "Legacy Cool"
+      },
+      "notes": "Newer models use DC with sub-functions instead (same read/write scheme as E0/E1): sub 00 = color space (00 Full Native, 01 sRGB D65, 02 BT709 D65, 03 Adobe RGB D65, 04 BT601, 05 P3 D65, 06 BT2020, 07 EPD, 08 sRGB D50, 09 Adobe RGB D50, 0A DICOM, 0B SDR Custom1, 0C SDR Custom2, 0D SDR Custom3, 0E SDR Custom4, 0F SDR Custom5, 10 SDR Low Blue Light, 11 Reading Mode, 12 Night, 13 Warm, 14 Cool, 15 Neutral, 16 Standard, 17 Gaming, 18 Vivid, 19 Movie, 1A Cinema, 1B Multimedia, 1C Photo, 1D HP Enhance, 1E Custom RGB, 1F Design for web s RGB D65, 20 Design for print s RGB D50, 21 Photography P3 D65, 22 HD video BT709, 2A Game Remaster Mode, 2B Color Match, 2C ECO, 2D FPS, 2E RPG, 2F RTS, 30 PQHDR10, 31 HLG, 33 Display P3, 34 sRGB, 35 Adobe RGB, 36 BT709, 50 User Calib1, 51 User Calib2, 52 User Calib3, 53 User Calib4, 54 User Calib5, 55 User Calib6, 56 User Calib7, 57 User Calib8, 58 User Calib9, 59 User Calib10, 5A User Calib11, 5B User Calib12, 5C User Calib13, 5D User Calib14, 5E User Calib15, 5F User Calib16), sub 06 = reset menu to unity values.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "HP Display Center 2.4.4 (Windows, SoftPaq sp165504)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "E0": {
+      "name": "Display settings (sub-functions)",
+      "value_format": "subfunction-high-byte-readflag",
+      "subfunctions": {
+        "01": {
+          "name": "True Pixel Scaling Current Setting",
+          "value_names": {
+            "00": "True Pixel Scaling Off",
+            "01": "True Pixel Scaling On"
+          }
+        },
+        "02": {
+          "name": "Video Levels",
+          "value_names": {
+            "00": "Force Limited Range",
+            "01": "Force Full Range",
+            "02": "Video Level Auto",
+            "03": "Content Controlled"
+          }
+        },
+        "03": {
+          "name": "DisplayPort 1 Name",
+          "value_names": {
+            "00": "Workstation1",
+            "01": "Workstation2",
+            "02": "Laptop",
+            "03": "Windows System",
+            "04": "Linux System",
+            "05": "Mac OS System",
+            "06": "Master",
+            "07": "Playback",
+            "08": "Client",
+            "09": "User Custom"
+          }
+        },
+        "04": {
+          "name": "DisplayPort 2 Name"
+        },
+        "05": {
+          "name": "HDMI 1 Name",
+          "value_names": {
+            "00": "Workstation1",
+            "01": "Workstation2",
+            "02": "Laptop",
+            "03": "Windows System",
+            "04": "Linux System",
+            "05": "Mac OS System",
+            "06": "Master",
+            "07": "Playback",
+            "08": "Client",
+            "09": "User Custom"
+          }
+        },
+        "06": {
+          "name": "HDMI 2 Name",
+          "value_names": {
+            "00": "Workstation1",
+            "01": "Workstation2",
+            "02": "Laptop",
+            "03": "Windows System",
+            "04": "Linux System",
+            "05": "Mac OS System",
+            "06": "Master",
+            "07": "Playback",
+            "08": "Client",
+            "09": "User Custom"
+          }
+        },
+        "07": {
+          "name": "HDMI 3 Name",
+          "value_names": {
+            "00": "Workstation1",
+            "01": "Workstation2",
+            "02": "Laptop",
+            "03": "Windows System",
+            "04": "Linux System",
+            "05": "Mac OS System",
+            "06": "User Custom"
+          }
+        },
+        "08": {
+          "name": "USB-C 1 Name",
+          "value_names": {
+            "00": "Workstation1",
+            "01": "Workstation2",
+            "02": "Laptop",
+            "03": "Windows System",
+            "04": "Linux System",
+            "05": "Mac OS System",
+            "06": "Android Device",
+            "07": "IOS Device",
+            "08": "User Custom"
+          }
+        },
+        "09": {
+          "name": "USB-C 2 Name",
+          "value_names": {
+            "00": "Workstation1",
+            "01": "Workstation2",
+            "02": "Laptop",
+            "03": "Windows System",
+            "04": "Linux System",
+            "05": "Mac OS System",
+            "06": "Android Device",
+            "07": "IOS Device",
+            "08": "User Custom"
+          }
+        },
+        "0A": {
+          "name": "USB host selection (KVM)",
+          "value_names": {
+            "00": "USB Auto Detect",
+            "01": "Use USB 1 Only",
+            "02": "Use USB 2 Only",
+            "03": "Use USB 3 Only",
+            "04": "Bind USB Ports to Specific Input"
+          }
+        },
+        "0B": {
+          "name": "USB 1 Bind",
+          "value_names": {
+            "00": "Bind USB 1 to DisplayPort 1",
+            "01": "Bind USB 1 to DisplayPort 2",
+            "02": "Bind USB 1 to HDMI 1",
+            "03": "Bind USB 1 to HDMI 2",
+            "04": "Bind USB 1 to HDMI 3",
+            "05": "Bind USB 1 to USB-C 1",
+            "06": "Bind USB 1 to USB-C 2"
+          }
+        },
+        "0C": {
+          "name": "USB 2 Bind",
+          "value_names": {
+            "00": "Bind USB 2 to DisplayPort 1",
+            "01": "Bind USB 2 to DisplayPort 2",
+            "02": "Bind USB 2 to HDMI 1",
+            "03": "Bind USB 2 to HDMI 2",
+            "04": "Bind USB 2 to HDMI 3",
+            "05": "Bind USB 2 to USB-C 1",
+            "06": "Bind USB 2 to USB-C 2"
+          }
+        },
+        "0D": {
+          "name": "USB 3 Bind",
+          "value_names": {
+            "00": "Bind USB 3 to DisplayPort 1",
+            "01": "Bind USB 3 to DisplayPort 2",
+            "02": "Bind USB 3 to HDMI 1",
+            "03": "Bind USB 3 to HDMI 2",
+            "04": "Bind USB 3 to HDMI 3",
+            "05": "Bind USB 3 to USB-C 1",
+            "06": "Bind USB 3 to USB-C 2",
+            "07": "Switch Inputto USB 1 Binding",
+            "08": "Switch Inputto USB 2 Binding",
+            "09": "Switch Inputto USB 3 Binding"
+          }
+        },
+        "0E": {
+          "name": "Show Blue Channel",
+          "value_names": {
+            "02": "Only",
+            "03": "Only Off"
+          }
+        }
+      },
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "HP Display Center 2.4.4 (Windows, SoftPaq sp165504)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "E1": {
+      "name": "Features (sub-functions)",
+      "value_format": "subfunction-high-byte-readflag",
+      "subfunctions": {
+        "01": {
+          "name": "Variable Backlight Mode",
+          "value_names": {
+            "00": "Gaming",
+            "01": "Hybrid",
+            "02": "Desktop"
+          }
+        },
+        "02": {
+          "name": "Multi Monitor Align",
+          "value_names": {
+            "00": "Off",
+            "01": "On"
+          }
+        },
+        "03": {
+          "name": "Multi Monitor Align Current Color Setting",
+          "value_names": {
+            "00": "Multi Monitor Align Color White",
+            "01": "Multi Monitor Align Color Red",
+            "02": "Multi Monitor Align Color Green",
+            "03": "Multi Monitor Align Color Blue",
+            "04": "Multi Monitor Align Color Yellow",
+            "05": "Multi Monitor Align Color Purple",
+            "06": "Multi Monitor Align Color Light Blue",
+            "07": "Multi Monitor Align Color Orange",
+            "08": "Multi Monitor Align Color Black"
+          }
+        },
+        "04": {
+          "name": "DDCCI",
+          "value_names": {
+            "00": "Off",
+            "01": "On",
+            "02": "Magic on command",
+            "03": "Open Color menu",
+            "04": "Open Brightness menu",
+            "05": "Open Contrast menu",
+            "06": "Open Information window",
+            "07": "Switch to Next Input",
+            "08": "Switch to Next ACTIVE Input",
+            "09": "Swap Power Modes",
+            "0A": "Open Volume Adj Menu",
+            "0B": "Open Regulatory Menu Window",
+            "0C": "Regulatory Menu Window Next page"
+          }
+        },
+        "05": {
+          "name": "Wireless Charging",
+          "value_names": {
+            "00": "Off",
+            "01": "On"
+          }
+        },
+        "06": {
+          "name": "USB Hub",
+          "value_names": {
+            "00": "Off",
+            "01": "On"
+          }
+        },
+        "07": {
+          "name": "Wireless Video On/Off",
+          "value_names": {
+            "00": "Wireless Video Off Disable",
+            "01": "Wireless Video On Enable",
+            "02": "Wireless Video Reset"
+          }
+        },
+        "08": {
+          "name": "USB Camera",
+          "value_names": {
+            "00": "Off",
+            "01": "On"
+          }
+        },
+        "09": {
+          "name": "Card Reader",
+          "value_names": {
+            "00": "Off",
+            "01": "On"
+          }
+        },
+        "0B": {
+          "name": "Custom Logo Support",
+          "value_names": {
+            "00": "Custom Logo Support",
+            "01": "Custom Logo Address"
+          }
+        },
+        "0C": {
+          "name": "Power Delivery",
+          "value_names": {
+            "00": "Off",
+            "01": "On"
+          }
+        },
+        "0D": {
+          "name": "Initiate Internal Speaker Self Test"
+        },
+        "0E": {
+          "name": "Hot Plug Initiate",
+          "value_names": {
+            "00": "Off",
+            "01": "On"
+          }
+        },
+        "0F": {
+          "name": "Auto Sleep Mode",
+          "value_names": {
+            "00": "Off",
+            "01": "On"
+          }
+        },
+        "10": {
+          "name": "Power On Recall",
+          "value_names": {
+            "00": "Off",
+            "01": "On"
+          }
+        },
+        "11": {
+          "name": "PIPPBPQPIP",
+          "value_names": {
+            "00": "Turn PIPPBPQPIP Off",
+            "01": "Turn PIPPBPQPIP On"
+          }
+        },
+        "12": {
+          "name": "Current PIP Pb P Mode",
+          "value_names": {
+            "00": "Select PIP Mode PIP",
+            "01": "Select PIP Mode PBP",
+            "02": "Select PIP Mode Quad PIP"
+          }
+        },
+        "13": {
+          "name": "PIP Size",
+          "value_names": {
+            "00": "Enlarge PIP Size",
+            "01": "Reduce PIP Size",
+            "02": "PIP Maximum Size",
+            "03": "PIP Minimum Size",
+            "04": "Defaultvalue",
+            "20": "Step0",
+            "21": "Step1",
+            "22": "Step2",
+            "23": "Step3",
+            "24": "Step4",
+            "25": "Step5",
+            "26": "Step6",
+            "27": "Step7"
+          }
+        },
+        "14": {
+          "name": "PIP Position",
+          "value_names": {
+            "00": "PI Ptopleftposition",
+            "01": "PI Ptoprightposition",
+            "02": "PI Pbottomleftposition",
+            "03": "PI Pbottomrightposition"
+          }
+        },
+        "15": {
+          "name": "Current Fine Tune PIP Horiz Position"
+        },
+        "16": {
+          "name": "Current Fine Tune PIP Vert Position"
+        },
+        "17": {
+          "name": "Current PIP Primary Input Setting"
+        },
+        "18": {
+          "name": "Current PIP Secondary Input Setting",
+          "value_names": {
+            "00": "Toggle PIP Primary Secondaryinputs",
+            "01": "Reset ALLPI Psettings PI Pmenureset",
+            "02": "Open PIPOS Dmenu"
+          }
+        },
+        "19": {
+          "name": "Screen Conditioner",
+          "value_names": {
+            "00": "Off",
+            "01": "On",
+            "02": "Start Screen Conditioner",
+            "03": "Select Image Cycleoption",
+            "04": "Select Image Sweepoption",
+            "05": "Select Full Whiteoption",
+            "06": "Select Randomize Pixelsoption",
+            "07": "No Signal Activation Off",
+            "08": "No Signal Activation On",
+            "09": "Reset Screen Conditionermenu"
+          }
+        },
+        "1A": {
+          "name": "Daily Timer",
+          "value_names": {
+            "00": "Off",
+            "01": "On"
+          }
+        },
+        "1B": {
+          "name": "Dark Screen Mode",
+          "value_names": {
+            "00": "Off",
+            "01": "On"
+          }
+        },
+        "1C": {
+          "name": "Current Day"
+        },
+        "1D": {
+          "name": "Current Time Value HH"
+        },
+        "1E": {
+          "name": "Current Time Value MM"
+        },
+        "1F": {
+          "name": "Current Off Time HH"
+        },
+        "21": {
+          "name": "Current Off Time MM"
+        },
+        "22": {
+          "name": "Screen Saver On Off",
+          "value_names": {
+            "00": "Screen Saver Off",
+            "01": "Screen Saver On"
+          }
+        },
+        "23": {
+          "name": "Continue After Interrupt",
+          "value_names": {
+            "00": "Value"
+          }
+        },
+        "26": {
+          "name": "Gamma Current",
+          "value_names": {
+            "00": "Gammapanelnative",
+            "01": "Gamma18",
+            "02": "Gamma20",
+            "03": "Gamma22",
+            "04": "Gamma24",
+            "05": "Gamma BT1886",
+            "06": "Gamma ST2086 PQ",
+            "07": "Gamma2084 P Qclip"
+          }
+        },
+        "27": {
+          "name": "Reset",
+          "value_names": {
+            "00": "Gaming Menu",
+            "01": "Color Menu",
+            "02": "Image Menu",
+            "03": "Input Menu",
+            "04": "Power Menu",
+            "05": "Menu OSD Menu",
+            "06": "Audio Menu",
+            "07": "Management Menu",
+            "08": "USB Configuration Menu",
+            "09": "Brightness Menu",
+            "0A": "Master Reset",
+            "FF": "Exit Main Menuor All Menus"
+          }
+        },
+        "28": {
+          "name": "HDR",
+          "value_names": {
+            "00": "Off",
+            "01": "On",
+            "02": "Auto",
+            "03": "Auto On",
+            "04": "Auto Off"
+          }
+        },
+        "29": {
+          "name": "Bluetooth",
+          "value_names": {
+            "00": "Off",
+            "01": "On"
+          }
+        },
+        "2A": {
+          "name": "Bluetooth Pen",
+          "value_names": {
+            "00": "Off",
+            "01": "On"
+          }
+        },
+        "2B": {
+          "name": "FW Auto Update",
+          "value_names": {
+            "00": "Off",
+            "01": "On"
+          }
+        },
+        "2C": {
+          "name": "RGB Gain Control",
+          "value_names": {
+            "00": "RGB Gain Adjust Disabled",
+            "01": "RGB Gain Adjust Enabled"
+          }
+        },
+        "2D": {
+          "name": "Audio Follows Video",
+          "value_names": {
+            "00": "Off",
+            "01": "On"
+          }
+        },
+        "2E": {
+          "name": "PC Analog Audio",
+          "value_names": {
+            "00": "Off",
+            "01": "On"
+          }
+        },
+        "2F": {
+          "name": "RGB Bias Control",
+          "value_names": {
+            "00": "RGB Bias Adjust Disabled",
+            "01": "RGB Bias Adjust Enabled"
+          }
+        },
+        "30": {
+          "name": "DP Audio",
+          "value_names": {
+            "00": "Off",
+            "01": "On"
+          }
+        },
+        "31": {
+          "name": "HDMI Audio",
+          "value_names": {
+            "00": "Off",
+            "01": "On"
+          }
+        },
+        "32": {
+          "name": "USBC Audio",
+          "value_names": {
+            "00": "Off",
+            "01": "On"
+          }
+        },
+        "33": {
+          "name": "Stereo",
+          "value_names": {
+            "00": "Off",
+            "01": "On"
+          }
+        },
+        "34": {
+          "name": "Bang Olufsen",
+          "value_names": {
+            "00": "Off",
+            "01": "On"
+          }
+        },
+        "35": {
+          "name": "Display Port Mode",
+          "value_names": {
+            "00": "DisplayPort 11",
+            "01": "DisplayPort 12",
+            "02": "DisplayPort 14",
+            "03": "DisplayPort 20",
+            "04": "DisplayPort 21",
+            "0F": "Auto"
+          }
+        },
+        "36": {
+          "name": "Power Mode",
+          "value_names": {
+            "00": "Power Saver Mode",
+            "01": "Performance Mode",
+            "02": "Balanced Mode",
+            "03": "Custom Mode"
+          }
+        },
+        "39": {
+          "name": "USBC Configuration",
+          "value_names": {
+            "00": "USB 3840216060 Hz USB 20",
+            "01": "USB 3840216030 Hz USB 30",
+            "02": "USB 2560144060 Hz USB 20",
+            "03": "USB 2560144060 Hz USB 30",
+            "04": "USB 34401440100 Hz USB 20",
+            "05": "USB 3440144060 Hz USB 30",
+            "06": "USB 1920120060 Hz USB 20",
+            "07": "USB 1920120060 Hz USB 30",
+            "08": "USBCVIDEOUSB20",
+            "09": "USBCVIDEOUSB30",
+            "0A": "USB 5120216060 Hz USB 20",
+            "0B": "USB 5120216060 Hz USB 30",
+            "0C": "USB 3840216060 Hz USB 30",
+            "0E": "USBCVIDEOUSB32",
+            "0F": "USBCAUTO"
+          }
+        },
+        "3A": {
+          "name": "Menu Size",
+          "value_names": {
+            "00": "Auto",
+            "01": "Normal",
+            "02": "Large"
+          }
+        },
+        "3B": {
+          "name": "Menu Horizontal Position"
+        },
+        "3C": {
+          "name": "Menu Vertical Position"
+        },
+        "3D": {
+          "name": "Menu Transparency",
+          "value_names": {
+            "00": "Off",
+            "01": "Level1",
+            "02": "Level2",
+            "03": "Level3",
+            "04": "Level4",
+            "05": "Level5",
+            "06": "Level6",
+            "07": "Level7"
+          }
+        },
+        "3E": {
+          "name": "Menu Timeout"
+        },
+        "3F": {
+          "name": "Menu Rotation",
+          "value_names": {
+            "00": "Auto Rotation Off",
+            "01": "Auto Rotation On",
+            "02": "Landscape0",
+            "03": "Portrait90",
+            "04": "Landscape Flipped180",
+            "05": "Portrait Flipped270"
+          }
+        },
+        "40": {
+          "name": "Monitor Status Window",
+          "value_names": {
+            "00": "Monitor Status Off",
+            "01": "Top",
+            "02": "Middle",
+            "03": "Bottom"
+          }
+        },
+        "41": {
+          "name": "OSD Messages Color Preset Change",
+          "value_names": {
+            "00": "Off",
+            "01": "On"
+          }
+        },
+        "42": {
+          "name": "OSD Messages Power On Logo",
+          "value_names": {
+            "00": "Off",
+            "01": "On"
+          }
+        },
+        "43": {
+          "name": "OSD Messages No Input Signal Warning",
+          "value_names": {
+            "00": "Off",
+            "01": "On"
+          }
+        },
+        "44": {
+          "name": "OSD Messages Power Mode Message",
+          "value_names": {
+            "00": "Off",
+            "01": "On"
+          }
+        },
+        "45": {
+          "name": "OSD Messages Power Mode Change",
+          "value_names": {
+            "00": "Off",
+            "01": "On"
+          }
+        },
+        "46": {
+          "name": "OSD Messages USB Host Detection",
+          "value_names": {
+            "00": "Off",
+            "01": "On"
+          }
+        },
+        "47": {
+          "name": "OSD Messages Confirm USB Host Switch",
+          "value_names": {
+            "00": "Off",
+            "01": "On"
+          }
+        },
+        "48": {
+          "name": "OSD Messages USB Host Selected",
+          "value_names": {
+            "00": "Off",
+            "01": "On"
+          }
+        },
+        "49": {
+          "name": "OSD Messages USBCMSOS Messages",
+          "value_names": {
+            "00": "OSD Messages USBC Microsoft OS Messages Off",
+            "01": "OSD Messages USBC Microsoft OS Messages On"
+          }
+        },
+        "4A": {
+          "name": "OSD Messages Confirm Change Message",
+          "value_names": {
+            "00": "Off",
+            "01": "On"
+          }
+        },
+        "4B": {
+          "name": "USB Host",
+          "value_names": {
+            "00": "Auto USB Hostis On",
+            "01": "Auto USB Hostis Off",
+            "02": "To USBC Host",
+            "03": "To USB 30 Host"
+          }
+        },
+        "4C": {
+          "name": "User Burninmode",
+          "value_names": {
+            "00": "Off",
+            "01": "User Burningmode On"
+          }
+        },
+        "4D": {
+          "name": "Quick Brightness",
+          "value_names": {
+            "00": "Mode Off",
+            "01": "Mode On",
+            "02": "Toggle Quick Brightnessmode On Off",
+            "03": "Open Brightness Menuin Quick Adjust Mode"
+          }
+        },
+        "4E": {
+          "name": "Screen",
+          "value_names": {
+            "00": "Full Screen Black",
+            "01": "Full Screen50 Gray",
+            "02": "Full Screen White",
+            "03": "Full Screen Red",
+            "04": "Full Screen Green",
+            "05": "Full Screen Blue",
+            "06": "Full Field Color Bars",
+            "07": "Grayscale Linear Ramp",
+            "08": "Checkerboard"
+          }
+        },
+        "4F": {
+          "name": "Anti Aliasing",
+          "value_names": {
+            "00": "Off",
+            "01": "On",
+            "02": "Level1",
+            "03": "Level2",
+            "04": "Level3"
+          }
+        },
+        "50": {
+          "name": "Color Blind Mode",
+          "value_names": {
+            "00": "Color Blind Off",
+            "01": "Protanopia",
+            "02": "Deuteranopia",
+            "03": "Tritanopia"
+          }
+        },
+        "51": {
+          "name": "Input Switch Time",
+          "value_names": {
+            "00": "Input Switch Twenty Seconds",
+            "01": "Input Switch Fifteen Seconds",
+            "02": "Input Switch Ten Seconds",
+            "03": "Input Switch Five Seconds",
+            "04": "Input Switch 3 Seconds"
+          }
+        },
+        "52": {
+          "name": "Swift Pairing",
+          "value_names": {
+            "00": "Mode Off",
+            "01": "Start Swift Pairing On"
+          }
+        },
+        "53": {
+          "name": "Brightness Quick Full",
+          "value_names": {
+            "00": "Off",
+            "01": "On",
+            "02": "Toggle Brightness Quick Full On Off"
+          }
+        },
+        "54": {
+          "name": "Brightness Quick Restore",
+          "value_names": {
+            "00": "Off",
+            "01": "On",
+            "02": "Toggle Brightness Quick Restore On Off"
+          }
+        },
+        "55": {
+          "name": "Configure Quick Adjust"
+        },
+        "5B": {
+          "name": "Device Bridge File Transfer",
+          "value_names": {
+            "00": "Off",
+            "01": "On"
+          }
+        },
+        "6B": {
+          "name": "Audio Preset",
+          "value_names": {
+            "00": "Music Audio Preset",
+            "01": "Movie Audio Preset",
+            "02": "Voice Audio Preset",
+            "06": "Media Audio Preset",
+            "07": "Hyper X Gaming Audio Preset",
+            "08": "Custom Audio Preset",
+            "09": "DTS Music Audio Preset",
+            "0A": "DTS Video Audio Preset"
+          }
+        },
+        "6C": {
+          "name": "Microphone Noise Cancellation",
+          "value_names": {
+            "00": "Off",
+            "01": "On"
+          }
+        },
+        "6E": {
+          "name": "Audio Dsp Mfr",
+          "value_names": {
+            "00": "Audio Synaptec",
+            "01": "Audio Realtek"
+          }
+        },
+        "73": {
+          "name": "Audio Menu",
+          "value_names": {
+            "00": "Disabled",
+            "01": "Enabled"
+          }
+        },
+        "75": {
+          "name": "IT Device Bridge File Transfer",
+          "value_names": {
+            "00": "Off",
+            "01": "On"
+          }
+        }
+      },
+      "flags": [
+        "destructive"
+      ],
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "HP Display Center 2.4.4 (Windows, SoftPaq sp165504)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "E2": {
+      "name": "Ambient light zone 1",
+      "value_format": "subfunction-high-byte-readflag",
+      "subfunctions": {
+        "00": {
+          "name": "Zone1 Current On Off",
+          "value_names": {
+            "00": "Zone1 Current Status Off",
+            "01": "Zone1 Current Status On",
+            "02": "Zone1 Hot Key Toggle On Off",
+            "03": "Reset All Zone Lighting Menus",
+            "04": "Reset Zone1 Lighting Menu"
+          }
+        },
+        "01": {
+          "name": "Color Cycle",
+          "value_names": {
+            "00": "Off",
+            "01": "On"
+          }
+        },
+        "02": {
+          "name": "Screen Glow",
+          "value_names": {
+            "00": "Off",
+            "01": "On"
+          }
+        },
+        "03": {
+          "name": "Breathing",
+          "value_names": {
+            "00": "Off",
+            "01": "On"
+          }
+        },
+        "04": {
+          "name": "Breathing Speed",
+          "value_names": {
+            "00": "Slow",
+            "01": "Medium",
+            "02": "Fast"
+          }
+        },
+        "05": {
+          "name": "Task Light",
+          "value_names": {
+            "00": "Off",
+            "01": "On"
+          }
+        },
+        "06": {
+          "name": "Static Menu Current Color",
+          "value_names": {
+            "00": "Static Menu White",
+            "01": "Static Menu Red",
+            "02": "Static Menu Green",
+            "03": "Static Menu Blue",
+            "04": "Static Menu Yellow",
+            "05": "Static Menu Purple",
+            "06": "Static Menu Light Blue",
+            "07": "Static Menu Orange",
+            "08": "Static Menu Custom",
+            "09": "Static Menu Black"
+          }
+        },
+        "07": {
+          "name": "Random Menu Current Time",
+          "value_names": {
+            "00": "Random Menu Ten Seconds",
+            "01": "Random Menu Thirty Seconds",
+            "02": "Random Menu 1 Minute",
+            "03": "Random Menu Five Minutes",
+            "04": "Random Menu Ten Minutes",
+            "05": "Random Menu Twenty Minutes",
+            "06": "Random Menu Thirty Minutes",
+            "07": "Random Menu Forty Five Minutes",
+            "08": "Random Menu 1 Hour",
+            "09": "Random Menu 2 Hours",
+            "0A": "Random Menu 3 Hours",
+            "0B": "Random Menu Four Hours",
+            "0C": "Random Menu 1 Second",
+            "0E": "Random Menu Five Second",
+            "0F": "Random Menu Forty Five Second"
+          }
+        },
+        "08": {
+          "name": "Current LED Brightness",
+          "value_names": {
+            "01": "Step 1",
+            "02": "Step 2",
+            "03": "Step 3",
+            "04": "Step Four",
+            "05": "Step Five",
+            "06": "Step Six",
+            "07": "Step Seven",
+            "08": "Step Eight",
+            "09": "Step Nine",
+            "0A": "Step Ten"
+          }
+        },
+        "09": {
+          "name": "LED Red Gain Current"
+        },
+        "0A": {
+          "name": "LED Green Gain Current"
+        },
+        "0B": {
+          "name": "LED Blue Gain Current"
+        },
+        "0C": {
+          "name": "Applyto All Zones Current",
+          "value_names": {
+            "00": "Applyto All Zones Off",
+            "01": "Applyto All Zones On"
+          }
+        }
+      },
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "HP Display Center 2.4.4 (Windows, SoftPaq sp165504)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "E3": {
+      "name": "Ambient light zone 2",
+      "value_format": "subfunction-high-byte-readflag",
+      "subfunctions": {
+        "00": {
+          "name": "Zone2 Current On Off",
+          "value_names": {
+            "00": "Zone2 Current Status Off",
+            "01": "Zone2 Current Status On"
+          }
+        },
+        "01": {
+          "name": "Zone2 Color Cycle",
+          "value_names": {
+            "00": "Off",
+            "01": "On"
+          }
+        },
+        "02": {
+          "name": "Zone2 Screen Glow",
+          "value_names": {
+            "00": "Off",
+            "01": "O"
+          }
+        },
+        "03": {
+          "name": "Zone2 Breathing",
+          "value_names": {
+            "00": "Off",
+            "01": "On"
+          }
+        },
+        "04": {
+          "name": "Zone2 Breathing Speed",
+          "value_names": {
+            "00": "Slow",
+            "01": "Medium",
+            "02": "Fast"
+          }
+        },
+        "05": {
+          "name": "Zone2 Task Light",
+          "value_names": {
+            "00": "Off",
+            "01": "On"
+          }
+        },
+        "06": {
+          "name": "Zone2 Static Menu Current Color",
+          "value_names": {
+            "00": "Zone2 White",
+            "01": "Zone2 Red",
+            "02": "Zone2 Green",
+            "03": "Zone2 Blue",
+            "04": "Zone2 Yellow",
+            "05": "Zone2 Purple",
+            "06": "Zone2 HP Blue",
+            "07": "Zone2 Orange",
+            "08": "Zone2 Custom",
+            "09": "Zone2 Black"
+          }
+        },
+        "07": {
+          "name": "Zone2 Random Menu Current Time",
+          "value_names": {
+            "00": "Zone2 Ten Seconds",
+            "01": "Zone2 Thirty Seconds",
+            "02": "Zone2 1 Minute",
+            "03": "Zone2 Five Minutes",
+            "04": "Zone2 Ten Minutes",
+            "05": "Zone2 Twenty Minutes",
+            "06": "Zone2 Thirty Minutes",
+            "07": "Zone2 Forty Five Minutes",
+            "08": "Zone2 1 Hour",
+            "09": "Zone2 2 Hours",
+            "0A": "Zone2 3 Hours",
+            "0B": "Zone2 Four Hours"
+          }
+        },
+        "08": {
+          "name": "Zone2 Current LED Brightness",
+          "value_names": {
+            "00": "Zone2 LED Brightness Off",
+            "01": "Zone2 Step 1",
+            "02": "Zone2 Step 2",
+            "03": "Zone2 Step 3",
+            "04": "Zone2 Step Four",
+            "05": "Zone2 Step Five",
+            "06": "Zone2 Step Six",
+            "07": "Zone2 Step Seven",
+            "08": "Zone2 Step Eight",
+            "09": "Zone2 Step Nine",
+            "0A": "Zone2 Step Ten"
+          }
+        },
+        "09": {
+          "name": "Zone2 LED Red Gain Current"
+        },
+        "0A": {
+          "name": "Zone2 LED Green Gain Current"
+        },
+        "0B": {
+          "name": "Zone2 LED Blue Gain Current"
+        },
+        "0C": {
+          "name": "Copy Zone1 Current",
+          "value_names": {
+            "00": "Copy Zone1 Off",
+            "01": "Copy Zone1 On"
+          }
+        }
+      },
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "HP Display Center 2.4.4 (Windows, SoftPaq sp165504)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "E5": {
+      "name": "Color Gamut",
+      "value_names": {
+        "00": "Full",
+        "01": "sRGB D65",
+        "02": "Rec. 709",
+        "03": "Adobe RGB D65",
+        "04": "Rec601",
+        "05": "DCIP3",
+        "06": "Custom1",
+        "07": "Custom2",
+        "08": "Custom3",
+        "09": "Custom4",
+        "0A": "Custom5",
+        "0B": "Custom6",
+        "0C": "Custom7",
+        "0E": "DCIM"
+      },
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "HP Display Center 2.4.4 (Windows, SoftPaq sp165504)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "E6": {
+      "name": "Input Auto Switch",
+      "value_names": {
+        "00": "Auto Input Switch Off",
+        "01": "Auto Input Switch On"
+      },
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "HP Display Center 2.4.4 (Windows, SoftPaq sp165504)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "E7": {
+      "name": "Hot Plug Detection",
+      "value_names": {
+        "00": "Low Power",
+        "01": "Always Active"
+      },
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "HP Display Center 2.4.4 (Windows, SoftPaq sp165504)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "E8": {
+      "name": "Timers and audio/AI options",
+      "value_format": "subfunction-high-byte-readflag",
+      "subfunctions": {
+        "00": {
+          "name": "Sleep Timer",
+          "value_names": {
+            "01": "Off",
+            "02": "On",
+            "03": "Initiate Sleep Nowfunction"
+          }
+        },
+        "01": {
+          "name": "Sleep Timer Current Time HH"
+        },
+        "02": {
+          "name": "Sleep Timer Current Time MM"
+        },
+        "03": {
+          "name": "Sleep Time HH"
+        },
+        "04": {
+          "name": "Sleep Time MM"
+        },
+        "05": {
+          "name": "Sleep Timer ON Time HH"
+        },
+        "06": {
+          "name": "Sleep Timer ON Time MM",
+          "value_names": {
+            "FF": "Reset All Sleep Timer Functions"
+          }
+        },
+        "07": {
+          "name": "Power Off Timer",
+          "value_names": {
+            "01": "Off",
+            "02": "On"
+          }
+        },
+        "08": {
+          "name": "Power Off Timer Current Time HH"
+        },
+        "09": {
+          "name": "Power Off Timer Current Time MM"
+        },
+        "0A": {
+          "name": "Power Off Time HH"
+        },
+        "0B": {
+          "name": "Power Off Time MM"
+        },
+        "11": {
+          "name": "Days Of The Week Sunday",
+          "value_names": {
+            "00": "Sunday Off",
+            "01": "Sunday On"
+          }
+        },
+        "12": {
+          "name": "Days Of The Week Monday",
+          "value_names": {
+            "00": "Monday Off",
+            "01": "Monday On"
+          }
+        },
+        "13": {
+          "name": "Days Of The Week Tuesday",
+          "value_names": {
+            "00": "Tuesday Off",
+            "01": "Tuesday On"
+          }
+        },
+        "14": {
+          "name": "Days Of The Week Wednesday",
+          "value_names": {
+            "00": "Wednesday Off",
+            "01": "Wednesday On"
+          }
+        },
+        "15": {
+          "name": "Days Of The Week Thursday",
+          "value_names": {
+            "00": "Thursday Off",
+            "01": "Thursday On"
+          }
+        },
+        "16": {
+          "name": "Days Of The Week Friday",
+          "value_names": {
+            "00": "Friday Off",
+            "01": "Friday On"
+          }
+        },
+        "17": {
+          "name": "Days Of The Week Saturday",
+          "value_names": {
+            "00": "Saturday Off",
+            "01": "Saturday On"
+          }
+        },
+        "18": {
+          "name": "Power Button",
+          "value_names": {
+            "00": "Disabled",
+            "01": "Enabled"
+          }
+        },
+        "1E": {
+          "name": "TTS",
+          "value_names": {
+            "00": "Off",
+            "01": "On"
+          }
+        },
+        "2F": {
+          "name": "DTX Virtual",
+          "value_names": {
+            "00": "Off",
+            "01": "On"
+          }
+        },
+        "30": {
+          "name": "Down Stream RGB Adjust Enabled"
+        },
+        "32": {
+          "name": "Mac OS Color Sync Compatibility",
+          "value_names": {
+            "00": "Off",
+            "01": "On"
+          }
+        },
+        "33": {
+          "name": "AI Noise Cancellation",
+          "value_names": {
+            "00": "Off",
+            "01": "On"
+          }
+        },
+        "34": {
+          "name": "Conference Mode",
+          "value_names": {
+            "00": "Zoom",
+            "01": "Microsoft Teams"
+          }
+        },
+        "35": {
+          "name": "HDR Clipping Level",
+          "value_names": {
+            "00": "3 P Box",
+            "01": "10 P Box",
+            "02": "Full White"
+          }
+        }
+      },
+      "flags": [
+        "destructive"
+      ],
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "HP Display Center 2.4.4 (Windows, SoftPaq sp165504)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "E9": {
+      "name": "Gaming and webcam options",
+      "value_format": "subfunction-high-byte-readflag",
+      "subfunctions": {
+        "00": {
+          "name": "MPRT",
+          "value_names": {
+            "00": "Off",
+            "01": "On",
+            "02": "Disabled",
+            "03": "Level1",
+            "04": "Level2",
+            "05": "Level3",
+            "06": "Level4",
+            "07": "Level5",
+            "08": "Level6",
+            "FF": "Reset MPRT Menu"
+          }
+        },
+        "01": {
+          "name": "MPRT Phase Adjustment",
+          "value_names": {
+            "01": "MPRT Minus3",
+            "02": "MPRT Minus2",
+            "03": "MPRT Minus1",
+            "04": "MPRT0",
+            "05": "MPRT1",
+            "06": "MPRT2",
+            "07": "MPRT3"
+          }
+        },
+        "02": {
+          "name": "MPRT Strobe Adjustment",
+          "value_names": {
+            "01": "MPRT Strobe1",
+            "02": "MPRT Strobe2",
+            "03": "MPRT Strobe3",
+            "04": "MPRT Strobe4",
+            "05": "MPRT Strobe5",
+            "06": "MPRT Strobe6"
+          }
+        },
+        "03": {
+          "name": "Edge Enhancement On/Off",
+          "value_names": {
+            "01": "Edge Enhancement Off",
+            "02": "Edge Enhancement On"
+          }
+        },
+        "04": {
+          "name": "Shadow Boost Mode On/Off",
+          "value_names": {
+            "00": "Shadow Boost Mode Off",
+            "01": "Shadow Boost Mode On"
+          }
+        },
+        "05": {
+          "name": "Parental Controls On/Off",
+          "value_names": {
+            "00": "Parental Control Off",
+            "01": "Parental Controls On"
+          }
+        },
+        "06": {
+          "name": "Over Clock",
+          "value_names": {
+            "00": "Off",
+            "01": "On"
+          }
+        },
+        "07": {
+          "name": "ULMB",
+          "value_names": {
+            "00": "Off",
+            "01": "On"
+          }
+        },
+        "09": {
+          "name": "Adaptive Contrast",
+          "value_names": {
+            "00": "Off",
+            "01": "On"
+          }
+        },
+        "0A": {
+          "name": "Dark Boost",
+          "value_names": {
+            "00": "Off",
+            "01": "Level1",
+            "02": "Level2",
+            "03": "Level3",
+            "04": "Level4"
+          }
+        },
+        "0B": {
+          "name": "DP Deep Sleep",
+          "value_names": {
+            "00": "Off",
+            "01": "On"
+          }
+        },
+        "0C": {
+          "name": "HDMI Deep Sleep",
+          "value_names": {
+            "00": "Off",
+            "01": "On"
+          }
+        },
+        "0D": {
+          "name": "Presence Detection",
+          "value_names": {
+            "00": "Presesnce Detection Off",
+            "01": "Presesnce Detection On"
+          }
+        },
+        "11": {
+          "name": "Pixel Refresh",
+          "value_names": {
+            "00": "Off",
+            "01": "On",
+            "02": "Start Pixel Refresh",
+            "09": "Running"
+          }
+        },
+        "1C": {
+          "name": "Webcam HDR",
+          "value_names": {
+            "00": "Web Cam HDR Off",
+            "01": "Web Cam HDR On"
+          }
+        },
+        "2C": {
+          "name": "Auto Framing",
+          "value_names": {
+            "00": "Off",
+            "01": "On"
+          }
+        },
+        "2D": {
+          "name": "Background Blur",
+          "value_names": {
+            "00": "Off",
+            "01": "On"
+          }
+        }
+      },
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "HP Display Center 2.4.4 (Windows, SoftPaq sp165504)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "EA": {
+      "name": "Dynamic Contrast",
+      "value_names": {
+        "00": "Dynamic Contrast Off",
+        "01": "On"
+      },
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "HP Display Center 2.4.4 (Windows, SoftPaq sp165504)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "EB": {
+      "name": "Response Time",
+      "value_format": "subfunction-high-byte-readflag",
+      "subfunctions": {
+        "00": {
+          "name": "Response Time",
+          "value_names": {
+            "00": "Off",
+            "01": "Response Level1",
+            "02": "Response Level2",
+            "03": "Response Level3",
+            "04": "Response Level4",
+            "05": "Response Level5",
+            "06": "Response Level6"
+          }
+        }
+      },
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "HP Display Center 2.4.4 (Windows, SoftPaq sp165504)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "ED": {
+      "name": "Display Mode",
+      "value_format": "subfunction-high-byte-readflag",
+      "subfunctions": {
+        "00": {
+          "name": "Display Mode",
+          "value_names": {
+            "00": "Free Sync Off",
+            "01": "Free Sync On",
+            "02": "Normal Off",
+            "03": "Normal On",
+            "04": "GSYNC Off",
+            "05": "GSYNC On",
+            "06": "Adaptive Sync Off",
+            "07": "Adaptive Sync On"
+          }
+        }
+      },
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "HP Display Center 2.4.4 (Windows, SoftPaq sp165504)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "EF": {
+      "name": "Power Consumption Pointer",
+      "value_names": {
+        "01": "Location1",
+        "02": "Location2",
+        "03": "Location3",
+        "04": "Location4",
+        "05": "Location5"
+      },
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "HP Display Center 2.4.4 (Windows, SoftPaq sp165504)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "F0": {
+      "name": "Power Consumption",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "HP Display Center 2.4.4 (Windows, SoftPaq sp165504)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "F2": {
+      "name": "Split screen / text-to-speech",
+      "value_format": "subfunction-high-byte-readflag",
+      "subfunctions": {
+        "00": {
+          "name": "Split Screen",
+          "value_names": {
+            "00": "Off",
+            "01": "Virtual Dual Display",
+            "02": "Pi P",
+            "03": "Pb P",
+            "04": "Device Bridge",
+            "05": "Pb P1_3",
+            "06": "Pb P3_1",
+            "07": "Virtual Multiple Display",
+            "08": "Vdd1_4",
+            "09": "Vdd3_4",
+            "0E": "VMD2"
+          }
+        },
+        "04": {
+          "name": "TTS Adapter",
+          "value_names": {
+            "00": "TTS Not Attached",
+            "01": "TTS Attached"
+          }
+        },
+        "05": {
+          "name": "TTS Volume",
+          "value_names": {
+            "00": "TTS Low",
+            "01": "TTS Medium",
+            "02": "TTS High",
+            "03": "TTS Max"
+          }
+        }
+      },
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "HP Display Center 2.4.4 (Windows, SoftPaq sp165504)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "F3": {
+      "name": "Privacy Mode",
+      "value_names": {
+        "00": "Privacy Disabled",
+        "01": "Privacy Enabled",
+        "02": "Toggle Sure View On Off",
+        "03": "Privacy Level1",
+        "04": "Privacy Level2",
+        "05": "Privacy Level3",
+        "06": "Privacy Level4",
+        "07": "Privacy Level5",
+        "08": "Privacy Level6",
+        "09": "Privacy Level7",
+        "0A": "Privacy Level8",
+        "0B": "Privacy Level9",
+        "0C": "Privacy Level10"
+      },
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "HP Display Center 2.4.4 (Windows, SoftPaq sp165504)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "F4": {
+      "name": "Game overlays and markers",
+      "value_format": "subfunction-high-byte-readflag",
+      "subfunctions": {
+        "00": {
+          "name": "Current FPS On Off",
+          "value_names": {
+            "00": "Current FPS Off",
+            "01": "Current FPS On",
+            "02": "Hot Key Toggle FPS On Off",
+            "03": "Reset FPS Menu",
+            "04": "Reset FPS Color Menu",
+            "05": "Reset FPS Location Menu"
+          }
+        },
+        "01": {
+          "name": "Current FP Stextcolor",
+          "value_names": {
+            "00": "White Text",
+            "01": "Red Text",
+            "02": "Green Text",
+            "03": "Blue Text",
+            "04": "Yellow Text",
+            "05": "Purple Text",
+            "06": "Light Blue Text",
+            "07": "Orange Text",
+            "08": "Black Text"
+          }
+        },
+        "02": {
+          "name": "Current FPS Location",
+          "value_names": {
+            "00": "Top Left",
+            "01": "Top Right",
+            "02": "Bottom Left",
+            "03": "Bottom Right"
+          }
+        },
+        "03": {
+          "name": "Message Timer Current On Off",
+          "value_names": {
+            "00": "Message Timer Off",
+            "01": "Message Timer On",
+            "02": "Reset Message Timer Menu",
+            "03": "Reset Message Timer Message Menu",
+            "04": "Reset Message Timer Color Menu",
+            "05": "Reset Message Timer Location Menu",
+            "06": "Speedrun Timer Selected",
+            "07": "Countdown Timer Selected",
+            "08": "Start Restart Timer",
+            "09": "Pause Stop Timer",
+            "0A": "Reset Timer"
+          }
+        },
+        "04": {
+          "name": "Current Message Selection",
+          "value_names": {
+            "00": "Message1",
+            "01": "Message2",
+            "02": "Message3",
+            "03": "Message4",
+            "04": "Message5",
+            "05": "Toggle Message Timer On/Off",
+            "06": "Open Message Timer OSD Menuwindow"
+          }
+        },
+        "05": {
+          "name": "Current Timer Text Color",
+          "value_names": {
+            "00": "Current Timer White Text",
+            "01": "Current Timer Red Text",
+            "02": "Current Timer Green Text",
+            "03": "Current Timer Blue Text",
+            "04": "Current Timer Yellow Text",
+            "05": "Current Timer Purple Text",
+            "06": "Current Timer Light Blue Text",
+            "07": "Current Timer Orange Text",
+            "08": "Current Timer Black Text"
+          }
+        },
+        "06": {
+          "name": "Current Timer Location",
+          "value_names": {
+            "00": "Current Timer Top Left",
+            "01": "Current Timer Top Right",
+            "02": "Current Timer Bottom Left",
+            "03": "Current Timer Bottom Right"
+          }
+        },
+        "07": {
+          "name": "Current Countdown Timer Time",
+          "value_names": {
+            "00": "1 Minute",
+            "01": "2 Minutes",
+            "02": "3 Minutes",
+            "03": "Four Minutes",
+            "04": "Five Minutes",
+            "05": "Ten Minutes",
+            "06": "Fifteen Minutes",
+            "07": "Twenty Minutes",
+            "08": "Twenty Five Minutes",
+            "09": "Thirty Minutes",
+            "0A": "Thirty Five Minutes",
+            "0B": "Forty Minutes",
+            "0C": "Forty Five Minutes",
+            "0D": "Fifty Minutes",
+            "0E": "Fifty Five Minutes",
+            "0F": "Sixty Minutes",
+            "10": "Sixty Five Minutes",
+            "11": "Seventy Minutes",
+            "12": "Seventy Five Minutes",
+            "13": "Eighty Minutes",
+            "14": "Eighty Five Minutes",
+            "15": "Ninety Minutes",
+            "16": "Ninety Five Minutes",
+            "17": "Hundred Minutes",
+            "18": "Hundred And Five Minutes",
+            "19": "Hundred And Ten Minutes",
+            "1A": "Hundred And Fifteen Minutes",
+            "1B": "Hundred And Twenty Minutes"
+          }
+        },
+        "08": {
+          "name": "Hide Timer Data",
+          "value_names": {
+            "00": "Select Check Timer Checkbox",
+            "01": "Deselect Uncheck Timer Checkbox"
+          }
+        },
+        "0A": {
+          "name": "Crosshair Current Status Setting",
+          "value_names": {
+            "00": "Crosshair Off",
+            "01": "Crosshair On",
+            "02": "Hot Key Toggle Crosshair On Off",
+            "03": "Hot Key Cycle Thru Menu Options In Order",
+            "04": "Hot Key Open Crosshair Menu",
+            "05": "Reset Crosshair Menu",
+            "06": "Reset Crosshair Configure Menu",
+            "07": "Reset Crosshair Color Menu",
+            "08": "Reset Crosshair Location Menu",
+            "09": "Disable Crosshair Storage"
+          }
+        },
+        "0B": {
+          "name": "Crosshair Current Color"
+        },
+        "0C": {
+          "name": "Crosshair Max Size Xaxis"
+        },
+        "0D": {
+          "name": "Crosshair Max Size Yaxis"
+        },
+        "0E": {
+          "name": "Crosshair Stepping"
+        },
+        "11": {
+          "name": "Crosshair Stepping",
+          "value_names": {
+            "00": "No Crosshair Options Selected",
+            "01": "Option1 Only",
+            "02": "Option2 Only",
+            "03": "Option12",
+            "04": "Option3 Only",
+            "05": "Option13",
+            "06": "Option23",
+            "07": "Option123",
+            "08": "Option4 Only",
+            "09": "Option14",
+            "0A": "Option24",
+            "0B": "Option124",
+            "0C": "Option34",
+            "0D": "Option134",
+            "0E": "Option234",
+            "0F": "Option1234",
+            "10": "Option5 Only",
+            "11": "Option15",
+            "12": "Option25",
+            "13": "Option125",
+            "14": "Option35",
+            "15": "Option135",
+            "16": "Option235",
+            "17": "Option1235",
+            "18": "Option45",
+            "19": "Option145",
+            "1A": "Option245",
+            "1B": "Option1245",
+            "1C": "Option345",
+            "1D": "Option1345",
+            "1E": "Option2345",
+            "1F": "Option12345",
+            "20": "Option6 Only",
+            "21": "Option16",
+            "22": "Option26",
+            "23": "Option126",
+            "24": "Option36",
+            "25": "Option136",
+            "26": "Option236",
+            "27": "Option1236",
+            "28": "Option46",
+            "29": "Option146",
+            "2A": "Option246",
+            "2B": "Option1246",
+            "2C": "Option346",
+            "2D": "Option1346",
+            "2E": "Option2346",
+            "2F": "Option12346",
+            "30": "Option56",
+            "31": "Option156",
+            "32": "Option256",
+            "33": "Option1256",
+            "34": "Option356",
+            "35": "Option1356",
+            "36": "Option2356",
+            "37": "Option12356",
+            "38": "Option456",
+            "39": "Option1456",
+            "3A": "Option2456",
+            "3B": "Option12456",
+            "3C": "Option3456",
+            "3D": "Option13456",
+            "3E": "Option23456",
+            "3F": "Option123456"
+          }
+        },
+        "12": {
+          "name": "Markers",
+          "value_names": {
+            "00": "Marker Off",
+            "01": "Marker On"
+          }
+        },
+        "13": {
+          "name": "Marker Aspect Ratio",
+          "value_names": {
+            "00": "Aspect Ratio Off",
+            "01": "Aspect Ratio1851 On",
+            "02": "Aspect Ratio2391 On"
+          }
+        },
+        "14": {
+          "name": "Center Crosshair",
+          "value_names": {
+            "00": "Off",
+            "01": "On"
+          }
+        },
+        "15": {
+          "name": "Thirds",
+          "value_names": {
+            "00": "Off",
+            "01": "On"
+          }
+        },
+        "16": {
+          "name": "EBUR95 Safe Area",
+          "value_names": {
+            "00": "Off",
+            "01": "On"
+          }
+        },
+        "18": {
+          "name": "EBUR95 Caption Safe Area",
+          "value_names": {
+            "00": "Off",
+            "01": "On"
+          }
+        },
+        "1A": {
+          "name": "Marker Color",
+          "value_names": {
+            "00": "White",
+            "01": "Red",
+            "02": "Green",
+            "03": "Blue",
+            "04": "Cyan",
+            "05": "Magenta",
+            "06": "Yellow"
+          }
+        }
+      },
+      "flags": [
+        "destructive"
+      ],
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "HP Display Center 2.4.4 (Windows, SoftPaq sp165504)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "F5": {
+      "name": "Hardware information",
+      "value_format": "subfunction-high-byte-readflag",
+      "subfunctions": {
+        "00": {
+          "name": "VCP Code Version"
+        },
+        "01": {
+          "name": "DP Version"
+        },
+        "02": {
+          "name": "HDMI Version"
+        },
+        "03": {
+          "name": "USB Version"
+        },
+        "04": {
+          "name": "Bluetooth Version"
+        },
+        "05": {
+          "name": "Panel Native Resolution X Axis"
+        },
+        "06": {
+          "name": "Panel Native Resolution Y Axis"
+        },
+        "0A": {
+          "name": "Manufacturer Id"
+        },
+        "0B": {
+          "name": "Monitor Part Number"
+        },
+        "0C": {
+          "name": "Serial Number"
+        },
+        "0D": {
+          "name": "Monitor Model Name"
+        },
+        "0E": {
+          "name": "Panel MFR"
+        },
+        "0F": {
+          "name": "Panel PN"
+        },
+        "12": {
+          "name": "USB Hub PN"
+        },
+        "13": {
+          "name": "USB Hub FW"
+        },
+        "15": {
+          "name": "Scaler PN"
+        },
+        "16": {
+          "name": "PD Controller MFR"
+        },
+        "17": {
+          "name": "PD Controller PN"
+        },
+        "18": {
+          "name": "PD Controller FW"
+        },
+        "19": {
+          "name": "Webcam MFR"
+        },
+        "1A": {
+          "name": "Webcam PN"
+        },
+        "1B": {
+          "name": "Webcam FW"
+        },
+        "1C": {
+          "name": "Monitor FW Package Version"
+        },
+        "1D": {
+          "name": "Monitor FW Version"
+        },
+        "1E": {
+          "name": "Monitor Hw Revision"
+        },
+        "91": {
+          "name": "USB Hub MFR"
+        },
+        "94": {
+          "name": "Scaler MFR"
+        }
+      },
+      "notes": "Read-only identity and version strings; may include the serial number.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "HP Display Center 2.4.4 (Windows, SoftPaq sp165504)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "F8": {
+      "name": "Webcam and USB information",
+      "value_format": "subfunction-high-byte-readflag",
+      "subfunctions": {
+        "00": {
+          "name": "Web Cam VID"
+        },
+        "01": {
+          "name": "Web Cam PID"
+        },
+        "02": {
+          "name": "USB Features"
+        }
+      },
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "HP Display Center 2.4.4 (Windows, SoftPaq sp165504)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "FA": {
+      "name": "Theft Deterrence",
+      "value_names": {
+        "00": "Theft Disabled",
+        "01": "Theft Enabled Consumer",
+        "02": "Theft Enabled Enterprise"
+      },
+      "flags": [
+        "destructive"
+      ],
+      "notes": "Theft deterrence: can lock the monitor behind a PIN. Do not write unless you know the PIN scheme.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "HP Display Center 2.4.4 (Windows, SoftPaq sp165504)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "FB": {
+      "name": "Theft Time Out",
+      "flags": [
+        "destructive"
+      ],
+      "notes": "Theft deterrence: can lock the monitor behind a PIN. Do not write unless you know the PIN scheme.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "HP Display Center 2.4.4 (Windows, SoftPaq sp165504)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "FC": {
+      "name": "Theft Low Pin",
+      "flags": [
+        "destructive"
+      ],
+      "notes": "Theft deterrence: can lock the monitor behind a PIN. Do not write unless you know the PIN scheme.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "HP Display Center 2.4.4 (Windows, SoftPaq sp165504)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "FD": {
+      "name": "Theft High Pin",
+      "flags": [
+        "destructive"
+      ],
+      "notes": "Theft deterrence: can lock the monitor behind a PIN. Do not write unless you know the PIN scheme.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "HP Display Center 2.4.4 (Windows, SoftPaq sp165504)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "FE": {
+      "name": "Theft Mode",
+      "value_names": {
+        "00": "Off",
+        "02": "Enable"
+      },
+      "flags": [
+        "destructive"
+      ],
+      "notes": "Theft deterrence: can lock the monitor behind a PIN. Do not write unless you know the PIN scheme.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "HP Display Center 2.4.4 (Windows, SoftPaq sp165504)",
+          "date": "2026-11-04"
+        }
+      ]
+    }
+  },
+  "notes": [
+    "Extracted from the code mapping in the vendor software (HP.Displays.VcpManager, plain .NET). Facts only; no vendor code is included.",
+    "Names are the vendor's identifiers split into words. Value lists come from the same mapping and may cover more models than yours."
+  ]
+}

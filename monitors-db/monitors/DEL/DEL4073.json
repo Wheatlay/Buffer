@@ -1,0 +1,201 @@
+{
+  "$schema": "../../../schema/monitor.schema.json",
+  "pnp_id": "DEL4073",
+  "manufacturer_code": "DEL",
+  "manufacturer": "Dell",
+  "product_code": "4073",
+  "variants": [
+    {
+      "model": "U2312HM",
+      "panel": "IPS",
+      "mccs_version": "2.1",
+      "capabilities": "(prot(monitor)type(LCD)model(U2312HM)cmds(01 02 03 07 0C E3 F3)vcp(02 04 05 06 08 10 12 14(04 05 06 08 09 0B 0C) 16 18 1A 52 60(01 03 0F) AA(01 02) AC AE B2 B6 C6 C8 C9 D6(01 04 05) DC(00 02 03 05) DF E0 E1 F0 FD)mswhql(1)asset_eep(40)mccs_ver(2.1))",
+      "codesets": [
+        "dell",
+        "mccs"
+      ],
+      "features": [
+        {
+          "code": "02",
+          "max": 2,
+          "verification": "responds"
+        },
+        {
+          "code": "04",
+          "max": 1,
+          "verification": "responds"
+        },
+        {
+          "code": "05",
+          "max": 1,
+          "verification": "responds"
+        },
+        {
+          "code": "06",
+          "max": 1,
+          "verification": "responds"
+        },
+        {
+          "code": "08",
+          "max": 1,
+          "verification": "responds"
+        },
+        {
+          "code": "10",
+          "max": 100,
+          "verification": "confirmed"
+        },
+        {
+          "code": "12",
+          "max": 100,
+          "verification": "responds"
+        },
+        {
+          "code": "14",
+          "max": 12,
+          "allowed_values": [
+            "04",
+            "05",
+            "06",
+            "08",
+            "09",
+            "0B",
+            "0C"
+          ],
+          "verification": "responds"
+        },
+        {
+          "code": "16",
+          "max": 100,
+          "verification": "responds"
+        },
+        {
+          "code": "18",
+          "max": 100,
+          "verification": "responds"
+        },
+        {
+          "code": "1A",
+          "max": 100,
+          "verification": "responds"
+        },
+        {
+          "code": "52",
+          "max": 255,
+          "verification": "responds"
+        },
+        {
+          "code": "60",
+          "max": 15,
+          "allowed_values": [
+            "01",
+            "03",
+            "0F"
+          ],
+          "verification": "responds"
+        },
+        {
+          "code": "AA",
+          "max": 255,
+          "allowed_values": [
+            "01",
+            "02"
+          ],
+          "verification": "responds"
+        },
+        {
+          "code": "AC",
+          "max": 1,
+          "verification": "responds"
+        },
+        {
+          "code": "AE",
+          "max": 65535,
+          "verification": "responds"
+        },
+        {
+          "code": "B2",
+          "max": 1,
+          "verification": "responds"
+        },
+        {
+          "code": "B6",
+          "max": 5,
+          "verification": "responds"
+        },
+        {
+          "code": "C6",
+          "max": 65535,
+          "verification": "responds"
+        },
+        {
+          "code": "C8",
+          "max": 36,
+          "verification": "responds"
+        },
+        {
+          "code": "C9",
+          "max": 65535,
+          "verification": "responds"
+        },
+        {
+          "code": "D6",
+          "max": 5,
+          "allowed_values": [
+            "01",
+            "04",
+            "05"
+          ],
+          "verification": "responds"
+        },
+        {
+          "code": "DC",
+          "max": 5,
+          "allowed_values": [
+            "00",
+            "02",
+            "03",
+            "05"
+          ],
+          "verification": "responds"
+        },
+        {
+          "code": "DF",
+          "max": 65535,
+          "verification": "responds"
+        },
+        {
+          "code": "E0",
+          "verification": "responds",
+          "max": 1
+        },
+        {
+          "code": "E1",
+          "verification": "responds",
+          "max": 1
+        },
+        {
+          "code": "F0",
+          "max": 255,
+          "verification": "responds"
+        },
+        {
+          "code": "FD",
+          "max": 255,
+          "verification": "responds"
+        }
+      ],
+      "reports": [
+        {
+          "date": "2026-11-04",
+          "os": "Windows 11",
+          "gpu_vendor": "NVIDIA",
+          "connection": "DisplayPort",
+          "firmware": null,
+          "tool": "monitor-vcp 0.1.0",
+          "contributor": "Wheatlay"
+        }
+      ]
+    }
+  ]
+}

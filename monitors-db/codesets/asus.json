@@ -1,0 +1,769 @@
+{
+  "$schema": "../../schema/codeset.schema.json",
+  "id": "asus",
+  "vendor": "ASUSTeK",
+  "brands": [
+    "ASUS",
+    "ROG",
+    "TUF Gaming",
+    "ProArt",
+    "ZenScreen"
+  ],
+  "manufacturer_codes": [
+    "AUS"
+  ],
+  "summary": "ASUS / ROG / ProArt meanings for the manufacturer range (E0-FF), ASUS codes placed in gaps of the standard range (position sensor, OLED settings, battery), ASUS value names for some standard codes, and the two bit-field toggle codes FC/FD (incl. OLED pixel cleaning). Only valid on ASUS monitors (EDID maker AUS).",
+  "wire_format": {
+    "get": {
+      "payload": "01 <code>",
+      "verification": "unverified"
+    },
+    "reply": {
+      "payload": "02 <err> <code> <type> <maxHi> <maxLo> <curHi> <curLo>",
+      "verification": "unverified"
+    },
+    "set": {
+      "payload": "03 <code> <valHi> <valLo>",
+      "verification": "unverified"
+    },
+    "transport_notes": "Standard MCCS framing through the Windows monitor API. Read EF first: layout version 2 changes the meaning of E1, E2, EE and F8."
+  },
+  "items": {
+    "0F": {
+      "name": "Calibration control mode",
+      "notes": "ProArt calibration. Do not write blindly.",
+      "flags": [
+        "destructive"
+      ],
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "ASUS DisplayWidget Center (DisplayWidgetCenter.zip, 04.11.2026)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "14": {
+      "name": "Color temperature",
+      "value_names": {
+        "03": "4000K",
+        "04": "5000K",
+        "05": "6500K",
+        "06": "7500K",
+        "07": "8200K",
+        "08": "9300K",
+        "09": "10000K",
+        "0B": "User",
+        "0E": "5500K",
+        "0F": "6000K",
+        "10": "7000K",
+        "11": "8000K"
+      },
+      "notes": "ASUS values for the standard color preset code.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "ASUS DisplayWidget Center (DisplayWidgetCenter.zip, 04.11.2026)",
+          "date": "2026-11-04"
+        }
+      ],
+      "test": {
+        "values": [
+          "08",
+          "04",
+          "05"
+        ]
+      }
+    },
+    "21": {
+      "name": "Position sensor: tilt",
+      "notes": "Read-only (monitors with a position sensor).",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "ASUS DisplayWidget Center (DisplayWidgetCenter.zip, 04.11.2026)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "23": {
+      "name": "Position sensor: height",
+      "notes": "Read-only.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "ASUS DisplayWidget Center (DisplayWidgetCenter.zip, 04.11.2026)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "25": {
+      "name": "Position sensor: distance",
+      "notes": "Read-only.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "ASUS DisplayWidget Center (DisplayWidgetCenter.zip, 04.11.2026)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "27": {
+      "name": "Position sensor: last saved tilt",
+      "notes": "Read-only.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "ASUS DisplayWidget Center (DisplayWidgetCenter.zip, 04.11.2026)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "2B": {
+      "name": "Position sensor: last saved height",
+      "notes": "Read-only.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "ASUS DisplayWidget Center (DisplayWidgetCenter.zip, 04.11.2026)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "2D": {
+      "name": "Position sensor: last saved distance",
+      "notes": "Read-only.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "ASUS DisplayWidget Center (DisplayWidgetCenter.zip, 04.11.2026)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "2F": {
+      "name": "Position sensor: save current position",
+      "notes": "Write 1 to store the current position.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "ASUS DisplayWidget Center (DisplayWidgetCenter.zip, 04.11.2026)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "45": {
+      "name": "OLED protection intensity",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "ASUS DisplayWidget Center (DisplayWidgetCenter.zip, 04.11.2026)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "47": {
+      "name": "OLED motion sensitivity",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "ASUS DisplayWidget Center (DisplayWidgetCenter.zip, 04.11.2026)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "49": {
+      "name": "Color weakness (color vision assist)",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "ASUS DisplayWidget Center (DisplayWidgetCenter.zip, 04.11.2026)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "4B": {
+      "name": "Triple mode",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "ASUS DisplayWidget Center (DisplayWidgetCenter.zip, 04.11.2026)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "79": {
+      "name": "MCU firmware version",
+      "notes": "Read-only.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "ASUS DisplayWidget Center (DisplayWidgetCenter.zip, 04.11.2026)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "B3": {
+      "name": "Rapid rendering / comfort rate",
+      "notes": "Name depends on product line.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "ASUS DisplayWidget Center (DisplayWidgetCenter.zip, 04.11.2026)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "C5": {
+      "name": "OLED anti-flicker",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "ASUS DisplayWidget Center (DisplayWidgetCenter.zip, 04.11.2026)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "CC": {
+      "name": "OSD language",
+      "value_names": {
+        "01": "Traditional Chinese",
+        "02": "English",
+        "03": "French",
+        "04": "German",
+        "05": "Italian",
+        "06": "Japanese",
+        "07": "Korean",
+        "08": "Portuguese",
+        "09": "Russian",
+        "0A": "Spanish",
+        "0C": "Turkish",
+        "0D": "Simplified Chinese",
+        "11": "Croatian",
+        "12": "Czech",
+        "14": "Dutch",
+        "1A": "Hungarian",
+        "1E": "Polish",
+        "1F": "Romanian",
+        "23": "Thai",
+        "24": "Ukrainian",
+        "25": "Vietnamese",
+        "26": "Persian",
+        "27": "Indonesian"
+      },
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "ASUS DisplayWidget Center (DisplayWidgetCenter.zip, 04.11.2026)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "D3": {
+      "name": "Aspect control",
+      "value_names": {
+        "01": "1:1",
+        "02": "3:2",
+        "03": "4:3",
+        "04": "5:4",
+        "05": "16:9",
+        "06": "16:10",
+        "07": "21:9",
+        "08": "32:9",
+        "12": "2:3",
+        "13": "3:4",
+        "14": "4:5",
+        "15": "9:16",
+        "16": "10:16",
+        "17": "9:21",
+        "18": "9:32",
+        "19": "16:18"
+      },
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "ASUS DisplayWidget Center (DisplayWidgetCenter.zip, 04.11.2026)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "D5": {
+      "name": "Battery level",
+      "notes": "Read-only (portable monitors).",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "ASUS DisplayWidget Center (DisplayWidgetCenter.zip, 04.11.2026)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "D8": {
+      "name": "Power delivery input",
+      "notes": "Portable monitors.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "ASUS DisplayWidget Center (DisplayWidgetCenter.zip, 04.11.2026)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "D9": {
+      "name": "Power delivery output",
+      "notes": "Portable monitors.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "ASUS DisplayWidget Center (DisplayWidgetCenter.zip, 04.11.2026)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "DC": {
+      "name": "Picture mode (GameVisual / Splendid)",
+      "value_names": {
+        "01": "Cinema / Theater",
+        "02": "Scenery",
+        "03": "sRGB",
+        "04": "User (gaming) / Standard (mainstream)",
+        "05": "Racing (gaming) / Game (mainstream)",
+        "06": "RTS/RPG (gaming) / Night View",
+        "07": "FPS (gaming) / Reading",
+        "08": "MOBA (gaming) / Darkroom",
+        "09": "Night Vision",
+        "0A": "sRGB Cal (gaming)"
+      },
+      "notes": "Gaming models (ROG/TUF, GameVisual) and mainstream models (Splendid) use different lists for the same numbers; ProArt models use E3 instead.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "ASUS DisplayWidget Center (DisplayWidgetCenter.zip, 04.11.2026)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "E0": {
+      "name": "OverDrive / Trace Free",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "ASUS DisplayWidget Center (DisplayWidgetCenter.zip, 04.11.2026)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "E1": {
+      "name": "Power saving (new layout) / ASCR (old layout)",
+      "notes": "Monitors reporting VCP layout version 2 in EF use E1 for power saving; older ones use it for ASCR (dynamic contrast).",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "ASUS DisplayWidget Center (DisplayWidgetCenter.zip, 04.11.2026)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "E2": {
+      "name": "HDR mode (new layout)",
+      "notes": "Older layout uses F8 for HDR.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "ASUS DisplayWidget Center (DisplayWidgetCenter.zip, 04.11.2026)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "E3": {
+      "name": "Crosshair (gaming) / picture mode (ProArt)",
+      "notes": "ProArt models use E3 for presets with values like 0F00-0F02, 1000-1002.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "ASUS DisplayWidget Center (DisplayWidgetCenter.zip, 04.11.2026)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "E4": {
+      "name": "GamePlus timer (gaming) / input range (ProArt)",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "ASUS DisplayWidget Center (DisplayWidgetCenter.zip, 04.11.2026)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "E5": {
+      "name": "Shadow Boost (gaming) / dynamic dimming",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "ASUS DisplayWidget Center (DisplayWidgetCenter.zip, 04.11.2026)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "E6": {
+      "name": "Blue light filter",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "ASUS DisplayWidget Center (DisplayWidgetCenter.zip, 04.11.2026)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "E7": {
+      "name": "Display alignment (GamePlus)",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "ASUS DisplayWidget Center (DisplayWidgetCenter.zip, 04.11.2026)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "E8": {
+      "name": "GamePlus overlay position",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "ASUS DisplayWidget Center (DisplayWidgetCenter.zip, 04.11.2026)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "EA": {
+      "name": "FPS counter",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "ASUS DisplayWidget Center (DisplayWidgetCenter.zip, 04.11.2026)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "EB": {
+      "name": "OSD remote control",
+      "value_names": {
+        "00": "close OSD",
+        "01": "show OSD",
+        "02": "up",
+        "03": "down",
+        "04": "right",
+        "05": "left",
+        "06": "enter",
+        "07": "back",
+        "08": "input select",
+        "09": "QuickFit",
+        "0A": "shortcut 1",
+        "0B": "shortcut 2",
+        "0C": "self calibration"
+      },
+      "notes": "Presses virtual OSD buttons: lets software drive the monitor menu when physical buttons are broken.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "ASUS DisplayWidget Center (DisplayWidgetCenter.zip, 04.11.2026)",
+          "date": "2026-11-04"
+        }
+      ],
+      "test": {
+        "values": [
+          "01"
+        ],
+        "question": "Did the monitor menu (OSD) open by itself?"
+      }
+    },
+    "EC": {
+      "name": "Reset (restore mode defaults)",
+      "flags": [
+        "destructive"
+      ],
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "ASUS DisplayWidget Center (DisplayWidgetCenter.zip, 04.11.2026)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "ED": {
+      "name": "Proximity sensor / rest reminder",
+      "notes": "Proximity sensor value: high byte = screen-off delay in minutes, low byte = distance setting.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "ASUS DisplayWidget Center (DisplayWidgetCenter.zip, 04.11.2026)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "EE": {
+      "name": "ELMB (old layout: also power saving)",
+      "notes": "Extreme Low Motion Blur on gaming models.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "ASUS DisplayWidget Center (DisplayWidgetCenter.zip, 04.11.2026)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "EF": {
+      "name": "ASUS monitor support / VCP layout version",
+      "notes": "Read-only. The max value's high byte is the layout version: 2 = new layout (E1 power saving, E2 HDR), otherwise old layout.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "ASUS DisplayWidget Center (DisplayWidgetCenter.zip, 04.11.2026)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "F2": {
+      "name": "Aura Sync / black level signal / dual display mode",
+      "notes": "Meaning depends on product line.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "ASUS DisplayWidget Center (DisplayWidgetCenter.zip, 04.11.2026)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "F3": {
+      "name": "KVM",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "ASUS DisplayWidget Center (DisplayWidgetCenter.zip, 04.11.2026)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "F4": {
+      "name": "PiP/PbP mode",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "ASUS DisplayWidget Center (DisplayWidgetCenter.zip, 04.11.2026)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "F5": {
+      "name": "PiP/PbP source",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "ASUS DisplayWidget Center (DisplayWidgetCenter.zip, 04.11.2026)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "F6": {
+      "name": "PiP/PbP color setting",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "ASUS DisplayWidget Center (DisplayWidgetCenter.zip, 04.11.2026)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "F8": {
+      "name": "OLED care reminder (old layout: HDR mode)",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "ASUS DisplayWidget Center (DisplayWidgetCenter.zip, 04.11.2026)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "F9": {
+      "name": "OLED screen move",
+      "notes": "Only on new-layout monitors.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "ASUS DisplayWidget Center (DisplayWidgetCenter.zip, 04.11.2026)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "FA": {
+      "name": "Customized setting",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "ASUS DisplayWidget Center (DisplayWidgetCenter.zip, 04.11.2026)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "FB": {
+      "name": "Shortcut assignment",
+      "notes": "Values are shortcut functions, e.g. 101 GamePlus, 102 GameVisual, 115 Pixel Cleaning (gaming); 1-15 ProArt; 201+ mainstream.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "ASUS DisplayWidget Center (DisplayWidgetCenter.zip, 04.11.2026)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "FC": {
+      "name": "Toggle settings 1",
+      "value_format": "bitfield",
+      "bits": {
+        "0100": {
+          "name": "Ambient brightness sensor"
+        },
+        "0200": {
+          "name": "Ambient color temperature sensor"
+        }
+      },
+      "notes": "Bit field; only the ambient-sensor bits are decoded.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "ASUS DisplayWidget Center (DisplayWidgetCenter.zip, 04.11.2026)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "FD": {
+      "name": "Toggle settings 2",
+      "value_format": "bitfield",
+      "bits": {
+        "0001": {
+          "name": "VRR (Adaptive-Sync) / HDR preview (ProArt)"
+        },
+        "0002": {
+          "name": "ASCR / Dolby Vision (ProArt)"
+        },
+        "0004": {
+          "name": "Sniper / preset lock (ProArt)"
+        },
+        "0008": {
+          "name": "OLED display saver"
+        },
+        "0010": {
+          "name": "OLED pixel cleaning",
+          "flags": [
+            "long-running",
+            "power"
+          ],
+          "notes": "Setting the bit starts pixel cleaning (OLED care), like Pixel Refresh on other brands. Screen goes dark for several minutes."
+        },
+        "0020": {
+          "name": "OLED adjust logo brightness"
+        },
+        "0040": {
+          "name": "OLED uniform brightness"
+        },
+        "0080": {
+          "name": "OLED clear pixel / screen protection (ProArt)"
+        },
+        "0100": {
+          "name": "Frame rate boost / uniformity compensation (ProArt)"
+        },
+        "0200": {
+          "name": "AI GameVisual / AI MOBA map helper"
+        },
+        "0400": {
+          "name": "Inner color temperature (ProArt)"
+        },
+        "0800": {
+          "name": "OLED taskbar detection / ambient brightness"
+        },
+        "1000": {
+          "name": "OLED boundary detection / ambient color temperature"
+        },
+        "2000": {
+          "name": "OLED outer dimming control"
+        },
+        "4000": {
+          "name": "OLED global dimming control"
+        }
+      },
+      "notes": "Bit field: read FD, set or clear one bit, write the whole value back. Names after '/' are what the same bit means on ProArt models.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "ASUS DisplayWidget Center (DisplayWidgetCenter.zip, 04.11.2026)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "FF": {
+      "name": "Firmware version",
+      "notes": "Read-only.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "ASUS DisplayWidget Center (DisplayWidgetCenter.zip, 04.11.2026)",
+          "date": "2026-11-04"
+        }
+      ]
+    }
+  },
+  "notes": [
+    "Extracted from the vendor software's VCP wrapper class and its enums. Facts only; no vendor code is included.",
+    "Several codes mean different things on gaming (ROG/TUF), mainstream and ProArt models; the name lists both."
+  ]
+}

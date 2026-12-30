@@ -1,0 +1,183 @@
+{
+  "$schema": "../../schema/codeset.schema.json",
+  "id": "aoc",
+  "vendor": "AOC (TPV Technology)",
+  "brands": [
+    "AOC",
+    "AGON by AOC"
+  ],
+  "manufacturer_codes": [
+    "AOC"
+  ],
+  "summary": "AOC value names for standard single-byte codes (14, 60, 86, CC, D6, DC). Only valid on AOC monitors (EDID maker AOC). Vendor-specific AOC settings live on the extended pages tpv-e2a0 and tpv-f8e1.",
+  "wire_format": {
+    "get": {
+      "payload": "01 <code>",
+      "verification": "unverified"
+    },
+    "reply": {
+      "payload": "02 <err> <code> <type> <maxHi> <maxLo> <curHi> <curLo>",
+      "verification": "unverified"
+    },
+    "set": {
+      "payload": "03 <code> <valHi> <valLo>",
+      "verification": "unverified"
+    },
+    "transport_notes": "Standard MCCS framing. AOC peripherals (keyboards, mice, headsets) and some monitor LED controllers use USB instead; not covered here."
+  },
+  "items": {
+    "14": {
+      "name": "Select color preset",
+      "value_names": {
+        "01": "sRGB",
+        "05": "Warm",
+        "06": "Normal",
+        "08": "Cool",
+        "0B": "User RGB",
+        "0E": "Adobe RGB"
+      },
+      "notes": "AOC subset of MCCS presets; 0B is the user (custom RGB) preset.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "AOC G-Menu 3.34.0 (Windows)",
+          "date": "2026-11-04"
+        }
+      ],
+      "test": {
+        "values": [
+          "05",
+          "08",
+          "06"
+        ]
+      }
+    },
+    "60": {
+      "name": "Input source",
+      "value_names": {
+        "01": "VGA",
+        "03": "DVI 1",
+        "0F": "DisplayPort 1",
+        "10": "DisplayPort 2",
+        "11": "HDMI 1",
+        "12": "HDMI 2",
+        "13": "HDMI 3",
+        "15": "USB-C 1",
+        "16": "USB-C 2",
+        "19": "Home (input selection screen)"
+      },
+      "notes": "AOC extends MCCS with HDMI 3, USB-C and a Home value.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "AOC G-Menu 3.34.0 (Windows)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "86": {
+      "name": "Display scaling",
+      "value_names": {
+        "01": "1:1",
+        "02": "Full screen",
+        "05": "Full screen, keep aspect",
+        "0B": "17\" 4:3",
+        "0C": "19\" 4:3",
+        "0D": "19\" 5:4",
+        "0E": "19\" wide 16:10",
+        "0F": "21.5\" wide 16:9",
+        "10": "22\" wide 16:10",
+        "11": "23\" wide 16:9",
+        "12": "23.6\" 16:9",
+        "13": "24\" wide 16:9",
+        "14": "27\" wide 16:9",
+        "15": "30\" wide 21:9",
+        "16": "32\" wide 16:9",
+        "17": "34\" wide 21:9",
+        "18": "40\" wide 16:9",
+        "19": "42\" wide 16:9",
+        "21": "Movie 1",
+        "22": "Movie 2",
+        "23": "Aspect",
+        "27": "Full 16:9",
+        "28": "1:1 16:9",
+        "29": "Full square",
+        "2A": "1:1 square",
+        "2B": "24.5\"",
+        "2C": "27\""
+      },
+      "notes": "AOC uses vendor values to emulate smaller screen sizes; the list a model accepts is a subset.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "AOC G-Menu 3.34.0 (Windows)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "CC": {
+      "name": "OSD language",
+      "value_names": {
+        "EF": "Indonesian"
+      },
+      "notes": "MCCS language values plus EF for Indonesian.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "AOC G-Menu 3.34.0 (Windows)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "D6": {
+      "name": "Power mode",
+      "value_names": {
+        "01": "On",
+        "02": "Standby",
+        "03": "Suspend",
+        "04": "Sleep, LED off",
+        "05": "Sleep, manual power-on"
+      },
+      "flags": [
+        "power"
+      ],
+      "notes": "AOC names for MCCS 04/05; 05 needs the power button to wake the monitor.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "AOC G-Menu 3.34.0 (Windows)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "DC": {
+      "name": "Game mode",
+      "value_names": {
+        "00": "Off",
+        "0B": "FPS",
+        "0C": "RTS",
+        "0D": "Racing",
+        "0E": "Gamer 1",
+        "0F": "Gamer 2",
+        "10": "Gamer 3"
+      },
+      "notes": "AOC uses MCCS Display Application (DC) for its game modes, with vendor values 0B-10.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "AOC G-Menu 3.34.0 (Windows)",
+          "date": "2026-11-04"
+        }
+      ]
+    }
+  },
+  "notes": [
+    "Extracted from the value enums of the vendor software and the opcodes they are written to. Facts only; no vendor code is included."
+  ]
+}

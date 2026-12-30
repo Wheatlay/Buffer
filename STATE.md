@@ -384,16 +384,22 @@ An "Undo" that puts a whole snapshot back must go away with the next change. Del
 ## Monitors page (opt-in; 30.12.2026)
 - **`crates/ml-monitors`**: talks DDC/CI over the video cable. Standard one-byte codes through Windows (dxva2, any GPU); makers' longer codes (`E2A035`) need raw
   access, so far only NVIDIA (`nvapi.rs`, matched to the monitor by its EDID; two identical EDIDs = none, never a guess). AMD (ADL) and Intel (IGCL) are written
-  in the tool of monitor-vcp-codes but untested, so not here. A value takes ~50 ms, a list of codes 1-6 s (kept in `monitors.json`, per model).
-- **No scanning**: only codes the monitor lists itself AND `data/db.json` names are offered. The database comes from github.com/Wheatlay/monitor-vcp-codes (CC0):
-  `node scripts/build-monitor-db.js <repo>`. Factory resets, read-only and packed codes are left out there; a test checks it.
+  in the Python tool of the old monitor-vcp-codes repository but untested, so not here. A value takes ~50 ms, a list of codes 1-6 s (kept in `monitors.json`, per model).
+- **No scanning**: only codes the monitor lists itself AND `data/db.json` names are offered. The database is `monitors-db/` (CC0; it was the
+  repository monitor-vcp-codes): after a change run `node scripts/build-monitor-db.js`. Factory resets, read-only and packed codes are left out there; a test checks it.
 - **Recorder** (`monitors.rs`, thread "monitors"; `mon-*` commands, each answers with the whole state): newest wish per setting wins, a value is read back 250 ms later
   (`refused` when the monitor kept its own, common in HDR). A picture mode has its own brightness and colours: all are read again after a switch. Another input goes back
   after 15 s unless kept. Shortcuts: brighter, darker, next mode, off.
 - **From Windows** (`desktop.rs`): refresh rate (temporary until kept, then written to the registry; back after 15 s) and HDR (types 15/16 from Windows 11 24H2, else 9/10).
+- **Disconnect** (`desktop::disconnect` / `connect`, SetDisplayConfig): Windows stops using the monitor; back after 15 s unless kept, only then saved for the next start. How all stood
+  before is kept per device path (`places`), so it returns to its place, rotation and rate (checked on the Dell: `--example away`). `idle` = plugged in, not on the desktop.
 - **Off** = 05 ("as its power button"), else 04. 04 is a sleep: the Dell U2312HM left the desktop, came back and woke by itself within seconds.
 - **Untested settings**: the makers' codes say "untested" until somebody saw them work on that model; after the first use the row asks. Answers and names for
-  unnamed modes stay in `monitors.json`. Sharing them is one full-window question; it is not asked while `SHARE_URL` is empty (no receiver yet).
+  unnamed modes stay in `monitors.json`. Sharing them is one full-window question; it is not asked while `monitors-db/service.txt` is empty (no receiver yet).
+- **Sharing** (`services/monitor-reports`, a Cloudflare Worker; its README has the design and how to put it online): report -> totals -> `scripts/pull-monitor-reports.js`
+  (weekly workflow; at least 2 reports on 2 days, known codes only) -> a person merges -> `docs/monitors.json` -> every copy with the section on fetches it weekly. A fetched list can
+  only turn "untested" into "confirmed" (`db::learn`), never add a code.
+- **Names**: a monitor (`titles`) and every value (`names`) can be renamed (✎ or right click). Only names for modes no list knows are ever shared (`helps`).
 - Tested on: Philips 34M2C8600 and Dell U2312HM, RTX 3090, DisplayPort. Not tested: AMD, Intel, USB-C, HDMI, docks, two identical monitors, HDR.
 
 ## FPS page (overlay, opt-in; 30.12.2026)

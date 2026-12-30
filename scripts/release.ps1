@@ -62,6 +62,8 @@ node scripts\check-i18n.js | Select-Object -Last 1 | Write-Host
 Check ($LASTEXITCODE -eq 0) "every text exists in every language" "run: node scripts/check-i18n.js"
 node scripts\check-ui.js | Where-Object { $_ -notmatch '^ok ' } | Write-Host
 Check ($LASTEXITCODE -eq 0) "UI click tests" "run: node scripts/check-ui.js"
+node services\monitor-reports\test.js | Write-Host
+Check ($LASTEXITCODE -eq 0) "monitor reports service" "run: node services/monitor-reports/test.js"
 $secrets = (gh secret list 2>$null) -join " "
 Check ($secrets -match "TAURI_SIGNING_PRIVATE_KEY") "GitHub signing secrets exist" "run: gh secret set TAURI_SIGNING_PRIVATE_KEY"
 Write-Host ""

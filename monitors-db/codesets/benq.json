@@ -1,0 +1,1385 @@
+{
+  "$schema": "../../schema/codeset.schema.json",
+  "id": "benq",
+  "vendor": "BenQ",
+  "brands": [
+    "BenQ",
+    "BenQ MOBIUZ",
+    "ZOWIE"
+  ],
+  "manufacturer_codes": [
+    "BNQ"
+  ],
+  "summary": "BenQ meanings for the MCCS manufacturer range (E0-FF) and for vendor codes BenQ places in gaps of the standard range (KVM, MoonHalo, Night Hours Protection, Hotkey Puck, PiP/PbP, auto pivot, eye-care sensors). Only valid on BenQ and ZOWIE monitors (EDID maker BNQ). Single-byte codes, reachable through the Windows monitor API as well as raw I2C.",
+  "wire_format": {
+    "get": {
+      "payload": "01 <code>",
+      "verification": "unverified"
+    },
+    "reply": {
+      "payload": "02 <err> <code> <type> <maxHi> <maxLo> <curHi> <curLo>",
+      "verification": "unverified"
+    },
+    "set": {
+      "payload": "03 <code> <valHi> <valLo>",
+      "verification": "unverified"
+    },
+    "transport_notes": "Standard MCCS framing. The vendor software carries three code tables: a general one (names used here), one for gaming models and one for ZOWIE. Where the tables disagree, the item notes give the other meaning; check the model line before writing."
+  },
+  "items": {
+    "07": {
+      "name": "GamutDuo",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "BenQ Display Pilot 2 1.12.8.0 (Windows)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "09": {
+      "name": "GamutDuo_Color Gamut",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "BenQ Display Pilot 2 1.12.8.0 (Windows)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "0D": {
+      "name": "GamutDuo_Gamma",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "BenQ Display Pilot 2 1.12.8.0 (Windows)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "0F": {
+      "name": "GamutDuo_Gamma",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "BenQ Display Pilot 2 1.12.8.0 (Windows)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "15": {
+      "name": "Color Temperature User-K setting",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "BenQ Display Pilot 2 1.12.8.0 (Windows)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "19": {
+      "name": "Low Blue Light",
+      "notes": "0 = off, 1-5 = filter level (RD280UG).",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "BenQ Display Pilot 2 1.12.8.0 (Windows)",
+          "date": "2026-11-04"
+        },
+        {
+          "type": "third-party-db",
+          "ref": "gingerbeardman/Didact, Monitors/BenQ-RD280UG.json (MIT)",
+          "notes": "https://github.com/gingerbeardman/Didact"
+        }
+      ]
+    },
+    "1B": {
+      "name": "GamutDuo_Sharpness",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "BenQ Display Pilot 2 1.12.8.0 (Windows)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "4D": {
+      "name": "Blur Reduction",
+      "notes": "ZOWIE models: Blur Reduction/ DyAc+.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "BenQ Display Pilot 2 1.12.8.0 (Windows)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "4E": {
+      "name": "HotkeyPuck Shortcut 1",
+      "notes": "ZOWIE models: Area.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "BenQ Display Pilot 2 1.12.8.0 (Windows)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "4F": {
+      "name": "HotkeyPuck Shortcut 2",
+      "notes": "ZOWIE models: Intensity.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "BenQ Display Pilot 2 1.12.8.0 (Windows)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "50": {
+      "name": "HotkeyPuck Shortcut 3",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "BenQ Display Pilot 2 1.12.8.0 (Windows)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "51": {
+      "name": "HotkeyPuck Looping key (Menu key)",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "BenQ Display Pilot 2 1.12.8.0 (Windows)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "53": {
+      "name": "HotkeyPuck Dial",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "BenQ Display Pilot 2 1.12.8.0 (Windows)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "55": {
+      "name": "HotkeyPuck Dial Quick Menu",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "BenQ Display Pilot 2 1.12.8.0 (Windows)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "57": {
+      "name": "Color Mode Skip",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "BenQ Display Pilot 2 1.12.8.0 (Windows)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "59": {
+      "name": "Saturation_R",
+      "notes": "Gaming models: ICC R sat. ZOWIE models: ICC R sat.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "BenQ Display Pilot 2 1.12.8.0 (Windows)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "5A": {
+      "name": "Saturation_Y",
+      "notes": "Gaming models: ICC Y sat. ZOWIE models: ICC Y sat.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "BenQ Display Pilot 2 1.12.8.0 (Windows)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "5B": {
+      "name": "Saturation_G",
+      "notes": "Gaming models: ICC G sat. ZOWIE models: ICC G sat.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "BenQ Display Pilot 2 1.12.8.0 (Windows)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "5C": {
+      "name": "Saturation_C",
+      "notes": "Gaming models: ICC C sat. ZOWIE models: ICC C sat.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "BenQ Display Pilot 2 1.12.8.0 (Windows)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "5D": {
+      "name": "Saturation_B",
+      "notes": "Gaming models: ICC B sat. ZOWIE models: ICC B sat.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "BenQ Display Pilot 2 1.12.8.0 (Windows)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "5E": {
+      "name": "Saturation_M",
+      "notes": "Gaming models: ICC M sat. ZOWIE models: ICC M sat.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "BenQ Display Pilot 2 1.12.8.0 (Windows)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "5F": {
+      "name": "Color Gamut",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "BenQ Display Pilot 2 1.12.8.0 (Windows)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "61": {
+      "name": "Scenario Mode",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "BenQ Display Pilot 2 1.12.8.0 (Windows)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "63": {
+      "name": "Auto Calibration / Execute and Scheduling",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "BenQ Display Pilot 2 1.12.8.0 (Windows)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "64": {
+      "name": "Auto Calibration / Mode Select",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "BenQ Display Pilot 2 1.12.8.0 (Windows)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "65": {
+      "name": "IR Channel Setting",
+      "notes": "ZOWIE models: ICC R Intensity.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "BenQ Display Pilot 2 1.12.8.0 (Windows)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "67": {
+      "name": "Power LED Indicator",
+      "notes": "ZOWIE models: ICC Y Intensity.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "BenQ Display Pilot 2 1.12.8.0 (Windows)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "68": {
+      "name": "Power Charging",
+      "notes": "ZOWIE models: ICC G Intensity.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "BenQ Display Pilot 2 1.12.8.0 (Windows)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "69": {
+      "name": "USB-C Configuration",
+      "notes": "ZOWIE models: ICC C Intensity.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "BenQ Display Pilot 2 1.12.8.0 (Windows)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "6A": {
+      "name": "USB-C Awake",
+      "notes": "ZOWIE models: ICC B Intensity.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "BenQ Display Pilot 2 1.12.8.0 (Windows)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "6B": {
+      "name": "input for data only USB upstream",
+      "notes": "ZOWIE models: ICC M Intensity.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "BenQ Display Pilot 2 1.12.8.0 (Windows)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "6C": {
+      "name": "Video Black level: Red",
+      "notes": "Only in the ZOWIE table.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "BenQ Display Pilot 2 1.12.8.0 (Windows)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "6D": {
+      "name": "HDMI Console Detect",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "BenQ Display Pilot 2 1.12.8.0 (Windows)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "6E": {
+      "name": "Video Black level: Green",
+      "notes": "Only in the ZOWIE table.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "BenQ Display Pilot 2 1.12.8.0 (Windows)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "6F": {
+      "name": "Smart KVM",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "BenQ Display Pilot 2 1.12.8.0 (Windows)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "70": {
+      "name": "Video Black level: Blue",
+      "notes": "Only in the ZOWIE table.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "BenQ Display Pilot 2 1.12.8.0 (Windows)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "71": {
+      "name": "FreeSync / VRR",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "BenQ Display Pilot 2 1.12.8.0 (Windows)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "7A": {
+      "name": "Black eQualizer",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "BenQ Display Pilot 2 1.12.8.0 (Windows)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "7B": {
+      "name": "Light tuner",
+      "notes": "ZOWIE models: DLC profile.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "BenQ Display Pilot 2 1.12.8.0 (Windows)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "7D": {
+      "name": "PIP/PBP Mode",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "BenQ Display Pilot 2 1.12.8.0 (Windows)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "7E": {
+      "name": "PIP/PBP Source",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "BenQ Display Pilot 2 1.12.8.0 (Windows)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "7F": {
+      "name": "SWAP",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "BenQ Display Pilot 2 1.12.8.0 (Windows)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "80": {
+      "name": "PIP Size / PIP Position",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "BenQ Display Pilot 2 1.12.8.0 (Windows)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "81": {
+      "name": "B.I+",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "BenQ Display Pilot 2 1.12.8.0 (Windows)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "85": {
+      "name": "Adjust by Duration",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "BenQ Display Pilot 2 1.12.8.0 (Windows)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "89": {
+      "name": "Color Vibrance",
+      "notes": "Only in the ZOWIE table.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "BenQ Display Pilot 2 1.12.8.0 (Windows)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "92": {
+      "name": "Black Level",
+      "notes": "Gaming models: Shadow Phage (Local Contrast).",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "BenQ Display Pilot 2 1.12.8.0 (Windows)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "94": {
+      "name": "Audio Mode",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "BenQ Display Pilot 2 1.12.8.0 (Windows)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "99": {
+      "name": "Audio User Mode",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "BenQ Display Pilot 2 1.12.8.0 (Windows)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "9B": {
+      "name": "Hue_R",
+      "notes": "Gaming models: ICC R Hue. ZOWIE models: ICC R Hue.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "BenQ Display Pilot 2 1.12.8.0 (Windows)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "9C": {
+      "name": "Hue_Y",
+      "notes": "Gaming models: ICC Y hue. ZOWIE models: ICC Y hue.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "BenQ Display Pilot 2 1.12.8.0 (Windows)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "9D": {
+      "name": "Hue_G",
+      "notes": "Gaming models: ICC G hue. ZOWIE models: ICC G hue.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "BenQ Display Pilot 2 1.12.8.0 (Windows)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "9E": {
+      "name": "Hue_C",
+      "notes": "Gaming models: ICC C hue. ZOWIE models: ICC C hue.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "BenQ Display Pilot 2 1.12.8.0 (Windows)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "9F": {
+      "name": "Hue_B",
+      "notes": "Gaming models: ICC B hue. ZOWIE models: ICC B hue.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "BenQ Display Pilot 2 1.12.8.0 (Windows)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "A0": {
+      "name": "Hue_M",
+      "notes": "Gaming models: ICC M hue. ZOWIE models: ICC M hue.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "BenQ Display Pilot 2 1.12.8.0 (Windows)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "A1": {
+      "name": "HDR status",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "BenQ Display Pilot 2 1.12.8.0 (Windows)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "A3": {
+      "name": "Calibration 1/2/3 status",
+      "notes": "Gaming models: Gamer 1/2/3 status.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "BenQ Display Pilot 2 1.12.8.0 (Windows)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "A4": {
+      "name": "Window Mask Control",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "BenQ Display Pilot 2 1.12.8.0 (Windows)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "A6": {
+      "name": "Brightness for BI+ ON",
+      "notes": "Only in the gaming-model table.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "BenQ Display Pilot 2 1.12.8.0 (Windows)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "A7": {
+      "name": "Gamer 1 F3h setting",
+      "notes": "Only in the gaming-model table.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "BenQ Display Pilot 2 1.12.8.0 (Windows)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "A8": {
+      "name": "Gamer 2 F3h setting",
+      "notes": "Only in the gaming-model table.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "BenQ Display Pilot 2 1.12.8.0 (Windows)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "A9": {
+      "name": "Gamer 3 F3h setting",
+      "notes": "Only in the gaming-model table.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "BenQ Display Pilot 2 1.12.8.0 (Windows)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "BE": {
+      "name": "Quick Input Auto Scan",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "BenQ Display Pilot 2 1.12.8.0 (Windows)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "C0": {
+      "name": "Usage Time",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "BenQ Display Pilot 2 1.12.8.0 (Windows)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "C1": {
+      "name": "Monitor model name",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "BenQ Display Pilot 2 1.12.8.0 (Windows)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "C2": {
+      "name": "Panel model name",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "BenQ Display Pilot 2 1.12.8.0 (Windows)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "CA": {
+      "name": "OSD lock",
+      "notes": "BenQ also uses this code for the ErP Lot 5 and CEL locks.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "BenQ Display Pilot 2 1.12.8.0 (Windows)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "CD": {
+      "name": "LED Indicator",
+      "notes": "Only in the ZOWIE table.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "BenQ Display Pilot 2 1.12.8.0 (Windows)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "CE": {
+      "name": "Input info for Change Input Name",
+      "notes": "Only in the gaming-model table.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "BenQ Display Pilot 2 1.12.8.0 (Windows)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "CF": {
+      "name": "Change Input Name",
+      "notes": "Only in the gaming-model table.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "BenQ Display Pilot 2 1.12.8.0 (Windows)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "D0": {
+      "name": "Night Hours Protection",
+      "notes": "Night Hours Protection level 1-10 (RD280UG).",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "BenQ Display Pilot 2 1.12.8.0 (Windows)",
+          "date": "2026-11-04"
+        },
+        {
+          "type": "third-party-db",
+          "ref": "gingerbeardman/Didact, Monitors/BenQ-RD280UG.json (MIT)",
+          "notes": "https://github.com/gingerbeardman/Didact"
+        }
+      ]
+    },
+    "D1": {
+      "name": "Night Hours Protection Switch",
+      "value_names": {
+        "00": "Off",
+        "01": "On",
+        "02": "Auto"
+      },
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "BenQ Display Pilot 2 1.12.8.0 (Windows)",
+          "date": "2026-11-04"
+        },
+        {
+          "type": "third-party-db",
+          "ref": "gingerbeardman/Didact, Monitors/BenQ-RD280UG.json (MIT)",
+          "notes": "https://github.com/gingerbeardman/Didact"
+        }
+      ]
+    },
+    "D2": {
+      "name": "Get Serial Number",
+      "notes": "Gaming models: Asset Tag for serial number.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "BenQ Display Pilot 2 1.12.8.0 (Windows)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "D5": {
+      "name": "Instant Mode",
+      "notes": "Only in the ZOWIE table.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "BenQ Display Pilot 2 1.12.8.0 (Windows)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "D7": {
+      "name": "MoonHalo_Switch",
+      "notes": "MoonHalo light bar. Low byte: 10 = off, 20 = on, 30 = auto. High byte: 01 = 270 degrees, 02 = 360 degrees (RD280UG). Reads may not reflect the state.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "BenQ Display Pilot 2 1.12.8.0 (Windows)",
+          "date": "2026-11-04"
+        },
+        {
+          "type": "third-party-db",
+          "ref": "gingerbeardman/Didact, Monitors/BenQ-RD280UG.json (MIT)",
+          "notes": "https://github.com/gingerbeardman/Didact"
+        }
+      ]
+    },
+    "D8": {
+      "name": "Auto Pivot",
+      "notes": "ZOWIE models: Auto Game Mode.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "BenQ Display Pilot 2 1.12.8.0 (Windows)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "D9": {
+      "name": "MoonHalo_Level",
+      "notes": "Gaming models: Save to. ZOWIE models: Auto Game Mode. MoonHalo level. Low byte: brightness 1-10; high byte: color temperature 1-7 (RD280UG).",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "BenQ Display Pilot 2 1.12.8.0 (Windows)",
+          "date": "2026-11-04"
+        },
+        {
+          "type": "third-party-db",
+          "ref": "gingerbeardman/Didact, Monitors/BenQ-RD280UG.json (MIT)",
+          "notes": "https://github.com/gingerbeardman/Didact"
+        }
+      ]
+    },
+    "DA": {
+      "name": "Overscan",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "BenQ Display Pilot 2 1.12.8.0 (Windows)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "DC": {
+      "name": "Color mode (picture mode)",
+      "value_names": {
+        "0A": "sRGB",
+        "0F": "M-book",
+        "12": "User",
+        "1F": "ePaper",
+        "28": "Game",
+        "30": "Coding - Dark Theme",
+        "31": "Coding - Light Theme",
+        "32": "Cinema",
+        "3A": "Coding - Paper Color"
+      },
+      "notes": "BenQ vendor values for MCCS Display Application. Values seen on the RD280UG; other models use other lists.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "BenQ Display Pilot 2 1.12.8.0 (Windows)",
+          "date": "2026-11-04"
+        },
+        {
+          "type": "third-party-db",
+          "ref": "gingerbeardman/Didact, Monitors/BenQ-RD280UG.json (MIT)",
+          "notes": "https://github.com/gingerbeardman/Didact"
+        }
+      ],
+      "test": {
+        "values": [
+          "0A",
+          "12"
+        ]
+      }
+    },
+    "E0": {
+      "name": "Gain_Diff_R",
+      "notes": "Only in the gaming-model table.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "BenQ Display Pilot 2 1.12.8.0 (Windows)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "E1": {
+      "name": "Ambient Light Sensor value",
+      "notes": "Gaming models: Gain_Diff_G. ZOWIE models: Gain_Diff_G.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "BenQ Display Pilot 2 1.12.8.0 (Windows)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "E2": {
+      "name": "Eye protect / Bright Intelligence",
+      "value_names": {
+        "00": "Off",
+        "FF": "On"
+      },
+      "notes": "Gaming models: Gain_Diff_B. ZOWIE models: Gain_Diff_B. Auto brightness (Bright Intelligence) on the RD280UG.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "BenQ Display Pilot 2 1.12.8.0 (Windows)",
+          "date": "2026-11-04"
+        },
+        {
+          "type": "third-party-db",
+          "ref": "gingerbeardman/Didact, Monitors/BenQ-RD280UG.json (MIT)",
+          "notes": "https://github.com/gingerbeardman/Didact"
+        }
+      ],
+      "test": {
+        "values": [
+          "FF",
+          "00"
+        ]
+      }
+    },
+    "E3": {
+      "name": "Eye protect meter / Light Meter",
+      "notes": "Gaming models: Gain_Diff_R_on.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "BenQ Display Pilot 2 1.12.8.0 (Windows)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "E4": {
+      "name": "KVM Mode",
+      "notes": "Gaming models: Gain_Diff_G_on.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "BenQ Display Pilot 2 1.12.8.0 (Windows)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "E5": {
+      "name": "Sensor Sensitivity",
+      "notes": "Gaming models: Gain_Diff_B_on. Sensitivity 1-10 (RD280UG).",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "BenQ Display Pilot 2 1.12.8.0 (Windows)",
+          "date": "2026-11-04"
+        },
+        {
+          "type": "third-party-db",
+          "ref": "gingerbeardman/Didact, Monitors/BenQ-RD280UG.json (MIT)",
+          "notes": "https://github.com/gingerbeardman/Didact"
+        }
+      ]
+    },
+    "E6": {
+      "name": "MST (Daisy Chain)",
+      "notes": "ZOWIE models: FreeSync.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "BenQ Display Pilot 2 1.12.8.0 (Windows)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "E7": {
+      "name": "ECO Sensor",
+      "notes": "Gaming models: Fast Response Mode.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "BenQ Display Pilot 2 1.12.8.0 (Windows)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "E8": {
+      "name": "ECO Sensor Meter",
+      "notes": "Gaming models: XSS version (support Color Shuttle Version).",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "BenQ Display Pilot 2 1.12.8.0 (Windows)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "E9": {
+      "name": "Sensor Range",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "BenQ Display Pilot 2 1.12.8.0 (Windows)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "EA": {
+      "name": "DynamicContrast",
+      "notes": "Gaming models: Backlight Control (Local Dimming). ZOWIE models: Color Filter.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "BenQ Display Pilot 2 1.12.8.0 (Windows)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "EB": {
+      "name": "Distance Reminder",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "BenQ Display Pilot 2 1.12.8.0 (Windows)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "EC": {
+      "name": "Qisda Factory command",
+      "flags": [
+        "destructive"
+      ],
+      "notes": "Factory channel; do not write.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "BenQ Display Pilot 2 1.12.8.0 (Windows)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "ED": {
+      "name": "HotkeyPuck Shortcut 1/2/3 for APP trigger",
+      "notes": "ZOWIE models: S-Switch status.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "BenQ Display Pilot 2 1.12.8.0 (Windows)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "EE": {
+      "name": "HDMI RGB PC Range / RGB Range",
+      "notes": "ZOWIE models: RGB Range.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "BenQ Display Pilot 2 1.12.8.0 (Windows)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "EF": {
+      "name": "Resolution Notice",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "BenQ Display Pilot 2 1.12.8.0 (Windows)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "F0": {
+      "name": "AMA",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "BenQ Display Pilot 2 1.12.8.0 (Windows)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "F1": {
+      "name": "Smart Reminder / Eye Reminder / Pomodoro Clock",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "BenQ Display Pilot 2 1.12.8.0 (Windows)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "F2": {
+      "name": "Time Interval (min.)",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "BenQ Display Pilot 2 1.12.8.0 (Windows)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "F3": {
+      "name": "HDRi Gen2 (local contrast)",
+      "notes": "Gaming models: 6-axis Intensity. ZOWIE models: 6-axis Intensity.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "BenQ Display Pilot 2 1.12.8.0 (Windows)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "F4": {
+      "name": "DualView",
+      "notes": "ZOWIE models: Function on off.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "BenQ Display Pilot 2 1.12.8.0 (Windows)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "F5": {
+      "name": "Audio Select",
+      "notes": "ZOWIE models: Brightness for DyAc+ OFF.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "BenQ Display Pilot 2 1.12.8.0 (Windows)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "F6": {
+      "name": "DP Auto Switch / Input Auto Switch",
+      "notes": "Gaming models: Picture Blanking. ZOWIE models: Picture Blanking.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "BenQ Display Pilot 2 1.12.8.0 (Windows)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "F7": {
+      "name": "HDMI Auto Switch",
+      "notes": "ZOWIE models: Input Auto Switch.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "BenQ Display Pilot 2 1.12.8.0 (Windows)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "F8": {
+      "name": "Auto Power Off",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "BenQ Display Pilot 2 1.12.8.0 (Windows)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "F9": {
+      "name": "Animation(ShadowLift) mode Slider",
+      "notes": "Gaming models: Bri. eQualizer (Brightness Flow). ZOWIE models: Brightness for DyAc(+) Premium/High.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "BenQ Display Pilot 2 1.12.8.0 (Windows)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "FA": {
+      "name": "Uniformity",
+      "notes": "ZOWIE models: Buzzer.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "BenQ Display Pilot 2 1.12.8.0 (Windows)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "FB": {
+      "name": "Smart Scaling",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "BenQ Display Pilot 2 1.12.8.0 (Windows)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "FD": {
+      "name": "Color Weakness",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "BenQ Display Pilot 2 1.12.8.0 (Windows)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "FE": {
+      "name": "Red Filter",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "BenQ Display Pilot 2 1.12.8.0 (Windows)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "FF": {
+      "name": "Green Filter",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "BenQ Display Pilot 2 1.12.8.0 (Windows)",
+          "date": "2026-11-04"
+        }
+      ]
+    }
+  },
+  "notes": [
+    "Extracted from the code-to-name tables in the vendor software (Monitor.dll). Facts only; no vendor code is included.",
+    "The tables are not labelled; the gaming and ZOWIE labels are inferred from their content (AI scene recognition and Gamer 1/2/3 versus DyAc and S-Switch).",
+    "Value details for RD280UG come from the Didact project (MIT)."
+  ]
+}

@@ -1,0 +1,1634 @@
+{
+  "$schema": "../../schema/codeset.schema.json",
+  "id": "msi-hid",
+  "vendor": "MSI",
+  "brands": [
+    "MSI",
+    "MSI MPG",
+    "MSI MAG",
+    "MSI MEG"
+  ],
+  "manufacturer_codes": [
+    "MSI"
+  ],
+  "transport": "usb-hid-vendor",
+  "usb": {
+    "vendor_id": "1462",
+    "product_ids": [
+      "3FA3",
+      "3FA4"
+    ],
+    "report_size": 64,
+    "notes": "Interface MI_00 (usage page 0x0001). Some models use other bridge product IDs. MI_01 is the Windows Dynamic Lighting LampArray."
+  },
+  "summary": "MSI monitors are not controlled with vendor VCP codes but with short ASCII commands in 64-byte HID reports over the monitor's USB upstream port (MSI Gaming Intelligence). Item keys are the 3-character feature id from the command, written as ASCII hex (e.g. '210' -> 323130); names and full templates are in each item.",
+  "wire_format": {
+    "get": {
+      "payload": "01 '5800' <id> CR <zero padding to 64 bytes>",
+      "verification": "unverified",
+      "notes": "ASCII. Reply arrives as an input report: 01 <ASCII reply> CR."
+    },
+    "reply": {
+      "payload": "01 <ASCII> 0D ...",
+      "verification": "unverified"
+    },
+    "set": {
+      "payload": "01 '5b00' <id> <value digits> CR <zero padding>",
+      "verification": "unverified",
+      "notes": "The SET template ends with a placeholder value (000); the value digits replace it before CR."
+    },
+    "transport_notes": "Newer models (X50 generation) keep AI-era settings in a 257-byte feature report 0x11 (long commands); see the source project. Only the short-command table is recorded here."
+  },
+  "items": {
+    "313030": {
+      "name": "PowerOn",
+      "notes": "Feature id '100'. SET 5b00100000 CR No GET.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "third-party-db",
+          "ref": "storkme/msi-mpg-271qr-control, docs/short-commands.md (MIT)",
+          "date": "2026-11-04",
+          "notes": "https://github.com/storkme/msi-mpg-271qr-control; table decoded from MSI Gaming Intelligence MonitorControlLibrary.dll (October 2025 build)"
+        }
+      ]
+    },
+    "313230": {
+      "name": "CurMode",
+      "notes": "Feature id '120'. No SET. GET 5800120 CR",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "third-party-db",
+          "ref": "storkme/msi-mpg-271qr-control, docs/short-commands.md (MIT)",
+          "date": "2026-11-04",
+          "notes": "https://github.com/storkme/msi-mpg-271qr-control; table decoded from MSI Gaming Intelligence MonitorControlLibrary.dll (October 2025 build)"
+        }
+      ]
+    },
+    "313330": {
+      "name": "EDID",
+      "notes": "Feature id '130'. No SET. GET 5800130 CR",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "third-party-db",
+          "ref": "storkme/msi-mpg-271qr-control, docs/short-commands.md (MIT)",
+          "date": "2026-11-04",
+          "notes": "https://github.com/storkme/msi-mpg-271qr-control; table decoded from MSI Gaming Intelligence MonitorControlLibrary.dll (October 2025 build)"
+        }
+      ]
+    },
+    "313430": {
+      "name": "Model",
+      "notes": "Feature id '140'. No SET. GET 5800140 CR",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "third-party-db",
+          "ref": "storkme/msi-mpg-271qr-control, docs/short-commands.md (MIT)",
+          "date": "2026-11-04",
+          "notes": "https://github.com/storkme/msi-mpg-271qr-control; table decoded from MSI Gaming Intelligence MonitorControlLibrary.dll (October 2025 build)"
+        }
+      ]
+    },
+    "313530": {
+      "name": "UARTVersion",
+      "notes": "Feature id '150'. No SET. GET 5800150 CR",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "third-party-db",
+          "ref": "storkme/msi-mpg-271qr-control, docs/short-commands.md (MIT)",
+          "date": "2026-11-04",
+          "notes": "https://github.com/storkme/msi-mpg-271qr-control; table decoded from MSI Gaming Intelligence MonitorControlLibrary.dll (October 2025 build)"
+        }
+      ]
+    },
+    "313630": {
+      "name": "FreeSyncStatus",
+      "notes": "Feature id '160'. No SET. GET 5800160 CR",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "third-party-db",
+          "ref": "storkme/msi-mpg-271qr-control, docs/short-commands.md (MIT)",
+          "date": "2026-11-04",
+          "notes": "https://github.com/storkme/msi-mpg-271qr-control; table decoded from MSI Gaming Intelligence MonitorControlLibrary.dll (October 2025 build)"
+        }
+      ]
+    },
+    "313730": {
+      "name": "RefreshRateHz",
+      "notes": "Feature id '170'. No SET. GET 5800170 CR",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "third-party-db",
+          "ref": "storkme/msi-mpg-271qr-control, docs/short-commands.md (MIT)",
+          "date": "2026-11-04",
+          "notes": "https://github.com/storkme/msi-mpg-271qr-control; table decoded from MSI Gaming Intelligence MonitorControlLibrary.dll (October 2025 build)"
+        }
+      ]
+    },
+    "313830": {
+      "name": "QuickCharger",
+      "notes": "Feature id '180'. SET 5b00110000 CR GET 5800180 CR",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "third-party-db",
+          "ref": "storkme/msi-mpg-271qr-control, docs/short-commands.md (MIT)",
+          "date": "2026-11-04",
+          "notes": "https://github.com/storkme/msi-mpg-271qr-control; table decoded from MSI Gaming Intelligence MonitorControlLibrary.dll (October 2025 build)"
+        }
+      ]
+    },
+    "313930": {
+      "name": "HDR",
+      "notes": "Feature id '190'. No SET. GET 5800190 CR",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "third-party-db",
+          "ref": "storkme/msi-mpg-271qr-control, docs/short-commands.md (MIT)",
+          "date": "2026-11-04",
+          "notes": "https://github.com/storkme/msi-mpg-271qr-control; table decoded from MSI Gaming Intelligence MonitorControlLibrary.dll (October 2025 build)"
+        }
+      ]
+    },
+    "313B30": {
+      "name": "PanelResolutionType",
+      "notes": "Feature id '1;0'. No SET. GET 58001;0 CR",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "third-party-db",
+          "ref": "storkme/msi-mpg-271qr-control, docs/short-commands.md (MIT)",
+          "date": "2026-11-04",
+          "notes": "https://github.com/storkme/msi-mpg-271qr-control; table decoded from MSI Gaming Intelligence MonitorControlLibrary.dll (October 2025 build)"
+        }
+      ]
+    },
+    "313C30": {
+      "name": "GetFWVersion",
+      "notes": "Feature id '1<0'. No SET. GET 58001<0 CR",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "third-party-db",
+          "ref": "storkme/msi-mpg-271qr-control, docs/short-commands.md (MIT)",
+          "date": "2026-11-04",
+          "notes": "https://github.com/storkme/msi-mpg-271qr-control; table decoded from MSI Gaming Intelligence MonitorControlLibrary.dll (October 2025 build)"
+        }
+      ]
+    },
+    "313F30": {
+      "name": "PanelName",
+      "notes": "Feature id '1?0'. No SET. GET 58001?0 CR",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "third-party-db",
+          "ref": "storkme/msi-mpg-271qr-control, docs/short-commands.md (MIT)",
+          "date": "2026-11-04",
+          "notes": "https://github.com/storkme/msi-mpg-271qr-control; table decoded from MSI Gaming Intelligence MonitorControlLibrary.dll (October 2025 build)"
+        }
+      ]
+    },
+    "323030": {
+      "name": "GamingMode",
+      "notes": "Feature id '200'. SET 5b00200000 CR GET 5800200 CR",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "third-party-db",
+          "ref": "storkme/msi-mpg-271qr-control, docs/short-commands.md (MIT)",
+          "date": "2026-11-04",
+          "notes": "https://github.com/storkme/msi-mpg-271qr-control; table decoded from MSI Gaming Intelligence MonitorControlLibrary.dll (October 2025 build)"
+        }
+      ]
+    },
+    "323130": {
+      "name": "BlackEqualizer",
+      "notes": "Feature id '210'. SET 5b00210000 CR GET 5800210 CR",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "third-party-db",
+          "ref": "storkme/msi-mpg-271qr-control, docs/short-commands.md (MIT)",
+          "date": "2026-11-04",
+          "notes": "https://github.com/storkme/msi-mpg-271qr-control; table decoded from MSI Gaming Intelligence MonitorControlLibrary.dll (October 2025 build)"
+        }
+      ]
+    },
+    "323230": {
+      "name": "ResponseTime",
+      "notes": "Feature id '220'. SET 5b00220000 CR GET 5800220 CR",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "third-party-db",
+          "ref": "storkme/msi-mpg-271qr-control, docs/short-commands.md (MIT)",
+          "date": "2026-11-04",
+          "notes": "https://github.com/storkme/msi-mpg-271qr-control; table decoded from MSI Gaming Intelligence MonitorControlLibrary.dll (October 2025 build)"
+        }
+      ]
+    },
+    "323330": {
+      "name": "ImageAntiBlur",
+      "notes": "Feature id '230'. SET 5b00230000 CR GET 5800230 CR Same id also used as: MotionBlurFree.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "third-party-db",
+          "ref": "storkme/msi-mpg-271qr-control, docs/short-commands.md (MIT)",
+          "date": "2026-11-04",
+          "notes": "https://github.com/storkme/msi-mpg-271qr-control; table decoded from MSI Gaming Intelligence MonitorControlLibrary.dll (October 2025 build)"
+        }
+      ]
+    },
+    "323430": {
+      "name": "HDCR",
+      "notes": "Feature id '240'. SET 5b00240000 CR GET 5800240 CR",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "third-party-db",
+          "ref": "storkme/msi-mpg-271qr-control, docs/short-commands.md (MIT)",
+          "date": "2026-11-04",
+          "notes": "https://github.com/storkme/msi-mpg-271qr-control; table decoded from MSI Gaming Intelligence MonitorControlLibrary.dll (October 2025 build)"
+        }
+      ]
+    },
+    "323530": {
+      "name": "FPSCounter",
+      "notes": "Feature id '250'. SET 5b00250000 CR GET 5800250 CR",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "third-party-db",
+          "ref": "storkme/msi-mpg-271qr-control, docs/short-commands.md (MIT)",
+          "date": "2026-11-04",
+          "notes": "https://github.com/storkme/msi-mpg-271qr-control; table decoded from MSI Gaming Intelligence MonitorControlLibrary.dll (October 2025 build)"
+        }
+      ]
+    },
+    "323531": {
+      "name": "FPSCounterLoc",
+      "notes": "Feature id '251'. SET 5b00251000 CR GET 5800251 CR",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "third-party-db",
+          "ref": "storkme/msi-mpg-271qr-control, docs/short-commands.md (MIT)",
+          "date": "2026-11-04",
+          "notes": "https://github.com/storkme/msi-mpg-271qr-control; table decoded from MSI Gaming Intelligence MonitorControlLibrary.dll (October 2025 build)"
+        }
+      ]
+    },
+    "323630": {
+      "name": "GameTimer",
+      "notes": "Feature id '260'. SET 5b00260000 CR GET 5800260 CR",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "third-party-db",
+          "ref": "storkme/msi-mpg-271qr-control, docs/short-commands.md (MIT)",
+          "date": "2026-11-04",
+          "notes": "https://github.com/storkme/msi-mpg-271qr-control; table decoded from MSI Gaming Intelligence MonitorControlLibrary.dll (October 2025 build)"
+        }
+      ]
+    },
+    "323631": {
+      "name": "GameTimerSettingSelection",
+      "notes": "Feature id '261'. SET 5b00261000 CR GET 5800261 CR",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "third-party-db",
+          "ref": "storkme/msi-mpg-271qr-control, docs/short-commands.md (MIT)",
+          "date": "2026-11-04",
+          "notes": "https://github.com/storkme/msi-mpg-271qr-control; table decoded from MSI Gaming Intelligence MonitorControlLibrary.dll (October 2025 build)"
+        }
+      ]
+    },
+    "323632": {
+      "name": "GameTimerCounter1-4",
+      "notes": "Feature id '262'. SET 5b00262000 CR GET 5800262 CR",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "third-party-db",
+          "ref": "storkme/msi-mpg-271qr-control, docs/short-commands.md (MIT)",
+          "date": "2026-11-04",
+          "notes": "https://github.com/storkme/msi-mpg-271qr-control; table decoded from MSI Gaming Intelligence MonitorControlLibrary.dll (October 2025 build)"
+        }
+      ]
+    },
+    "323633": {
+      "name": "GameTimerCounterLoc",
+      "notes": "Feature id '263'. SET 5b00263000 CR GET 5800263 CR",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "third-party-db",
+          "ref": "storkme/msi-mpg-271qr-control, docs/short-commands.md (MIT)",
+          "date": "2026-11-04",
+          "notes": "https://github.com/storkme/msi-mpg-271qr-control; table decoded from MSI Gaming Intelligence MonitorControlLibrary.dll (October 2025 build)"
+        }
+      ]
+    },
+    "323730": {
+      "name": "Crosshair",
+      "notes": "Feature id '270'. SET 5b00270000 CR GET 5800270 CR Same id also used as: CrosshairEnable.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "third-party-db",
+          "ref": "storkme/msi-mpg-271qr-control, docs/short-commands.md (MIT)",
+          "date": "2026-11-04",
+          "notes": "https://github.com/storkme/msi-mpg-271qr-control; table decoded from MSI Gaming Intelligence MonitorControlLibrary.dll (October 2025 build)"
+        }
+      ]
+    },
+    "323731": {
+      "name": "SmartCrosshairColor",
+      "notes": "Feature id '271'. SET 5b00271000 CR GET 5800271 CR",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "third-party-db",
+          "ref": "storkme/msi-mpg-271qr-control, docs/short-commands.md (MIT)",
+          "date": "2026-11-04",
+          "notes": "https://github.com/storkme/msi-mpg-271qr-control; table decoded from MSI Gaming Intelligence MonitorControlLibrary.dll (October 2025 build)"
+        }
+      ]
+    },
+    "323830": {
+      "name": "AdaptiveSync",
+      "notes": "Feature id '280'. SET 5b00280000 CR GET 5800280 CR",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "third-party-db",
+          "ref": "storkme/msi-mpg-271qr-control, docs/short-commands.md (MIT)",
+          "date": "2026-11-04",
+          "notes": "https://github.com/storkme/msi-mpg-271qr-control; table decoded from MSI Gaming Intelligence MonitorControlLibrary.dll (October 2025 build)"
+        }
+      ]
+    },
+    "323930": {
+      "name": "GameLatencyFree",
+      "notes": "Feature id '290'. SET 5b00290000 CR GET 5800290 CR",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "third-party-db",
+          "ref": "storkme/msi-mpg-271qr-control, docs/short-commands.md (MIT)",
+          "date": "2026-11-04",
+          "notes": "https://github.com/storkme/msi-mpg-271qr-control; table decoded from MSI Gaming Intelligence MonitorControlLibrary.dll (October 2025 build)"
+        }
+      ]
+    },
+    "323A30": {
+      "name": "ScreenSize",
+      "notes": "Feature id '2:0'. SET 5b002:0000 CR GET 58002:0 CR",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "third-party-db",
+          "ref": "storkme/msi-mpg-271qr-control, docs/short-commands.md (MIT)",
+          "date": "2026-11-04",
+          "notes": "https://github.com/storkme/msi-mpg-271qr-control; table decoded from MSI Gaming Intelligence MonitorControlLibrary.dll (October 2025 build)"
+        }
+      ]
+    },
+    "323B30": {
+      "name": "Nightvision",
+      "notes": "Feature id '2;0'. SET 5b002;0000 CR GET 58002;0 CR",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "third-party-db",
+          "ref": "storkme/msi-mpg-271qr-control, docs/short-commands.md (MIT)",
+          "date": "2026-11-04",
+          "notes": "https://github.com/storkme/msi-mpg-271qr-control; table decoded from MSI Gaming Intelligence MonitorControlLibrary.dll (October 2025 build)"
+        }
+      ]
+    },
+    "323D30": {
+      "name": "ScreenAssistancePositionReset",
+      "notes": "Feature id '2=0'. SET 5b002=0000 CR No GET.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "third-party-db",
+          "ref": "storkme/msi-mpg-271qr-control, docs/short-commands.md (MIT)",
+          "date": "2026-11-04",
+          "notes": "https://github.com/storkme/msi-mpg-271qr-control; table decoded from MSI Gaming Intelligence MonitorControlLibrary.dll (October 2025 build)"
+        }
+      ]
+    },
+    "324130": {
+      "name": "HotkeyOptixScope",
+      "notes": "Feature id '2A0'. SET 5b002A0000 CR GET 58002A0 CR Same id also used as: OptixScope.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "third-party-db",
+          "ref": "storkme/msi-mpg-271qr-control, docs/short-commands.md (MIT)",
+          "date": "2026-11-04",
+          "notes": "https://github.com/storkme/msi-mpg-271qr-control; table decoded from MSI Gaming Intelligence MonitorControlLibrary.dll (October 2025 build)"
+        }
+      ]
+    },
+    "324131": {
+      "name": "HotkeyOptixScopeSize",
+      "notes": "Feature id '2A1'. SET 5b002A1000 CR GET 58002A1 CR Same id also used as: OptixScopeSize.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "third-party-db",
+          "ref": "storkme/msi-mpg-271qr-control, docs/short-commands.md (MIT)",
+          "date": "2026-11-04",
+          "notes": "https://github.com/storkme/msi-mpg-271qr-control; table decoded from MSI Gaming Intelligence MonitorControlLibrary.dll (October 2025 build)"
+        }
+      ]
+    },
+    "324132": {
+      "name": "HotkeyOptixScopeRatio",
+      "notes": "Feature id '2A2'. SET 5b002A2000 CR GET 58002A2 CR Same id also used as: OptixScopeRatio.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "third-party-db",
+          "ref": "storkme/msi-mpg-271qr-control, docs/short-commands.md (MIT)",
+          "date": "2026-11-04",
+          "notes": "https://github.com/storkme/msi-mpg-271qr-control; table decoded from MSI Gaming Intelligence MonitorControlLibrary.dll (October 2025 build)"
+        }
+      ]
+    },
+    "324230": {
+      "name": "AI_Vision",
+      "notes": "Feature id '2B0'. SET 5b002B0000 CR GET 58002B0 CR",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "third-party-db",
+          "ref": "storkme/msi-mpg-271qr-control, docs/short-commands.md (MIT)",
+          "date": "2026-11-04",
+          "notes": "https://github.com/storkme/msi-mpg-271qr-control; table decoded from MSI Gaming Intelligence MonitorControlLibrary.dll (October 2025 build)"
+        }
+      ]
+    },
+    "324430": {
+      "name": "DSC",
+      "notes": "Feature id '2D0'. SET 5b002D0000 CR GET 58002D0 CR",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "third-party-db",
+          "ref": "storkme/msi-mpg-271qr-control, docs/short-commands.md (MIT)",
+          "date": "2026-11-04",
+          "notes": "https://github.com/storkme/msi-mpg-271qr-control; table decoded from MSI Gaming Intelligence MonitorControlLibrary.dll (October 2025 build)"
+        }
+      ]
+    },
+    "324530": {
+      "name": "AIDualMode",
+      "notes": "Feature id '2E0'. SET 5b002E0000 CR GET 58002E0 CR",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "third-party-db",
+          "ref": "storkme/msi-mpg-271qr-control, docs/short-commands.md (MIT)",
+          "date": "2026-11-04",
+          "notes": "https://github.com/storkme/msi-mpg-271qr-control; table decoded from MSI Gaming Intelligence MonitorControlLibrary.dll (October 2025 build)"
+        }
+      ]
+    },
+    "333030": {
+      "name": "Professional",
+      "notes": "Feature id '300'. SET 5b00300000 CR GET 5800300 CR",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "third-party-db",
+          "ref": "storkme/msi-mpg-271qr-control, docs/short-commands.md (MIT)",
+          "date": "2026-11-04",
+          "notes": "https://github.com/storkme/msi-mpg-271qr-control; table decoded from MSI Gaming Intelligence MonitorControlLibrary.dll (October 2025 build)"
+        }
+      ]
+    },
+    "333130": {
+      "name": "EyeCare",
+      "notes": "Feature id '310'. SET 5b00310000 CR GET 5800310 CR",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "third-party-db",
+          "ref": "storkme/msi-mpg-271qr-control, docs/short-commands.md (MIT)",
+          "date": "2026-11-04",
+          "notes": "https://github.com/storkme/msi-mpg-271qr-control; table decoded from MSI Gaming Intelligence MonitorControlLibrary.dll (October 2025 build)"
+        }
+      ]
+    },
+    "333430": {
+      "name": "ContrastEnhance",
+      "notes": "Feature id '340'. SET 5b00340000 CR GET 5800340 CR",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "third-party-db",
+          "ref": "storkme/msi-mpg-271qr-control, docs/short-commands.md (MIT)",
+          "date": "2026-11-04",
+          "notes": "https://github.com/storkme/msi-mpg-271qr-control; table decoded from MSI Gaming Intelligence MonitorControlLibrary.dll (October 2025 build)"
+        }
+      ]
+    },
+    "343030": {
+      "name": "Brightness",
+      "notes": "Feature id '400'. SET 5b00400000 CR GET 5800400 CR",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "third-party-db",
+          "ref": "storkme/msi-mpg-271qr-control, docs/short-commands.md (MIT)",
+          "date": "2026-11-04",
+          "notes": "https://github.com/storkme/msi-mpg-271qr-control; table decoded from MSI Gaming Intelligence MonitorControlLibrary.dll (October 2025 build)"
+        }
+      ]
+    },
+    "343130": {
+      "name": "Contrast",
+      "notes": "Feature id '410'. SET 5b00410000 CR GET 5800410 CR",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "third-party-db",
+          "ref": "storkme/msi-mpg-271qr-control, docs/short-commands.md (MIT)",
+          "date": "2026-11-04",
+          "notes": "https://github.com/storkme/msi-mpg-271qr-control; table decoded from MSI Gaming Intelligence MonitorControlLibrary.dll (October 2025 build)"
+        }
+      ]
+    },
+    "343230": {
+      "name": "Sharpness",
+      "notes": "Feature id '420'. SET 5b00420000 CR GET 5800420 CR",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "third-party-db",
+          "ref": "storkme/msi-mpg-271qr-control, docs/short-commands.md (MIT)",
+          "date": "2026-11-04",
+          "notes": "https://github.com/storkme/msi-mpg-271qr-control; table decoded from MSI Gaming Intelligence MonitorControlLibrary.dll (October 2025 build)"
+        }
+      ]
+    },
+    "343330": {
+      "name": "ColorTemperature",
+      "notes": "Feature id '430'. SET 5b00430000 CR GET 5800430 CR",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "third-party-db",
+          "ref": "storkme/msi-mpg-271qr-control, docs/short-commands.md (MIT)",
+          "date": "2026-11-04",
+          "notes": "https://github.com/storkme/msi-mpg-271qr-control; table decoded from MSI Gaming Intelligence MonitorControlLibrary.dll (October 2025 build)"
+        }
+      ]
+    },
+    "343331": {
+      "name": "ColorR",
+      "notes": "Feature id '431'. SET 5b00431000 CR GET 5800431 CR",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "third-party-db",
+          "ref": "storkme/msi-mpg-271qr-control, docs/short-commands.md (MIT)",
+          "date": "2026-11-04",
+          "notes": "https://github.com/storkme/msi-mpg-271qr-control; table decoded from MSI Gaming Intelligence MonitorControlLibrary.dll (October 2025 build)"
+        }
+      ]
+    },
+    "343332": {
+      "name": "ColorG",
+      "notes": "Feature id '432'. SET 5b00432000 CR GET 5800432 CR",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "third-party-db",
+          "ref": "storkme/msi-mpg-271qr-control, docs/short-commands.md (MIT)",
+          "date": "2026-11-04",
+          "notes": "https://github.com/storkme/msi-mpg-271qr-control; table decoded from MSI Gaming Intelligence MonitorControlLibrary.dll (October 2025 build)"
+        }
+      ]
+    },
+    "343333": {
+      "name": "ColorB",
+      "notes": "Feature id '433'. SET 5b00433000 CR GET 5800433 CR",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "third-party-db",
+          "ref": "storkme/msi-mpg-271qr-control, docs/short-commands.md (MIT)",
+          "date": "2026-11-04",
+          "notes": "https://github.com/storkme/msi-mpg-271qr-control; table decoded from MSI Gaming Intelligence MonitorControlLibrary.dll (October 2025 build)"
+        }
+      ]
+    },
+    "343334": {
+      "name": "Color",
+      "notes": "Feature id '434'. SET 5b00434000 CR GET 5800434 CR",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "third-party-db",
+          "ref": "storkme/msi-mpg-271qr-control, docs/short-commands.md (MIT)",
+          "date": "2026-11-04",
+          "notes": "https://github.com/storkme/msi-mpg-271qr-control; table decoded from MSI Gaming Intelligence MonitorControlLibrary.dll (October 2025 build)"
+        }
+      ]
+    },
+    "343335": {
+      "name": "AspectRatio",
+      "notes": "Feature id '435'. SET 5b00440000 CR GET 5800435 CR",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "third-party-db",
+          "ref": "storkme/msi-mpg-271qr-control, docs/short-commands.md (MIT)",
+          "date": "2026-11-04",
+          "notes": "https://github.com/storkme/msi-mpg-271qr-control; table decoded from MSI Gaming Intelligence MonitorControlLibrary.dll (October 2025 build)"
+        }
+      ]
+    },
+    "343930": {
+      "name": "LocalDimming",
+      "notes": "Feature id '490'. SET 5b00490000 CR GET 5800490 CR",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "third-party-db",
+          "ref": "storkme/msi-mpg-271qr-control, docs/short-commands.md (MIT)",
+          "date": "2026-11-04",
+          "notes": "https://github.com/storkme/msi-mpg-271qr-control; table decoded from MSI Gaming Intelligence MonitorControlLibrary.dll (October 2025 build)"
+        }
+      ]
+    },
+    "343931": {
+      "name": "LocalDimming_Custom",
+      "notes": "Feature id '491'. No SET. GET 5800491 CR",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "third-party-db",
+          "ref": "storkme/msi-mpg-271qr-control, docs/short-commands.md (MIT)",
+          "date": "2026-11-04",
+          "notes": "https://github.com/storkme/msi-mpg-271qr-control; table decoded from MSI Gaming Intelligence MonitorControlLibrary.dll (October 2025 build)"
+        }
+      ]
+    },
+    "343A30": {
+      "name": "DisplayHDR",
+      "notes": "Feature id '4:0'. SET 5b004:0000 CR GET 58004:0 CR",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "third-party-db",
+          "ref": "storkme/msi-mpg-271qr-control, docs/short-commands.md (MIT)",
+          "date": "2026-11-04",
+          "notes": "https://github.com/storkme/msi-mpg-271qr-control; table decoded from MSI Gaming Intelligence MonitorControlLibrary.dll (October 2025 build)"
+        }
+      ]
+    },
+    "343B30": {
+      "name": "SaturationRGB",
+      "notes": "Feature id '4;0'. SET 5b004;0000 CR GET 58004;0 CR",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "third-party-db",
+          "ref": "storkme/msi-mpg-271qr-control, docs/short-commands.md (MIT)",
+          "date": "2026-11-04",
+          "notes": "https://github.com/storkme/msi-mpg-271qr-control; table decoded from MSI Gaming Intelligence MonitorControlLibrary.dll (October 2025 build)"
+        }
+      ]
+    },
+    "343B31": {
+      "name": "SaturationCMY",
+      "notes": "Feature id '4;1'. SET 5b004;1000 CR GET 58004;1 CR",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "third-party-db",
+          "ref": "storkme/msi-mpg-271qr-control, docs/short-commands.md (MIT)",
+          "date": "2026-11-04",
+          "notes": "https://github.com/storkme/msi-mpg-271qr-control; table decoded from MSI Gaming Intelligence MonitorControlLibrary.dll (October 2025 build)"
+        }
+      ]
+    },
+    "343B32": {
+      "name": "Saturation",
+      "notes": "Feature id '4;2'. SET 5b004;2000 CR GET 58004;2 CR",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "third-party-db",
+          "ref": "storkme/msi-mpg-271qr-control, docs/short-commands.md (MIT)",
+          "date": "2026-11-04",
+          "notes": "https://github.com/storkme/msi-mpg-271qr-control; table decoded from MSI Gaming Intelligence MonitorControlLibrary.dll (October 2025 build)"
+        }
+      ]
+    },
+    "343C30": {
+      "name": "HueRGB",
+      "notes": "Feature id '4<0'. SET 5b004<0000 CR GET 58004<0 CR",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "third-party-db",
+          "ref": "storkme/msi-mpg-271qr-control, docs/short-commands.md (MIT)",
+          "date": "2026-11-04",
+          "notes": "https://github.com/storkme/msi-mpg-271qr-control; table decoded from MSI Gaming Intelligence MonitorControlLibrary.dll (October 2025 build)"
+        }
+      ]
+    },
+    "343C31": {
+      "name": "HueCMY",
+      "notes": "Feature id '4<1'. SET 5b004<1000 CR GET 58004<1 CR",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "third-party-db",
+          "ref": "storkme/msi-mpg-271qr-control, docs/short-commands.md (MIT)",
+          "date": "2026-11-04",
+          "notes": "https://github.com/storkme/msi-mpg-271qr-control; table decoded from MSI Gaming Intelligence MonitorControlLibrary.dll (October 2025 build)"
+        }
+      ]
+    },
+    "343C32": {
+      "name": "Hue",
+      "notes": "Feature id '4<2'. SET 5b004<2000 CR GET 58004<2 CR",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "third-party-db",
+          "ref": "storkme/msi-mpg-271qr-control, docs/short-commands.md (MIT)",
+          "date": "2026-11-04",
+          "notes": "https://github.com/storkme/msi-mpg-271qr-control; table decoded from MSI Gaming Intelligence MonitorControlLibrary.dll (October 2025 build)"
+        }
+      ]
+    },
+    "343F30": {
+      "name": "BrightnessUniformity",
+      "notes": "Feature id '4?0'. SET 5b004?0000 CR GET 58004?0 CR",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "third-party-db",
+          "ref": "storkme/msi-mpg-271qr-control, docs/short-commands.md (MIT)",
+          "date": "2026-11-04",
+          "notes": "https://github.com/storkme/msi-mpg-271qr-control; table decoded from MSI Gaming Intelligence MonitorControlLibrary.dll (October 2025 build)"
+        }
+      ]
+    },
+    "344030": {
+      "name": "Gamma",
+      "notes": "Feature id '4@0'. SET 5b004@0000 CR GET 58004@0 CR",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "third-party-db",
+          "ref": "storkme/msi-mpg-271qr-control, docs/short-commands.md (MIT)",
+          "date": "2026-11-04",
+          "notes": "https://github.com/storkme/msi-mpg-271qr-control; table decoded from MSI Gaming Intelligence MonitorControlLibrary.dll (October 2025 build)"
+        }
+      ]
+    },
+    "344130": {
+      "name": "HaloDimming",
+      "notes": "Feature id '4A0'. SET 5b004A0000 CR GET 58004A0 CR",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "third-party-db",
+          "ref": "storkme/msi-mpg-271qr-control, docs/short-commands.md (MIT)",
+          "date": "2026-11-04",
+          "notes": "https://github.com/storkme/msi-mpg-271qr-control; table decoded from MSI Gaming Intelligence MonitorControlLibrary.dll (October 2025 build)"
+        }
+      ]
+    },
+    "353030": {
+      "name": "InputSource",
+      "notes": "Feature id '500'. SET 5b00500000 CR GET 5800500 CR",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "third-party-db",
+          "ref": "storkme/msi-mpg-271qr-control, docs/short-commands.md (MIT)",
+          "date": "2026-11-04",
+          "notes": "https://github.com/storkme/msi-mpg-271qr-control; table decoded from MSI Gaming Intelligence MonitorControlLibrary.dll (October 2025 build)"
+        }
+      ]
+    },
+    "353130": {
+      "name": "AutoScan",
+      "notes": "Feature id '510'. SET 5b00510000 CR GET 5800510 CR",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "third-party-db",
+          "ref": "storkme/msi-mpg-271qr-control, docs/short-commands.md (MIT)",
+          "date": "2026-11-04",
+          "notes": "https://github.com/storkme/msi-mpg-271qr-control; table decoded from MSI Gaming Intelligence MonitorControlLibrary.dll (October 2025 build)"
+        }
+      ]
+    },
+    "363030": {
+      "name": "PIPPBPOff",
+      "notes": "Feature id '600'. SET 5b00600000 CR GET 5800600 CR",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "third-party-db",
+          "ref": "storkme/msi-mpg-271qr-control, docs/short-commands.md (MIT)",
+          "date": "2026-11-04",
+          "notes": "https://github.com/storkme/msi-mpg-271qr-control; table decoded from MSI Gaming Intelligence MonitorControlLibrary.dll (October 2025 build)"
+        }
+      ]
+    },
+    "363130": {
+      "name": "PBPSource",
+      "notes": "Feature id '610'. SET 5b00610000 CR GET 5800610 CR",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "third-party-db",
+          "ref": "storkme/msi-mpg-271qr-control, docs/short-commands.md (MIT)",
+          "date": "2026-11-04",
+          "notes": "https://github.com/storkme/msi-mpg-271qr-control; table decoded from MSI Gaming Intelligence MonitorControlLibrary.dll (October 2025 build)"
+        }
+      ]
+    },
+    "363131": {
+      "name": "PBPSource1",
+      "notes": "Feature id '611'. SET 5b00611000 CR GET 5800611 CR",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "third-party-db",
+          "ref": "storkme/msi-mpg-271qr-control, docs/short-commands.md (MIT)",
+          "date": "2026-11-04",
+          "notes": "https://github.com/storkme/msi-mpg-271qr-control; table decoded from MSI Gaming Intelligence MonitorControlLibrary.dll (October 2025 build)"
+        }
+      ]
+    },
+    "363132": {
+      "name": "PBPSource2",
+      "notes": "Feature id '612'. SET 5b00612000 CR GET 5800612 CR",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "third-party-db",
+          "ref": "storkme/msi-mpg-271qr-control, docs/short-commands.md (MIT)",
+          "date": "2026-11-04",
+          "notes": "https://github.com/storkme/msi-mpg-271qr-control; table decoded from MSI Gaming Intelligence MonitorControlLibrary.dll (October 2025 build)"
+        }
+      ]
+    },
+    "363230": {
+      "name": "PIPSource",
+      "notes": "Feature id '620'. SET 5b00620000 CR GET 5800620 CR",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "third-party-db",
+          "ref": "storkme/msi-mpg-271qr-control, docs/short-commands.md (MIT)",
+          "date": "2026-11-04",
+          "notes": "https://github.com/storkme/msi-mpg-271qr-control; table decoded from MSI Gaming Intelligence MonitorControlLibrary.dll (October 2025 build)"
+        }
+      ]
+    },
+    "363330": {
+      "name": "PIPSize",
+      "notes": "Feature id '630'. SET 5b00630000 CR GET 5800630 CR",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "third-party-db",
+          "ref": "storkme/msi-mpg-271qr-control, docs/short-commands.md (MIT)",
+          "date": "2026-11-04",
+          "notes": "https://github.com/storkme/msi-mpg-271qr-control; table decoded from MSI Gaming Intelligence MonitorControlLibrary.dll (October 2025 build)"
+        }
+      ]
+    },
+    "363430": {
+      "name": "PIPLoc",
+      "notes": "Feature id '640'. SET 5b00640000 CR GET 5800640 CR",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "third-party-db",
+          "ref": "storkme/msi-mpg-271qr-control, docs/short-commands.md (MIT)",
+          "date": "2026-11-04",
+          "notes": "https://github.com/storkme/msi-mpg-271qr-control; table decoded from MSI Gaming Intelligence MonitorControlLibrary.dll (October 2025 build)"
+        }
+      ]
+    },
+    "363530": {
+      "name": "P1Source",
+      "notes": "Feature id '650'. No SET. GET 5800650 CR Same id also used as: PIPDisplaySwitch.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "third-party-db",
+          "ref": "storkme/msi-mpg-271qr-control, docs/short-commands.md (MIT)",
+          "date": "2026-11-04",
+          "notes": "https://github.com/storkme/msi-mpg-271qr-control; table decoded from MSI Gaming Intelligence MonitorControlLibrary.dll (October 2025 build)"
+        }
+      ]
+    },
+    "363630": {
+      "name": "P2Source",
+      "notes": "Feature id '660'. No SET. GET 5800660 CR Same id also used as: PIPAudioSwitch.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "third-party-db",
+          "ref": "storkme/msi-mpg-271qr-control, docs/short-commands.md (MIT)",
+          "date": "2026-11-04",
+          "notes": "https://github.com/storkme/msi-mpg-271qr-control; table decoded from MSI Gaming Intelligence MonitorControlLibrary.dll (October 2025 build)"
+        }
+      ]
+    },
+    "363730": {
+      "name": "P3Source",
+      "notes": "Feature id '670'. No SET. GET 5800670 CR",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "third-party-db",
+          "ref": "storkme/msi-mpg-271qr-control, docs/short-commands.md (MIT)",
+          "date": "2026-11-04",
+          "notes": "https://github.com/storkme/msi-mpg-271qr-control; table decoded from MSI Gaming Intelligence MonitorControlLibrary.dll (October 2025 build)"
+        }
+      ]
+    },
+    "363830": {
+      "name": "P4Source",
+      "notes": "Feature id '680'. No SET. GET 5800680 CR",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "third-party-db",
+          "ref": "storkme/msi-mpg-271qr-control, docs/short-commands.md (MIT)",
+          "date": "2026-11-04",
+          "notes": "https://github.com/storkme/msi-mpg-271qr-control; table decoded from MSI Gaming Intelligence MonitorControlLibrary.dll (October 2025 build)"
+        }
+      ]
+    },
+    "363B30": {
+      "name": "FourSourceAudioSwitch",
+      "notes": "Feature id '6;0'. SET 5b006;0000 CR No GET.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "third-party-db",
+          "ref": "storkme/msi-mpg-271qr-control, docs/short-commands.md (MIT)",
+          "date": "2026-11-04",
+          "notes": "https://github.com/storkme/msi-mpg-271qr-control; table decoded from MSI Gaming Intelligence MonitorControlLibrary.dll (October 2025 build)"
+        }
+      ]
+    },
+    "363D30": {
+      "name": "PBPMode",
+      "notes": "Feature id '6=0'. SET 5b006=0000 CR GET 58006=0 CR",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "third-party-db",
+          "ref": "storkme/msi-mpg-271qr-control, docs/short-commands.md (MIT)",
+          "date": "2026-11-04",
+          "notes": "https://github.com/storkme/msi-mpg-271qr-control; table decoded from MSI Gaming Intelligence MonitorControlLibrary.dll (October 2025 build)"
+        }
+      ]
+    },
+    "363E30": {
+      "name": "PBPCustomizeAdjustment",
+      "notes": "Feature id '6>0'. SET 5b006>0000 CR No GET.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "third-party-db",
+          "ref": "storkme/msi-mpg-271qr-control, docs/short-commands.md (MIT)",
+          "date": "2026-11-04",
+          "notes": "https://github.com/storkme/msi-mpg-271qr-control; table decoded from MSI Gaming Intelligence MonitorControlLibrary.dll (October 2025 build)"
+        }
+      ]
+    },
+    "373430": {
+      "name": "RGBBrightness",
+      "notes": "Feature id '740'. SET 5b00740000 CR GET 5800740 CR",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "third-party-db",
+          "ref": "storkme/msi-mpg-271qr-control, docs/short-commands.md (MIT)",
+          "date": "2026-11-04",
+          "notes": "https://github.com/storkme/msi-mpg-271qr-control; table decoded from MSI Gaming Intelligence MonitorControlLibrary.dll (October 2025 build)"
+        }
+      ]
+    },
+    "383030": {
+      "name": "Language",
+      "notes": "Feature id '800'. SET 5b00800000 CR GET 5800800 CR",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "third-party-db",
+          "ref": "storkme/msi-mpg-271qr-control, docs/short-commands.md (MIT)",
+          "date": "2026-11-04",
+          "notes": "https://github.com/storkme/msi-mpg-271qr-control; table decoded from MSI Gaming Intelligence MonitorControlLibrary.dll (October 2025 build)"
+        }
+      ]
+    },
+    "383130": {
+      "name": "Transparency",
+      "notes": "Feature id '810'. SET 5b00810000 CR GET 5800810 CR",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "third-party-db",
+          "ref": "storkme/msi-mpg-271qr-control, docs/short-commands.md (MIT)",
+          "date": "2026-11-04",
+          "notes": "https://github.com/storkme/msi-mpg-271qr-control; table decoded from MSI Gaming Intelligence MonitorControlLibrary.dll (October 2025 build)"
+        }
+      ]
+    },
+    "383230": {
+      "name": "OSDTimeOut",
+      "notes": "Feature id '820'. SET 5b00820000 CR GET 5800820 CR",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "third-party-db",
+          "ref": "storkme/msi-mpg-271qr-control, docs/short-commands.md (MIT)",
+          "date": "2026-11-04",
+          "notes": "https://github.com/storkme/msi-mpg-271qr-control; table decoded from MSI Gaming Intelligence MonitorControlLibrary.dll (October 2025 build)"
+        }
+      ]
+    },
+    "383330": {
+      "name": "Information",
+      "notes": "Feature id '830'. SET 5b00830000 CR GET 5800830 CR",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "third-party-db",
+          "ref": "storkme/msi-mpg-271qr-control, docs/short-commands.md (MIT)",
+          "date": "2026-11-04",
+          "notes": "https://github.com/storkme/msi-mpg-271qr-control; table decoded from MSI Gaming Intelligence MonitorControlLibrary.dll (October 2025 build)"
+        }
+      ]
+    },
+    "383430": {
+      "name": "Reset",
+      "notes": "Feature id '840'. SET 5b00840001 CR GET 5800840 CR",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "third-party-db",
+          "ref": "storkme/msi-mpg-271qr-control, docs/short-commands.md (MIT)",
+          "date": "2026-11-04",
+          "notes": "https://github.com/storkme/msi-mpg-271qr-control; table decoded from MSI Gaming Intelligence MonitorControlLibrary.dll (October 2025 build)"
+        }
+      ]
+    },
+    "383431": {
+      "name": "TypeCKVMSetting",
+      "notes": "Feature id '841'. SET 5b008>4000 CR GET 5800841 CR",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "third-party-db",
+          "ref": "storkme/msi-mpg-271qr-control, docs/short-commands.md (MIT)",
+          "date": "2026-11-04",
+          "notes": "https://github.com/storkme/msi-mpg-271qr-control; table decoded from MSI Gaming Intelligence MonitorControlLibrary.dll (October 2025 build)"
+        }
+      ]
+    },
+    "383530": {
+      "name": "AudioSelect",
+      "notes": "Feature id '850'. SET 5b00850000 CR GET 5800850 CR",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "third-party-db",
+          "ref": "storkme/msi-mpg-271qr-control, docs/short-commands.md (MIT)",
+          "date": "2026-11-04",
+          "notes": "https://github.com/storkme/msi-mpg-271qr-control; table decoded from MSI Gaming Intelligence MonitorControlLibrary.dll (October 2025 build)"
+        }
+      ]
+    },
+    "383630": {
+      "name": "MysticLight",
+      "notes": "Feature id '860'. SET 5b00860000 CR GET 5800860 CR Same id also used as: RGBLED.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "third-party-db",
+          "ref": "storkme/msi-mpg-271qr-control, docs/short-commands.md (MIT)",
+          "date": "2026-11-04",
+          "notes": "https://github.com/storkme/msi-mpg-271qr-control; table decoded from MSI Gaming Intelligence MonitorControlLibrary.dll (October 2025 build)"
+        }
+      ]
+    },
+    "383730": {
+      "name": "AudioVolume",
+      "notes": "Feature id '870'. SET 5b00870000 CR GET 5800870 CR",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "third-party-db",
+          "ref": "storkme/msi-mpg-271qr-control, docs/short-commands.md (MIT)",
+          "date": "2026-11-04",
+          "notes": "https://github.com/storkme/msi-mpg-271qr-control; table decoded from MSI Gaming Intelligence MonitorControlLibrary.dll (October 2025 build)"
+        }
+      ]
+    },
+    "383830": {
+      "name": "DeepSleep",
+      "notes": "Feature id '880'. SET 5b00880000 CR GET 5800880 CR",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "third-party-db",
+          "ref": "storkme/msi-mpg-271qr-control, docs/short-commands.md (MIT)",
+          "date": "2026-11-04",
+          "notes": "https://github.com/storkme/msi-mpg-271qr-control; table decoded from MSI Gaming Intelligence MonitorControlLibrary.dll (October 2025 build)"
+        }
+      ]
+    },
+    "383930": {
+      "name": "ECOFriendly",
+      "notes": "Feature id '890'. SET 5b00890000 CR GET 5800890 CR",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "third-party-db",
+          "ref": "storkme/msi-mpg-271qr-control, docs/short-commands.md (MIT)",
+          "date": "2026-11-04",
+          "notes": "https://github.com/storkme/msi-mpg-271qr-control; table decoded from MSI Gaming Intelligence MonitorControlLibrary.dll (October 2025 build)"
+        }
+      ]
+    },
+    "383A30": {
+      "name": "HDMICEC",
+      "notes": "Feature id '8:0'. SET 5b008:0000 CR GET 58008:0 CR",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "third-party-db",
+          "ref": "storkme/msi-mpg-271qr-control, docs/short-commands.md (MIT)",
+          "date": "2026-11-04",
+          "notes": "https://github.com/storkme/msi-mpg-271qr-control; table decoded from MSI Gaming Intelligence MonitorControlLibrary.dll (October 2025 build)"
+        }
+      ]
+    },
+    "383B30": {
+      "name": "DPOverClocking",
+      "notes": "Feature id '8;0'. SET 5b008;0000 CR GET 58008;0 CR",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "third-party-db",
+          "ref": "storkme/msi-mpg-271qr-control, docs/short-commands.md (MIT)",
+          "date": "2026-11-04",
+          "notes": "https://github.com/storkme/msi-mpg-271qr-control; table decoded from MSI Gaming Intelligence MonitorControlLibrary.dll (October 2025 build)"
+        }
+      ]
+    },
+    "383C31": {
+      "name": "AutoBrightnessControl",
+      "notes": "Feature id '8<1'. SET 5b008<1000 CR GET 58008<1 CR",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "third-party-db",
+          "ref": "storkme/msi-mpg-271qr-control, docs/short-commands.md (MIT)",
+          "date": "2026-11-04",
+          "notes": "https://github.com/storkme/msi-mpg-271qr-control; table decoded from MSI Gaming Intelligence MonitorControlLibrary.dll (October 2025 build)"
+        }
+      ]
+    },
+    "383C32": {
+      "name": "AmbientRGBLight",
+      "notes": "Feature id '8<2'. SET 5b008<2000 CR GET 58008<2 CR",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "third-party-db",
+          "ref": "storkme/msi-mpg-271qr-control, docs/short-commands.md (MIT)",
+          "date": "2026-11-04",
+          "notes": "https://github.com/storkme/msi-mpg-271qr-control; table decoded from MSI Gaming Intelligence MonitorControlLibrary.dll (October 2025 build)"
+        }
+      ]
+    },
+    "383C33": {
+      "name": "AutoBrightnessCustom",
+      "notes": "Feature id '8<3'. SET 5b008<3000 CR GET 58008<3 CR",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "third-party-db",
+          "ref": "storkme/msi-mpg-271qr-control, docs/short-commands.md (MIT)",
+          "date": "2026-11-04",
+          "notes": "https://github.com/storkme/msi-mpg-271qr-control; table decoded from MSI Gaming Intelligence MonitorControlLibrary.dll (October 2025 build)"
+        }
+      ]
+    },
+    "383D30": {
+      "name": "SoundTune",
+      "notes": "Feature id '8=0'. SET 5b008=0000 CR GET 58008=0 CR",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "third-party-db",
+          "ref": "storkme/msi-mpg-271qr-control, docs/short-commands.md (MIT)",
+          "date": "2026-11-04",
+          "notes": "https://github.com/storkme/msi-mpg-271qr-control; table decoded from MSI Gaming Intelligence MonitorControlLibrary.dll (October 2025 build)"
+        }
+      ]
+    },
+    "383E30": {
+      "name": "KVM",
+      "notes": "Feature id '8>0'. SET 5b008>0000 CR GET 58008>0 CR",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "third-party-db",
+          "ref": "storkme/msi-mpg-271qr-control, docs/short-commands.md (MIT)",
+          "date": "2026-11-04",
+          "notes": "https://github.com/storkme/msi-mpg-271qr-control; table decoded from MSI Gaming Intelligence MonitorControlLibrary.dll (October 2025 build)"
+        }
+      ]
+    },
+    "383E31": {
+      "name": "HDMI1KVMSetting",
+      "notes": "Feature id '8>1'. SET 5b008>1000 CR GET 58008>1 CR",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "third-party-db",
+          "ref": "storkme/msi-mpg-271qr-control, docs/short-commands.md (MIT)",
+          "date": "2026-11-04",
+          "notes": "https://github.com/storkme/msi-mpg-271qr-control; table decoded from MSI Gaming Intelligence MonitorControlLibrary.dll (October 2025 build)"
+        }
+      ]
+    },
+    "383E32": {
+      "name": "HDMI2KVMSetting",
+      "notes": "Feature id '8>2'. SET 5b008>2000 CR GET 58008>2 CR",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "third-party-db",
+          "ref": "storkme/msi-mpg-271qr-control, docs/short-commands.md (MIT)",
+          "date": "2026-11-04",
+          "notes": "https://github.com/storkme/msi-mpg-271qr-control; table decoded from MSI Gaming Intelligence MonitorControlLibrary.dll (October 2025 build)"
+        }
+      ]
+    },
+    "383E33": {
+      "name": "DPKVMSetting",
+      "notes": "Feature id '8>3'. SET 5b008>3000 CR GET 58008>3 CR",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "third-party-db",
+          "ref": "storkme/msi-mpg-271qr-control, docs/short-commands.md (MIT)",
+          "date": "2026-11-04",
+          "notes": "https://github.com/storkme/msi-mpg-271qr-control; table decoded from MSI Gaming Intelligence MonitorControlLibrary.dll (October 2025 build)"
+        }
+      ]
+    },
+    "383F30": {
+      "name": "ECOMode",
+      "notes": "Feature id '8?0'. SET 5b008?0000 CR GET 58008?0 CR",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "third-party-db",
+          "ref": "storkme/msi-mpg-271qr-control, docs/short-commands.md (MIT)",
+          "date": "2026-11-04",
+          "notes": "https://github.com/storkme/msi-mpg-271qr-control; table decoded from MSI Gaming Intelligence MonitorControlLibrary.dll (October 2025 build)"
+        }
+      ]
+    },
+    "384030": {
+      "name": "HDMI2_1",
+      "notes": "Feature id '8@0'. SET 5b008@0000 CR GET 58008@0 CR",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "third-party-db",
+          "ref": "storkme/msi-mpg-271qr-control, docs/short-commands.md (MIT)",
+          "date": "2026-11-04",
+          "notes": "https://github.com/storkme/msi-mpg-271qr-control; table decoded from MSI Gaming Intelligence MonitorControlLibrary.dll (October 2025 build)"
+        }
+      ]
+    },
+    "384130": {
+      "name": "TypeCPDCharge",
+      "notes": "Feature id '8A0'. SET 5b008A0000 CR GET 58008A0 CR",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "third-party-db",
+          "ref": "storkme/msi-mpg-271qr-control, docs/short-commands.md (MIT)",
+          "date": "2026-11-04",
+          "notes": "https://github.com/storkme/msi-mpg-271qr-control; table decoded from MSI Gaming Intelligence MonitorControlLibrary.dll (October 2025 build)"
+        }
+      ]
+    },
+    "384230": {
+      "name": "PowerLED",
+      "notes": "Feature id '8B0'. SET 5b008B0000 CR GET 58008B0 CR",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "third-party-db",
+          "ref": "storkme/msi-mpg-271qr-control, docs/short-commands.md (MIT)",
+          "date": "2026-11-04",
+          "notes": "https://github.com/storkme/msi-mpg-271qr-control; table decoded from MSI Gaming Intelligence MonitorControlLibrary.dll (October 2025 build)"
+        }
+      ]
+    },
+    "393030": {
+      "name": "NaviKeyUp",
+      "notes": "Feature id '900'. SET 5b00900000 CR GET 5800900 CR",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "third-party-db",
+          "ref": "storkme/msi-mpg-271qr-control, docs/short-commands.md (MIT)",
+          "date": "2026-11-04",
+          "notes": "https://github.com/storkme/msi-mpg-271qr-control; table decoded from MSI Gaming Intelligence MonitorControlLibrary.dll (October 2025 build)"
+        }
+      ]
+    },
+    "393130": {
+      "name": "NaviKeyDown",
+      "notes": "Feature id '910'. SET 5b00910000 CR GET 5800910 CR",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "third-party-db",
+          "ref": "storkme/msi-mpg-271qr-control, docs/short-commands.md (MIT)",
+          "date": "2026-11-04",
+          "notes": "https://github.com/storkme/msi-mpg-271qr-control; table decoded from MSI Gaming Intelligence MonitorControlLibrary.dll (October 2025 build)"
+        }
+      ]
+    },
+    "393230": {
+      "name": "NaviKeyLeft",
+      "notes": "Feature id '920'. SET 5b00920000 CR GET 5800920 CR",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "third-party-db",
+          "ref": "storkme/msi-mpg-271qr-control, docs/short-commands.md (MIT)",
+          "date": "2026-11-04",
+          "notes": "https://github.com/storkme/msi-mpg-271qr-control; table decoded from MSI Gaming Intelligence MonitorControlLibrary.dll (October 2025 build)"
+        }
+      ]
+    },
+    "393330": {
+      "name": "NaviKeyRight",
+      "notes": "Feature id '930'. SET 5b00930000 CR GET 5800930 CR",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "third-party-db",
+          "ref": "storkme/msi-mpg-271qr-control, docs/short-commands.md (MIT)",
+          "date": "2026-11-04",
+          "notes": "https://github.com/storkme/msi-mpg-271qr-control; table decoded from MSI Gaming Intelligence MonitorControlLibrary.dll (October 2025 build)"
+        }
+      ]
+    },
+    "3B3030": {
+      "name": "PixelShift",
+      "notes": "Feature id ';00'. SET 5b00;00000 CR GET 5800;00 CR",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "third-party-db",
+          "ref": "storkme/msi-mpg-271qr-control, docs/short-commands.md (MIT)",
+          "date": "2026-11-04",
+          "notes": "https://github.com/storkme/msi-mpg-271qr-control; table decoded from MSI Gaming Intelligence MonitorControlLibrary.dll (October 2025 build)"
+        }
+      ]
+    },
+    "3B3230": {
+      "name": "StaticScreenDetection",
+      "notes": "Feature id ';20'. SET 5b00;20000 CR GET 5800;20 CR",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "third-party-db",
+          "ref": "storkme/msi-mpg-271qr-control, docs/short-commands.md (MIT)",
+          "date": "2026-11-04",
+          "notes": "https://github.com/storkme/msi-mpg-271qr-control; table decoded from MSI Gaming Intelligence MonitorControlLibrary.dll (October 2025 build)"
+        }
+      ]
+    },
+    "3B3231": {
+      "name": "StaticScreenDetectionStartin",
+      "notes": "Feature id ';21'. SET 5b00;21000 CR GET 5800;21 CR",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "third-party-db",
+          "ref": "storkme/msi-mpg-271qr-control, docs/short-commands.md (MIT)",
+          "date": "2026-11-04",
+          "notes": "https://github.com/storkme/msi-mpg-271qr-control; table decoded from MSI Gaming Intelligence MonitorControlLibrary.dll (October 2025 build)"
+        }
+      ]
+    },
+    "3B3232": {
+      "name": "StaticScreenDetectionTimerequired",
+      "notes": "Feature id ';22'. SET 5b00;22000 CR GET 5800;22 CR",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "third-party-db",
+          "ref": "storkme/msi-mpg-271qr-control, docs/short-commands.md (MIT)",
+          "date": "2026-11-04",
+          "notes": "https://github.com/storkme/msi-mpg-271qr-control; table decoded from MSI Gaming Intelligence MonitorControlLibrary.dll (October 2025 build)"
+        }
+      ]
+    },
+    "3B3233": {
+      "name": "StaticScreenDetectionReducingLevel",
+      "notes": "Feature id ';23'. SET 5b00;23000 CR GET 5800;23 CR",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "third-party-db",
+          "ref": "storkme/msi-mpg-271qr-control, docs/short-commands.md (MIT)",
+          "date": "2026-11-04",
+          "notes": "https://github.com/storkme/msi-mpg-271qr-control; table decoded from MSI Gaming Intelligence MonitorControlLibrary.dll (October 2025 build)"
+        }
+      ]
+    },
+    "3B3530": {
+      "name": "MultiLogoDetection",
+      "notes": "Feature id ';50'. SET 5b00;50000 CR GET 5800;50 CR",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "third-party-db",
+          "ref": "storkme/msi-mpg-271qr-control, docs/short-commands.md (MIT)",
+          "date": "2026-11-04",
+          "notes": "https://github.com/storkme/msi-mpg-271qr-control; table decoded from MSI Gaming Intelligence MonitorControlLibrary.dll (October 2025 build)"
+        }
+      ]
+    },
+    "3B3531": {
+      "name": "MultiLogoDetectionReducingLevel",
+      "notes": "Feature id ';51'. SET 5b00;51000 CR GET 5800;51 CR",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "third-party-db",
+          "ref": "storkme/msi-mpg-271qr-control, docs/short-commands.md (MIT)",
+          "date": "2026-11-04",
+          "notes": "https://github.com/storkme/msi-mpg-271qr-control; table decoded from MSI Gaming Intelligence MonitorControlLibrary.dll (October 2025 build)"
+        }
+      ]
+    },
+    "3B3630": {
+      "name": "TaskbarDetection",
+      "notes": "Feature id ';60'. SET 5b00;60000 CR GET 5800;60 CR",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "third-party-db",
+          "ref": "storkme/msi-mpg-271qr-control, docs/short-commands.md (MIT)",
+          "date": "2026-11-04",
+          "notes": "https://github.com/storkme/msi-mpg-271qr-control; table decoded from MSI Gaming Intelligence MonitorControlLibrary.dll (October 2025 build)"
+        }
+      ]
+    },
+    "3B3631": {
+      "name": "TaskbarDetectionReducingLevel",
+      "notes": "Feature id ';61'. SET 5b00;61000 CR GET 5800;61 CR",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "third-party-db",
+          "ref": "storkme/msi-mpg-271qr-control, docs/short-commands.md (MIT)",
+          "date": "2026-11-04",
+          "notes": "https://github.com/storkme/msi-mpg-271qr-control; table decoded from MSI Gaming Intelligence MonitorControlLibrary.dll (October 2025 build)"
+        }
+      ]
+    },
+    "3B3730": {
+      "name": "BoundaryDetection",
+      "notes": "Feature id ';70'. SET 5b00;70000 CR GET 5800;70 CR",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "third-party-db",
+          "ref": "storkme/msi-mpg-271qr-control, docs/short-commands.md (MIT)",
+          "date": "2026-11-04",
+          "notes": "https://github.com/storkme/msi-mpg-271qr-control; table decoded from MSI Gaming Intelligence MonitorControlLibrary.dll (October 2025 build)"
+        }
+      ]
+    },
+    "3B3731": {
+      "name": "BoundaryDetectionReducingLevel",
+      "notes": "Feature id ';71'. SET 5b00;71000 CR GET 5800;71 CR",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "third-party-db",
+          "ref": "storkme/msi-mpg-271qr-control, docs/short-commands.md (MIT)",
+          "date": "2026-11-04",
+          "notes": "https://github.com/storkme/msi-mpg-271qr-control; table decoded from MSI Gaming Intelligence MonitorControlLibrary.dll (October 2025 build)"
+        }
+      ]
+    },
+    "3B3830": {
+      "name": "V_SplitDetection",
+      "notes": "Feature id ';80'. SET 5b00;80000 CR GET 5800;80 CR",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "third-party-db",
+          "ref": "storkme/msi-mpg-271qr-control, docs/short-commands.md (MIT)",
+          "date": "2026-11-04",
+          "notes": "https://github.com/storkme/msi-mpg-271qr-control; table decoded from MSI Gaming Intelligence MonitorControlLibrary.dll (October 2025 build)"
+        }
+      ]
+    },
+    "3B3831": {
+      "name": "V_SplitDetectionReducingLevel",
+      "notes": "Feature id ';81'. SET 5b00;81000 CR GET 5800;81 CR",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "third-party-db",
+          "ref": "storkme/msi-mpg-271qr-control, docs/short-commands.md (MIT)",
+          "date": "2026-11-04",
+          "notes": "https://github.com/storkme/msi-mpg-271qr-control; table decoded from MSI Gaming Intelligence MonitorControlLibrary.dll (October 2025 build)"
+        }
+      ]
+    },
+    "3B3930": {
+      "name": "ProtectNotice",
+      "notes": "Feature id ';90'. SET 5b00;90000 CR GET 5800;90 CR",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "third-party-db",
+          "ref": "storkme/msi-mpg-271qr-control, docs/short-commands.md (MIT)",
+          "date": "2026-11-04",
+          "notes": "https://github.com/storkme/msi-mpg-271qr-control; table decoded from MSI Gaming Intelligence MonitorControlLibrary.dll (October 2025 build)"
+        }
+      ]
+    },
+    "3C3030": {
+      "name": "GetAllFunc",
+      "notes": "Feature id '<00'. No SET. GET 5800<00 CR",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "third-party-db",
+          "ref": "storkme/msi-mpg-271qr-control, docs/short-commands.md (MIT)",
+          "date": "2026-11-04",
+          "notes": "https://github.com/storkme/msi-mpg-271qr-control; table decoded from MSI Gaming Intelligence MonitorControlLibrary.dll (October 2025 build)"
+        }
+      ]
+    },
+    "3C3130": {
+      "name": "GetAllBeh",
+      "notes": "Feature id '<10'. No SET. GET 5800<10 CR",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "third-party-db",
+          "ref": "storkme/msi-mpg-271qr-control, docs/short-commands.md (MIT)",
+          "date": "2026-11-04",
+          "notes": "https://github.com/storkme/msi-mpg-271qr-control; table decoded from MSI Gaming Intelligence MonitorControlLibrary.dll (October 2025 build)"
+        }
+      ]
+    }
+  },
+  "notes": [
+    "Facts (command ids and names) from an MIT-licensed community project that decoded the vendor library; see its docs for the long-command protocol.",
+    "Our own extraction of the current app found extra command names not in that table: PanelProtect, FactorySN, Perfessional (sic), GameTimerCounter1-4 (ids not recorded)."
+  ]
+}

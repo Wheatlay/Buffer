@@ -1,0 +1,796 @@
+{
+  "$schema": "../../../schema/monitor.schema.json",
+  "pnp_id": "PHLC29F",
+  "manufacturer_code": "PHL",
+  "manufacturer": "Philips",
+  "product_code": "C29F",
+  "variants": [
+    {
+      "model": "34M2C8600",
+      "aliases": [
+        "Philips Evnia 34M2C8600",
+        "Evnia 8000 34M2C8600",
+        "34M2C8600MV"
+      ],
+      "panel": "QD-OLED",
+      "mccs_version": "2.2",
+      "capabilities": "(prot(monitor)type(LCD)model(34M2C8600MV)cmds(01 02 03 07 0C E3 F3)vcp(02 04 05 08 0B 0C 10 12 14(02 04 05 06 07 08 0A 0B 0D ) 16 18 1A 52 54(00 01) 60(11 12 0F 15 21 22 2F 35 ) 62 6C 6E 70 72(50 64 78 8C A0) 86(01 0A 12 13 14 15 16 17 18 19 1A 1B 23)87 8D(01 02) A4 A5 AC AE B2 B6 C0 C6 C8 CA(01 02) CC(01 02 03 04 05 06 07 08 09 0A 0B 0C 0D 0E 12 14 16 17 1A 1E 24) D6(01 04 05) DA(00 02) DC(00 01 03 04 05 06 07 08 0B 0E 11 20 21 22 23 24 30 33 51 E2) DF E9(00 02) E0(01 02 03 05) E2A000(46 47 48 49 4A 4B) E2A001(00 01 02 03 04) E2A004(00 01 02) E2A006(00 01 02 03) E2A007(00 01) E2A008(00 01) E2A009(01 02 03 04 05 06 07) E2A00A E2A00B E2A00C E2A00D E2A00E E2A00F E2A010(00 01 02 03 04) E2A011(00 01 02 03 04) E2A012(00 01) E2A013(00 01) E2A015(00 01 02) E2A016(00 01) E2A017(00 01) E2A019(00 01 02 03 04 05 06 07) E2A01A(00 01 02 03 04 05 06 07 08 09 0A 0B 0C 0D) E2A01B(00 01 02 03) E2A01C(00 01 02) E2A01D(00 01 02) E2A020(02 03 04  0F) E2A024(00 01 02 03 04) E2A034(00 02 03 04) E2A035(00 02 03) E2A036(00 01) E2A038(01) E2A039 E2A040(00 01) E2A041(00 01 02) E2A042(30 31 32 33 34 35 36 37 38 39 3A 3B 3C 3D 3E 3F) E2A043(00 01) E2A044(00 01 02 03) EC(01 02 03) ED(00 01) F0(00 01) F2(00 01 02 03 04) F6(01) F7(42)FD FF)mswhql(1)asset_eep(40)mccs_ver(2.2))",
+      "codesets": [
+        "tpv-e2a0"
+      ],
+      "features": [
+        {
+          "code": "02",
+          "max": 2,
+          "verification": "responds"
+        },
+        {
+          "code": "04",
+          "max": 1,
+          "verification": "responds"
+        },
+        {
+          "code": "05",
+          "max": 1,
+          "verification": "responds"
+        },
+        {
+          "code": "08",
+          "max": 1,
+          "verification": "responds"
+        },
+        {
+          "code": "0B",
+          "max": 0,
+          "verification": "responds"
+        },
+        {
+          "code": "0C",
+          "max": 255,
+          "verification": "responds"
+        },
+        {
+          "code": "10",
+          "max": 100,
+          "verification": "responds"
+        },
+        {
+          "code": "12",
+          "max": 100,
+          "verification": "responds"
+        },
+        {
+          "code": "14",
+          "max": 13,
+          "allowed_values": [
+            "02",
+            "04",
+            "05",
+            "06",
+            "07",
+            "08",
+            "0A",
+            "0B",
+            "0D"
+          ],
+          "verification": "responds"
+        },
+        {
+          "code": "16",
+          "max": 100,
+          "verification": "responds"
+        },
+        {
+          "code": "18",
+          "max": 100,
+          "verification": "responds"
+        },
+        {
+          "code": "1A",
+          "max": 100,
+          "verification": "responds"
+        },
+        {
+          "code": "52",
+          "max": 100,
+          "verification": "responds"
+        },
+        {
+          "code": "54",
+          "max": 4,
+          "allowed_values": [
+            "00",
+            "01"
+          ],
+          "verification": "responds"
+        },
+        {
+          "code": "60",
+          "max": 13846,
+          "allowed_values": [
+            "11",
+            "12",
+            "0F",
+            "15",
+            "21",
+            "22",
+            "2F",
+            "35"
+          ],
+          "verification": "responds",
+          "notes": "Values follow MCCS: 0F DisplayPort-1, 11 HDMI-1, 12 HDMI-2. Others (15, 21, 22, 2F, 35) are non-standard; likely USB-C/DP variants, unconfirmed."
+        },
+        {
+          "code": "62",
+          "max": 100,
+          "verification": "responds"
+        },
+        {
+          "code": "6C",
+          "max": 100,
+          "verification": "responds"
+        },
+        {
+          "code": "6E",
+          "max": 100,
+          "verification": "responds"
+        },
+        {
+          "code": "70",
+          "max": 100,
+          "verification": "responds"
+        },
+        {
+          "code": "72",
+          "max": 160,
+          "allowed_values": [
+            "50",
+            "64",
+            "78",
+            "8C",
+            "A0"
+          ],
+          "verification": "responds"
+        },
+        {
+          "code": "86",
+          "max": 35,
+          "allowed_values": [
+            "01",
+            "0A",
+            "12",
+            "13",
+            "14",
+            "15",
+            "16",
+            "17",
+            "18",
+            "19",
+            "1A",
+            "1B",
+            "23"
+          ],
+          "verification": "responds"
+        },
+        {
+          "code": "87",
+          "max": 10,
+          "verification": "responds"
+        },
+        {
+          "code": "8D",
+          "max": 2,
+          "allowed_values": [
+            "01",
+            "02"
+          ],
+          "verification": "responds"
+        },
+        {
+          "code": "A4",
+          "verification": "listed"
+        },
+        {
+          "code": "A5",
+          "max": 512,
+          "verification": "responds"
+        },
+        {
+          "code": "AC",
+          "max": 3,
+          "verification": "responds"
+        },
+        {
+          "code": "AE",
+          "max": 65535,
+          "verification": "responds"
+        },
+        {
+          "code": "B2",
+          "max": 1,
+          "verification": "responds"
+        },
+        {
+          "code": "B6",
+          "max": 6,
+          "verification": "responds"
+        },
+        {
+          "code": "C0",
+          "verification": "listed"
+        },
+        {
+          "code": "C6",
+          "max": 255,
+          "verification": "responds"
+        },
+        {
+          "code": "C8",
+          "max": 0,
+          "verification": "responds"
+        },
+        {
+          "code": "CA",
+          "max": 2,
+          "allowed_values": [
+            "01",
+            "02"
+          ],
+          "verification": "responds"
+        },
+        {
+          "code": "CC",
+          "max": 36,
+          "allowed_values": [
+            "01",
+            "02",
+            "03",
+            "04",
+            "05",
+            "06",
+            "07",
+            "08",
+            "09",
+            "0A",
+            "0B",
+            "0C",
+            "0D",
+            "0E",
+            "12",
+            "14",
+            "16",
+            "17",
+            "1A",
+            "1E",
+            "24"
+          ],
+          "verification": "responds"
+        },
+        {
+          "code": "D6",
+          "max": 5,
+          "allowed_values": [
+            "01",
+            "04",
+            "05"
+          ],
+          "verification": "responds"
+        },
+        {
+          "code": "DA",
+          "max": 8,
+          "allowed_values": [
+            "00",
+            "02"
+          ],
+          "verification": "responds"
+        },
+        {
+          "code": "DC",
+          "max": 96,
+          "allowed_values": [
+            "00",
+            "01",
+            "03",
+            "04",
+            "05",
+            "06",
+            "07",
+            "08",
+            "0B",
+            "0E",
+            "11",
+            "20",
+            "21",
+            "22",
+            "23",
+            "24",
+            "30",
+            "33",
+            "51",
+            "E2"
+          ],
+          "verification": "responds"
+        },
+        {
+          "code": "DF",
+          "max": 65535,
+          "verification": "responds"
+        },
+        {
+          "code": "E9",
+          "max": 2,
+          "allowed_values": [
+            "00",
+            "02"
+          ],
+          "verification": "responds"
+        },
+        {
+          "code": "E0",
+          "max": 8,
+          "allowed_values": [
+            "01",
+            "02",
+            "03",
+            "05"
+          ],
+          "verification": "responds"
+        },
+        {
+          "code": "E2A000",
+          "max": 75,
+          "allowed_values": [
+            "46",
+            "47",
+            "48",
+            "49",
+            "4A",
+            "4B"
+          ],
+          "verification": "responds"
+        },
+        {
+          "code": "E2A001",
+          "max": 4,
+          "allowed_values": [
+            "00",
+            "01",
+            "02",
+            "03",
+            "04"
+          ],
+          "verification": "responds"
+        },
+        {
+          "code": "E2A004",
+          "max": 2,
+          "allowed_values": [
+            "00",
+            "01",
+            "02"
+          ],
+          "verification": "responds"
+        },
+        {
+          "code": "E2A006",
+          "max": 3,
+          "allowed_values": [
+            "00",
+            "01",
+            "02",
+            "03"
+          ],
+          "verification": "responds"
+        },
+        {
+          "code": "E2A007",
+          "max": 1,
+          "allowed_values": [
+            "00",
+            "01"
+          ],
+          "verification": "responds"
+        },
+        {
+          "code": "E2A008",
+          "max": 1,
+          "allowed_values": [
+            "00",
+            "01"
+          ],
+          "verification": "responds"
+        },
+        {
+          "code": "E2A009",
+          "max": 7,
+          "allowed_values": [
+            "01",
+            "02",
+            "03",
+            "04",
+            "05",
+            "06",
+            "07"
+          ],
+          "verification": "responds"
+        },
+        {
+          "code": "E2A00A",
+          "max": 100,
+          "verification": "responds"
+        },
+        {
+          "code": "E2A00B",
+          "max": 100,
+          "verification": "responds"
+        },
+        {
+          "code": "E2A00C",
+          "max": 5,
+          "verification": "responds"
+        },
+        {
+          "code": "E2A00D",
+          "max": 0,
+          "verification": "responds"
+        },
+        {
+          "code": "E2A00E",
+          "max": 100,
+          "verification": "responds"
+        },
+        {
+          "code": "E2A00F",
+          "max": 100,
+          "verification": "responds"
+        },
+        {
+          "code": "E2A010",
+          "max": 4,
+          "allowed_values": [
+            "00",
+            "01",
+            "02",
+            "03",
+            "04"
+          ],
+          "verification": "confirmed"
+        },
+        {
+          "code": "E2A011",
+          "max": 4,
+          "allowed_values": [
+            "00",
+            "01",
+            "02",
+            "03",
+            "04"
+          ],
+          "verification": "responds"
+        },
+        {
+          "code": "E2A012",
+          "max": 1,
+          "allowed_values": [
+            "00",
+            "01"
+          ],
+          "verification": "responds"
+        },
+        {
+          "code": "E2A013",
+          "max": 1,
+          "allowed_values": [
+            "00",
+            "01"
+          ],
+          "verification": "responds"
+        },
+        {
+          "code": "E2A015",
+          "max": 2,
+          "allowed_values": [
+            "00",
+            "01",
+            "02"
+          ],
+          "verification": "responds"
+        },
+        {
+          "code": "E2A016",
+          "max": 1,
+          "allowed_values": [
+            "00",
+            "01"
+          ],
+          "verification": "responds"
+        },
+        {
+          "code": "E2A017",
+          "max": 1,
+          "allowed_values": [
+            "00",
+            "01"
+          ],
+          "verification": "responds"
+        },
+        {
+          "code": "E2A019",
+          "max": 7,
+          "allowed_values": [
+            "00",
+            "01",
+            "02",
+            "03",
+            "04",
+            "05",
+            "06",
+            "07"
+          ],
+          "verification": "responds"
+        },
+        {
+          "code": "E2A01A",
+          "max": 13,
+          "allowed_values": [
+            "00",
+            "01",
+            "02",
+            "03",
+            "04",
+            "05",
+            "06",
+            "07",
+            "08",
+            "09",
+            "0A",
+            "0B",
+            "0C",
+            "0D"
+          ],
+          "verification": "responds"
+        },
+        {
+          "code": "E2A01B",
+          "max": 3,
+          "allowed_values": [
+            "00",
+            "01",
+            "02",
+            "03"
+          ],
+          "verification": "responds"
+        },
+        {
+          "code": "E2A01C",
+          "max": 2,
+          "allowed_values": [
+            "00",
+            "01",
+            "02"
+          ],
+          "verification": "responds"
+        },
+        {
+          "code": "E2A01D",
+          "max": 2,
+          "allowed_values": [
+            "00",
+            "01",
+            "02"
+          ],
+          "verification": "responds"
+        },
+        {
+          "code": "E2A020",
+          "max": 15,
+          "allowed_values": [
+            "02",
+            "03",
+            "04",
+            "0F"
+          ],
+          "verification": "responds"
+        },
+        {
+          "code": "E2A024",
+          "max": 2,
+          "allowed_values": [
+            "00",
+            "01",
+            "02",
+            "03",
+            "04"
+          ],
+          "verification": "responds"
+        },
+        {
+          "code": "E2A034",
+          "max": 4,
+          "allowed_values": [
+            "00",
+            "02",
+            "03",
+            "04"
+          ],
+          "verification": "responds"
+        },
+        {
+          "code": "E2A035",
+          "max": 3,
+          "allowed_values": [
+            "00",
+            "02",
+            "03"
+          ],
+          "verification": "confirmed"
+        },
+        {
+          "code": "E2A036",
+          "max": 1,
+          "allowed_values": [
+            "00",
+            "01"
+          ],
+          "verification": "responds",
+          "notes": "Name, values and flags come from data/codesets/tpv-e2a0.json. Write not yet confirmed on hardware."
+        },
+        {
+          "code": "E2A038",
+          "max": 1,
+          "allowed_values": [
+            "01"
+          ],
+          "verification": "responds"
+        },
+        {
+          "code": "E2A039",
+          "max": 16,
+          "verification": "responds"
+        },
+        {
+          "code": "E2A040",
+          "max": 1,
+          "allowed_values": [
+            "00",
+            "01"
+          ],
+          "verification": "responds"
+        },
+        {
+          "code": "E2A041",
+          "max": 2,
+          "allowed_values": [
+            "00",
+            "01",
+            "02"
+          ],
+          "verification": "responds"
+        },
+        {
+          "code": "E2A042",
+          "max": 2,
+          "allowed_values": [
+            "30",
+            "31",
+            "32",
+            "33",
+            "34",
+            "35",
+            "36",
+            "37",
+            "38",
+            "39",
+            "3A",
+            "3B",
+            "3C",
+            "3D",
+            "3E",
+            "3F"
+          ],
+          "verification": "responds",
+          "notes": "Reported max (2) disagrees with advertised values (30-3F)."
+        },
+        {
+          "code": "E2A043",
+          "max": 1,
+          "allowed_values": [
+            "00",
+            "01"
+          ],
+          "verification": "responds"
+        },
+        {
+          "code": "E2A044",
+          "max": 3,
+          "allowed_values": [
+            "00",
+            "01",
+            "02",
+            "03"
+          ],
+          "verification": "responds"
+        },
+        {
+          "code": "EC",
+          "max": 0,
+          "allowed_values": [
+            "01",
+            "02",
+            "03"
+          ],
+          "verification": "responds"
+        },
+        {
+          "code": "ED",
+          "max": 1,
+          "allowed_values": [
+            "00",
+            "01"
+          ],
+          "verification": "responds"
+        },
+        {
+          "code": "F0",
+          "max": 1,
+          "allowed_values": [
+            "00",
+            "01"
+          ],
+          "verification": "responds"
+        },
+        {
+          "code": "F2",
+          "max": 4,
+          "allowed_values": [
+            "00",
+            "01",
+            "02",
+            "03",
+            "04"
+          ],
+          "verification": "responds"
+        },
+        {
+          "code": "F6",
+          "allowed_values": [
+            "01"
+          ],
+          "verification": "listed"
+        },
+        {
+          "code": "F7",
+          "max": 257,
+          "allowed_values": [
+            "42"
+          ],
+          "verification": "responds"
+        },
+        {
+          "code": "FD",
+          "verification": "listed"
+        },
+        {
+          "code": "FF",
+          "verification": "listed"
+        }
+      ],
+      "notes": [
+        "Panel Refresh (E2A037), auto pixel refresh (E2A061) and the refresh counters (E2A054/E2A055) are not advertised and return a placeholder reply; treat them as unsupported on this model.",
+        "Shows as 'Generic PnP Monitor' in Windows; the dxva2 API reaches standard codes, extended E2A0 codes need raw I2C."
+      ],
+      "reports": [
+        {
+          "date": "2026-11-04",
+          "os": "Windows 11",
+          "gpu_vendor": "NVIDIA",
+          "connection": "DisplayPort",
+          "firmware": null,
+          "tool": "monitor-vcp 0.1.0",
+          "contributor": "Wheatlay"
+        }
+      ]
+    }
+  ]
+}

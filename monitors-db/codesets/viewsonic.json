@@ -1,0 +1,799 @@
+{
+  "$schema": "../../schema/codeset.schema.json",
+  "id": "viewsonic",
+  "vendor": "ViewSonic",
+  "brands": [
+    "ViewSonic",
+    "ViewSonic ELITE",
+    "ViewSonic ColorPro"
+  ],
+  "manufacturer_codes": [
+    "VSC"
+  ],
+  "summary": "ViewSonic meanings for vendor codes, from the four code tables in vDisplay Manager: XG gaming (Black Stabilization, PureXP, NightView, ScopeView, HDR, RGB lighting, BFI), VG business (battery, microphone noise reduction, energy saving), VP ColorPro (multi picture, PBP/PIP) and TD touch (touch modes). The same code can mean different things per product line. Only valid on ViewSonic monitors (EDID maker VSC).",
+  "wire_format": {
+    "get": {
+      "payload": "01 <code>",
+      "verification": "unverified"
+    },
+    "reply": {
+      "payload": "02 <err> <code> <type> <maxHi> <maxLo> <curHi> <curLo>",
+      "verification": "unverified"
+    },
+    "set": {
+      "payload": "03 <code> <valHi> <valLo>",
+      "verification": "unverified"
+    },
+    "transport_notes": "Standard MCCS framing. The vendor software also ships per-model capability strings and uses them to pick the table."
+  },
+  "items": {
+    "14": {
+      "name": "Select color preset",
+      "value_names": {
+        "01": "sRGB",
+        "02": "Panel Default",
+        "03": "CT 4500",
+        "04": "Warm",
+        "05": "Native",
+        "06": "Cool",
+        "08": "Bluish",
+        "0B": "User / Full Color Control",
+        "0C": "User 2",
+        "0D": "User 3",
+        "0E": "Adobe RGB",
+        "0F": "EBU",
+        "10": "SMPTE C",
+        "11": "Rec. 709",
+        "12": "DICOM SIM",
+        "13": "DCI-P3",
+        "14": "Rec. 2020",
+        "15": "Calibration CAL 1",
+        "16": "Calibration CAL 2",
+        "17": "Calibration CAL 3",
+        "1A": "Soft Proofing",
+        "1B": "D63",
+        "1C": "HDR",
+        "1D": "HDR_M",
+        "1E": "HDR_H"
+      },
+      "notes": "Union of the lists in the vendor software; a model accepts a subset.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "ViewSonic vDisplay Manager 4.1.0.0 (Windows, via Display Portal)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "21": {
+      "name": "Color Space",
+      "value_names": {
+        "01": "Auto",
+        "02": "RGB (0-255)",
+        "03": "RGB (16-235)",
+        "04": "YCC (0-255)",
+        "05": "YCC (16-235)"
+      },
+      "notes": "TD touch models.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "ViewSonic vDisplay Manager 4.1.0.0 (Windows, via Display Portal)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "25": {
+      "name": "Response Time",
+      "value_names": {
+        "01": "Standard",
+        "02": "Advanced",
+        "03": "Ultra Fast"
+      },
+      "notes": "TD touch models.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "ViewSonic vDisplay Manager 4.1.0.0 (Windows, via Display Portal)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "27": {
+      "name": "Resolution Notice",
+      "notes": "TD touch models.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "ViewSonic vDisplay Manager 4.1.0.0 (Windows, via Display Portal)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "2B": {
+      "name": "Power Indicator",
+      "notes": "VG/VX business, VP ColorPro, TD touch models.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "ViewSonic vDisplay Manager 4.1.0.0 (Windows, via Display Portal)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "33": {
+      "name": "Video Signal Auto Detect",
+      "notes": "VG/VX business, VP ColorPro models.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "ViewSonic vDisplay Manager 4.1.0.0 (Windows, via Display Portal)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "35": {
+      "name": "Intelligent Sensing Information",
+      "notes": "VG/VX business models.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "ViewSonic vDisplay Manager 4.1.0.0 (Windows, via Display Portal)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "60": {
+      "name": "Input source",
+      "value_names": {
+        "17": "USB-C 1",
+        "18": "USB-C 2",
+        "20": "USB-C 1 + C2"
+      },
+      "notes": "ViewSonic additions to MCCS: 17/18 USB-C, 20 both USB-C ports.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "ViewSonic vDisplay Manager 4.1.0.0 (Windows, via Display Portal)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "61": {
+      "name": "Signal Source List",
+      "notes": "VG/VX business, VP ColorPro models.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "ViewSonic vDisplay Manager 4.1.0.0 (Windows, via Display Portal)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "65": {
+      "name": "Display Mode",
+      "notes": "VG/VX business models.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "ViewSonic vDisplay Manager 4.1.0.0 (Windows, via Display Portal)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "6A": {
+      "name": "MIC NR Effect",
+      "notes": "VG/VX business models.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "ViewSonic vDisplay Manager 4.1.0.0 (Windows, via Display Portal)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "7D": {
+      "name": "Auto Power Off",
+      "value_names": {
+        "00": "Off",
+        "1E": "30 min",
+        "2D": "45 min",
+        "3C": "60 min",
+        "78": "120 min"
+      },
+      "notes": "TD touch models.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "ViewSonic vDisplay Manager 4.1.0.0 (Windows, via Display Portal)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "7F": {
+      "name": "Boot Up Screen",
+      "notes": "TD touch models.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "ViewSonic vDisplay Manager 4.1.0.0 (Windows, via Display Portal)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "8D": {
+      "name": "Audio mute (with microphone)",
+      "value_names": {
+        "01": "Mute audio",
+        "02": "Unmute audio",
+        "03": "Mute mic and audio",
+        "04": "Unmute mic, mute audio",
+        "05": "Mute mic, unmute audio",
+        "06": "Unmute mic and audio"
+      },
+      "notes": "ViewSonic extends MCCS 8D with microphone states (VG models with webcam/mic).",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "ViewSonic vDisplay Manager 4.1.0.0 (Windows, via Display Portal)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "96": {
+      "name": "PIP Sub Window Position",
+      "notes": "VP ColorPro models.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "ViewSonic vDisplay Manager 4.1.0.0 (Windows, via Display Portal)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "97": {
+      "name": "PIP Sub Window Size",
+      "notes": "VP ColorPro models.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "ViewSonic vDisplay Manager 4.1.0.0 (Windows, via Display Portal)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "A9": {
+      "name": "Moving Picture Response Time",
+      "notes": "VG/VX business models.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "ViewSonic vDisplay Manager 4.1.0.0 (Windows, via Display Portal)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "AA": {
+      "name": "Screen orientation",
+      "value_names": {
+        "01": "0",
+        "02": "90",
+        "03": "180",
+        "04": "270"
+      },
+      "notes": "VP ColorPro models.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "ViewSonic vDisplay Manager 4.1.0.0 (Windows, via Display Portal)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "DA": {
+      "name": "Overscan",
+      "notes": "TD touch models.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "ViewSonic vDisplay Manager 4.1.0.0 (Windows, via Display Portal)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "DB": {
+      "name": "Aspect Ratio",
+      "value_names": {
+        "01": "Full Screen",
+        "02": "4:3"
+      },
+      "notes": "TD touch models.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "ViewSonic vDisplay Manager 4.1.0.0 (Windows, via Display Portal)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "DC": {
+      "name": "Display application (picture mode)",
+      "value_names": {
+        "00": "Standard / Off",
+        "03": "Movie",
+        "05": "Game",
+        "30": "Game: FPS1",
+        "31": "Game: FPS2",
+        "32": "Game: RTS",
+        "33": "Game: MOBA",
+        "34": "Web",
+        "35": "Text",
+        "36": "MAC",
+        "37": "Designer: CAD/CAM",
+        "38": "Designer: Animation",
+        "39": "Designer: Video Edit",
+        "3A": "Retro",
+        "3B": "Photo",
+        "3C": "Landscape",
+        "3D": "Portrait",
+        "3E": "Mono",
+        "3F": "Realistic",
+        "40": "Vibrant",
+        "41": "Console",
+        "42": "Clarity Boost",
+        "43": "Magnifier",
+        "80": "Custom1",
+        "81": "Custom2",
+        "82": "Custom3"
+      },
+      "notes": "ViewSonic vendor values for MCCS DC; gaming models use 30/33/3F-41 and 80/81.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "ViewSonic vDisplay Manager 4.1.0.0 (Windows, via Display Portal)",
+          "date": "2026-11-04"
+        },
+        {
+          "type": "vendor-software",
+          "ref": "ViewSonic Gaming Display Controller 1.0.3.3 (Windows)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "DD": {
+      "name": "Color Temperature (new OSD)",
+      "value_names": {
+        "01": "Default",
+        "02": "D40",
+        "03": "D50",
+        "04": "D63",
+        "05": "D65",
+        "06": "D75",
+        "07": "D82",
+        "08": "D93",
+        "09": "D100",
+        "0A": "D115"
+      },
+      "notes": "VP ColorPro models.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "ViewSonic vDisplay Manager 4.1.0.0 (Windows, via Display Portal)",
+          "date": "2026-11-04"
+        }
+      ],
+      "test": {
+        "values": [
+          "02",
+          "05"
+        ]
+      }
+    },
+    "E0": {
+      "name": "Black Stabilization",
+      "notes": "XG gaming, VG/VX business models.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "ViewSonic vDisplay Manager 4.1.0.0 (Windows, via Display Portal)",
+          "date": "2026-11-04"
+        },
+        {
+          "type": "vendor-software",
+          "ref": "ViewSonic Gaming Display Controller 1.0.3.3 (Windows)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "E1": {
+      "name": "Advanced DCR",
+      "notes": "XG gaming, VG/VX business models.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "ViewSonic vDisplay Manager 4.1.0.0 (Windows, via Display Portal)",
+          "date": "2026-11-04"
+        },
+        {
+          "type": "vendor-software",
+          "ref": "ViewSonic Gaming Display Controller 1.0.3.3 (Windows)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "E2": {
+      "name": "Blue Light Filter",
+      "notes": "XG gaming, VG/VX business, VP ColorPro models.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "ViewSonic vDisplay Manager 4.1.0.0 (Windows, via Display Portal)",
+          "date": "2026-11-04"
+        },
+        {
+          "type": "vendor-software",
+          "ref": "ViewSonic Gaming Display Controller 1.0.3.3 (Windows)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "E3": {
+      "name": "Response Time",
+      "value_names": {
+        "00": "Standard",
+        "01": "Fast",
+        "02": "Faster",
+        "03": "Ultra Fast",
+        "04": "Fastest"
+      },
+      "notes": "XG gaming models. TD touch models: ECO Mode (00 Standard, 01 Optimize, 02 Conserve). Meaning depends on the product line; check the model before writing.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "ViewSonic vDisplay Manager 4.1.0.0 (Windows, via Display Portal)",
+          "date": "2026-11-04"
+        },
+        {
+          "type": "vendor-software",
+          "ref": "ViewSonic Gaming Display Controller 1.0.3.3 (Windows)",
+          "date": "2026-11-04"
+        }
+      ],
+      "test": {
+        "values": [
+          "02",
+          "00"
+        ]
+      }
+    },
+    "E5": {
+      "name": "Hertz Limiter",
+      "value_names": {
+        "00": "Native",
+        "01": "60Hz",
+        "02": "100Hz",
+        "03": "144Hz",
+        "04": "165Hz",
+        "05": "240Hz"
+      },
+      "notes": "XG gaming models.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "ViewSonic vDisplay Manager 4.1.0.0 (Windows, via Display Portal)",
+          "date": "2026-11-04"
+        },
+        {
+          "type": "vendor-software",
+          "ref": "ViewSonic Gaming Display Controller 1.0.3.3 (Windows)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "E6": {
+      "name": "VRR",
+      "notes": "XG gaming models.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "ViewSonic vDisplay Manager 4.1.0.0 (Windows, via Display Portal)",
+          "date": "2026-11-04"
+        },
+        {
+          "type": "vendor-software",
+          "ref": "ViewSonic Gaming Display Controller 1.0.3.3 (Windows)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "E7": {
+      "name": "HDR",
+      "value_names": {
+        "00": "Off",
+        "01": "Display HDR",
+        "02": "Cinematic HDR",
+        "03": "Gameplay HDR"
+      },
+      "notes": "XG gaming, VG/VX business models.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "ViewSonic vDisplay Manager 4.1.0.0 (Windows, via Display Portal)",
+          "date": "2026-11-04"
+        },
+        {
+          "type": "vendor-software",
+          "ref": "ViewSonic Gaming Display Controller 1.0.3.3 (Windows)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "E8": {
+      "name": "PureXP",
+      "value_names": {
+        "00": "Off",
+        "01": "Light",
+        "02": "Normal",
+        "03": "Extreme",
+        "04": "Ultra"
+      },
+      "notes": "XG gaming models. VP ColorPro models: Multi Picture (01 Off, 02 PIP, 03 PBP left-right, 04 PBP up-down, 05 Quad window). Meaning depends on the product line; check the model before writing.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "ViewSonic vDisplay Manager 4.1.0.0 (Windows, via Display Portal)",
+          "date": "2026-11-04"
+        },
+        {
+          "type": "vendor-software",
+          "ref": "ViewSonic Gaming Display Controller 1.0.3.3 (Windows)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "E9": {
+      "name": "NightView",
+      "notes": "XG gaming models.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "ViewSonic vDisplay Manager 4.1.0.0 (Windows, via Display Portal)",
+          "date": "2026-11-04"
+        },
+        {
+          "type": "vendor-software",
+          "ref": "ViewSonic Gaming Display Controller 1.0.3.3 (Windows)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "EA": {
+      "name": "ScopeView",
+      "notes": "XG gaming models.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "ViewSonic vDisplay Manager 4.1.0.0 (Windows, via Display Portal)",
+          "date": "2026-11-04"
+        },
+        {
+          "type": "vendor-software",
+          "ref": "ViewSonic Gaming Display Controller 1.0.3.3 (Windows)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "EC": {
+      "name": "Battery Information",
+      "value_names": {
+        "00": "Not charging",
+        "01": "Charging"
+      },
+      "notes": "VG/VX business models. Read-only.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "ViewSonic vDisplay Manager 4.1.0.0 (Windows, via Display Portal)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "ED": {
+      "name": "Adaptive Sync",
+      "notes": "XG gaming models.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "ViewSonic vDisplay Manager 4.1.0.0 (Windows, via Display Portal)",
+          "date": "2026-11-04"
+        },
+        {
+          "type": "vendor-software",
+          "ref": "ViewSonic Gaming Display Controller 1.0.3.3 (Windows)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "EE": {
+      "name": "RGB lighting",
+      "value_names": {
+        "00": "Disable",
+        "01": "Single Red",
+        "02": "Single Dark Green",
+        "03": "Single Blue",
+        "04": "Single ICE Blue",
+        "05": "Single Auto",
+        "06": "Breath Red",
+        "07": "Breath Dark Green",
+        "08": "Breath Blue",
+        "09": "Breath ICE Blue",
+        "10": "Breath Auto"
+      },
+      "notes": "XG gaming models.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "ViewSonic vDisplay Manager 4.1.0.0 (Windows, via Display Portal)",
+          "date": "2026-11-04"
+        },
+        {
+          "type": "vendor-software",
+          "ref": "ViewSonic Gaming Display Controller 1.0.3.3 (Windows)",
+          "date": "2026-11-04"
+        }
+      ],
+      "test": {
+        "values": [
+          "01",
+          "00"
+        ],
+        "question": "Did the RGB lighting on the monitor change (for example to red)?"
+      }
+    },
+    "F3": {
+      "name": "PBP/PIP Setup",
+      "notes": "VP ColorPro models.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "ViewSonic vDisplay Manager 4.1.0.0 (Windows, via Display Portal)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "F5": {
+      "name": "Energy Saving",
+      "value_names": {
+        "01": "Off",
+        "02": "On"
+      },
+      "notes": "VG/VX business, VP ColorPro models.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "ViewSonic vDisplay Manager 4.1.0.0 (Windows, via Display Portal)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "F7": {
+      "name": "Sleep",
+      "notes": "TD touch models.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "ViewSonic vDisplay Manager 4.1.0.0 (Windows, via Display Portal)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "FA": {
+      "name": "BFI (black frame insertion)",
+      "notes": "XG gaming models. VG/VX business models: Audio Input. TD touch models: Touch Disable. Meaning depends on the product line; check the model before writing.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "ViewSonic vDisplay Manager 4.1.0.0 (Windows, via Display Portal)",
+          "date": "2026-11-04"
+        },
+        {
+          "type": "vendor-software",
+          "ref": "ViewSonic Gaming Display Controller 1.0.3.3 (Windows)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "FB": {
+      "name": "Single Point Touch",
+      "notes": "TD touch models.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "ViewSonic vDisplay Manager 4.1.0.0 (Windows, via Display Portal)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "FC": {
+      "name": "Glove Touch Mode",
+      "notes": "TD touch models.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "ViewSonic vDisplay Manager 4.1.0.0 (Windows, via Display Portal)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "FD": {
+      "name": "Water Resistant Touch Mode",
+      "notes": "TD touch models.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "ViewSonic vDisplay Manager 4.1.0.0 (Windows, via Display Portal)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "FE": {
+      "name": "Pen Touch Mode",
+      "notes": "TD touch models.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "ViewSonic vDisplay Manager 4.1.0.0 (Windows, via Display Portal)",
+          "date": "2026-11-04"
+        }
+      ]
+    }
+  },
+  "notes": [
+    "Extracted from code-to-name and value tables in vDisplayManager.exe (found with Ghidra and an objdump pairing script). Facts only; no vendor code is included.",
+    "Value lists are matched to codes by order in the vendor's initialiser; lists whose code could not be matched with certainty are left out.",
+    "Gaming Display Controller 1.0.3.3 (32-bit build of the same module) carries identical XG, VG, VP and TD tables; it adds no codes."
+  ]
+}

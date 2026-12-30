@@ -1,0 +1,498 @@
+{
+  "$schema": "../../schema/codeset.schema.json",
+  "id": "mccs",
+  "vendor": "VESA",
+  "summary": "Standard single-byte VCP codes from the VESA Monitor Control Command Set (MCCS 2.x). Every DDC/CI monitor uses these; names here are the default for all models. Reachable through Windows dxva2, ddcutil, ControlMyMonitor and similar tools.",
+  "wire_format": {
+    "get": {
+      "payload": "01 <code>",
+      "verification": "verified"
+    },
+    "reply": {
+      "payload": "02 <err> <code> <type> <maxHi> <maxLo> <curHi> <curLo>",
+      "verification": "verified"
+    },
+    "set": {
+      "payload": "03 <code> <valHi> <valLo>",
+      "verification": "verified"
+    }
+  },
+  "items": {
+    "02": {
+      "name": "New control value",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "standard",
+          "ref": "VESA MCCS 2.2"
+        }
+      ]
+    },
+    "04": {
+      "name": "Restore factory defaults",
+      "flags": [
+        "destructive"
+      ],
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "standard",
+          "ref": "VESA MCCS 2.2"
+        }
+      ]
+    },
+    "05": {
+      "name": "Restore factory brightness/contrast",
+      "flags": [
+        "destructive"
+      ],
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "standard",
+          "ref": "VESA MCCS 2.2"
+        }
+      ]
+    },
+    "06": {
+      "name": "Restore factory geometry",
+      "flags": [
+        "destructive"
+      ],
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "standard",
+          "ref": "VESA MCCS 2.2"
+        }
+      ]
+    },
+    "08": {
+      "name": "Restore factory color",
+      "flags": [
+        "destructive"
+      ],
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "standard",
+          "ref": "VESA MCCS 2.2"
+        }
+      ]
+    },
+    "0B": {
+      "name": "Color temperature increment",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "standard",
+          "ref": "VESA MCCS 2.2"
+        }
+      ]
+    },
+    "0C": {
+      "name": "Color temperature request",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "standard",
+          "ref": "VESA MCCS 2.2"
+        }
+      ]
+    },
+    "10": {
+      "name": "Brightness",
+      "status": "confirmed",
+      "sources": [
+        {
+          "type": "standard",
+          "ref": "VESA MCCS 2.2"
+        },
+        {
+          "type": "hardware-test",
+          "ref": "monitor-vcp set on DEL4073: set 20 (was 70), screen visibly dimmed; restored 70",
+          "date": "2026-11-04"
+        }
+      ],
+      "confirmed_on": [
+        "DEL4073"
+      ]
+    },
+    "12": {
+      "name": "Contrast",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "standard",
+          "ref": "VESA MCCS 2.2"
+        }
+      ]
+    },
+    "14": {
+      "name": "Color preset",
+      "value_names": {
+        "01": "sRGB",
+        "02": "Native",
+        "03": "4000 K",
+        "04": "5000 K",
+        "05": "6500 K",
+        "06": "7500 K",
+        "07": "8200 K",
+        "08": "9300 K",
+        "09": "10000 K",
+        "0A": "11500 K",
+        "0B": "User 1",
+        "0C": "User 2",
+        "0D": "User 3"
+      },
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "standard",
+          "ref": "VESA MCCS 2.2"
+        }
+      ]
+    },
+    "16": {
+      "name": "Red gain",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "standard",
+          "ref": "VESA MCCS 2.2"
+        }
+      ]
+    },
+    "18": {
+      "name": "Green gain",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "standard",
+          "ref": "VESA MCCS 2.2"
+        }
+      ]
+    },
+    "1A": {
+      "name": "Blue gain",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "standard",
+          "ref": "VESA MCCS 2.2"
+        }
+      ]
+    },
+    "52": {
+      "name": "Active control",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "standard",
+          "ref": "VESA MCCS 2.2"
+        }
+      ]
+    },
+    "54": {
+      "name": "Performance preservation",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "standard",
+          "ref": "VESA MCCS 2.2"
+        }
+      ]
+    },
+    "60": {
+      "name": "Input source",
+      "value_names": {
+        "01": "VGA-1",
+        "02": "VGA-2",
+        "03": "DVI-1",
+        "04": "DVI-2",
+        "0F": "DisplayPort-1",
+        "10": "DisplayPort-2",
+        "11": "HDMI-1",
+        "12": "HDMI-2"
+      },
+      "notes": "Many vendors use extra non-standard values (e.g. USB-C). Check the model file.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "standard",
+          "ref": "VESA MCCS 2.2"
+        }
+      ]
+    },
+    "62": {
+      "name": "Speaker volume",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "standard",
+          "ref": "VESA MCCS 2.2"
+        }
+      ]
+    },
+    "6C": {
+      "name": "Red black level",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "standard",
+          "ref": "VESA MCCS 2.2"
+        }
+      ]
+    },
+    "6E": {
+      "name": "Green black level",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "standard",
+          "ref": "VESA MCCS 2.2"
+        }
+      ]
+    },
+    "70": {
+      "name": "Blue black level",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "standard",
+          "ref": "VESA MCCS 2.2"
+        }
+      ]
+    },
+    "72": {
+      "name": "Gamma",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "standard",
+          "ref": "VESA MCCS 2.2"
+        }
+      ]
+    },
+    "86": {
+      "name": "Display scaling",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "standard",
+          "ref": "VESA MCCS 2.2"
+        }
+      ]
+    },
+    "87": {
+      "name": "Sharpness",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "standard",
+          "ref": "VESA MCCS 2.2"
+        }
+      ]
+    },
+    "8D": {
+      "name": "Audio mute",
+      "value_names": {
+        "01": "muted",
+        "02": "unmuted"
+      },
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "standard",
+          "ref": "VESA MCCS 2.2"
+        }
+      ]
+    },
+    "A4": {
+      "name": "Window mask control",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "standard",
+          "ref": "VESA MCCS 2.2"
+        }
+      ]
+    },
+    "A5": {
+      "name": "Window select",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "standard",
+          "ref": "VESA MCCS 2.2"
+        }
+      ]
+    },
+    "AA": {
+      "name": "Screen orientation",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "standard",
+          "ref": "VESA MCCS 2.2"
+        }
+      ]
+    },
+    "AC": {
+      "name": "Horizontal frequency",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "standard",
+          "ref": "VESA MCCS 2.2"
+        }
+      ]
+    },
+    "AE": {
+      "name": "Vertical frequency",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "standard",
+          "ref": "VESA MCCS 2.2"
+        }
+      ]
+    },
+    "B2": {
+      "name": "Flat panel sub-pixel layout",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "standard",
+          "ref": "VESA MCCS 2.2"
+        }
+      ]
+    },
+    "B6": {
+      "name": "Display technology type",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "standard",
+          "ref": "VESA MCCS 2.2"
+        }
+      ]
+    },
+    "C0": {
+      "name": "Display usage time",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "standard",
+          "ref": "VESA MCCS 2.2"
+        }
+      ]
+    },
+    "C6": {
+      "name": "Application enable key",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "standard",
+          "ref": "VESA MCCS 2.2"
+        }
+      ]
+    },
+    "C8": {
+      "name": "Display controller type",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "standard",
+          "ref": "VESA MCCS 2.2"
+        }
+      ]
+    },
+    "C9": {
+      "name": "Display firmware level",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "standard",
+          "ref": "VESA MCCS 2.2"
+        }
+      ]
+    },
+    "CA": {
+      "name": "OSD / button control",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "standard",
+          "ref": "VESA MCCS 2.2"
+        }
+      ]
+    },
+    "CC": {
+      "name": "OSD language",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "standard",
+          "ref": "VESA MCCS 2.2"
+        }
+      ]
+    },
+    "D6": {
+      "name": "Power mode",
+      "value_names": {
+        "01": "on",
+        "02": "standby",
+        "03": "suspend",
+        "04": "off",
+        "05": "off (as power button)"
+      },
+      "flags": [
+        "power"
+      ],
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "standard",
+          "ref": "VESA MCCS 2.2"
+        }
+      ]
+    },
+    "DA": {
+      "name": "Scan mode",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "standard",
+          "ref": "VESA MCCS 2.2"
+        }
+      ]
+    },
+    "DC": {
+      "name": "Display mode (picture preset)",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "standard",
+          "ref": "VESA MCCS 2.2"
+        }
+      ]
+    },
+    "DF": {
+      "name": "VCP version",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "standard",
+          "ref": "VESA MCCS 2.2"
+        }
+      ]
+    }
+  },
+  "sources": [
+    "VESA Monitor Control Command Set (MCCS) Standard, version 2.2"
+  ],
+  "notes": [
+    "Codes E0-FF are reserved for manufacturers. Their meaning is defined per code set file or per model."
+  ]
+}

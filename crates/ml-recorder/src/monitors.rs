@@ -20,8 +20,11 @@ use std::{
 /// An input or a refresh rate nobody confirmed is left again after this time: the picture may be gone and the page with it.
 const KEEP: Duration = Duration::from_secs(15);
 
-/// Where confirmed settings go when the user shares them; empty = there is no such place yet, and nobody is asked.
-const SHARE_URL: &str = "";
+/// Where confirmed settings go when the user shares them (`services/monitor-reports`); empty = there is no such place yet:
+/// nobody is asked and nothing is fetched.
+const SERVICE: &str = include_str!("../../../monitors-db/service.txt").trim_ascii();
+/// What everybody's answers add up to, after somebody looked at them.
+const LIST_URL: &str = "https://wheatlay.github.io/Buffer/monitors.json";
 
 type Names = BTreeMap<String, BTreeMap<String, String>>;
 
@@ -37,10 +40,14 @@ struct File {
     caps: BTreeMap<String, String>,
     /// model -> code -> value -> the user's name for it
     names: BTreeMap<String, Names>,
+    /// monitor -> the user's name for it; never shared
+    titles: BTreeMap<String, String>,
     /// model -> values of the picture mode the shortcut goes through; none = all that have a name
     cycle: BTreeMap<String, Vec<u16>>,
     /// model -> code -> the user saw it work, or not
     tried: BTreeMap<String, BTreeMap<String, bool>>,
+    /// device path of a monitor taken off the desktop -> how all of them stood before
+    places: BTreeMap<String, Vec<desktop::Place>>,
     /// models the "off" shortcut leaves alone
     stay_on: Vec<String>,
     /// the user's answer to "help others with this monitor?"; None = not asked yet
@@ -51,7 +58,7 @@ struct File {
 
 impl Default for File {
     fn default() -> Self {
-        File { enabled: false, link: true, step: 10, caps: BTreeMap::new(), names: BTreeMap::new(), cycle: BTreeMap::new(), tried: BTreeMap::new(), stay_on: vec![], share: None, outbox: vec![] }
+        File { enabled: false, link: true, step: 10, caps: BTreeMap::new(), names: BTreeMap::new(), titles: BTreeMap::new(), cycle: BTreeMap::new(), tried: BTreeMap::new(), places: BTreeMap::new(), stay_on: vec![], share: None, outbox: vec![] }
     }
 }
 
@@ -83,6 +90,11 @@ enum Job {
     /// refresh rate; `keep` = also after a restart
     Rate { key: String, hz: u32, keep: bool },
     Hdr { key: String, on: bool },
+    /// off the desktop: Windows does not use it any more; and back, by its device path
+    Away(String),
+    Back(String),
+    /// it stays away after a restart too
+    Stay,
 }
 
 /// What a trial goes back to.
@@ -90,6 +102,7 @@ enum Job {
 enum Old {
     Input(u16),
     Rate(u32),
+    Away(String),
 }
 
 #[derive(Default)]
@@ -98,6 +111,8 @@ struct St {
     quit: bool,
     done: bool,
     mons: Vec<Mon>,
+    /// plugged in, but not on the desktop: (device path, name)
+    idle: Vec<(String, String)>,
     /// looked for monitors at least once
     ready: bool,
     jobs: Vec<Job>,
@@ -134,7 +149,7 @@ pub fn init() {
     let hub = Arc::new(Hub { st: Mutex::new(St { file, ..St::default() }), cv: Condvar::new() });
     let h = hub.clone();
     thread::Builder::new().name("monitors".into()).spawn(move || run(&h)).expect("spawn monitors thread");
-    if !SHARE_URL.is_empty() {
+    if !SERVICE.is_empty() {
         let h = hub.clone();
         thread::Builder::new().name("monitors share".into()).spawn(move || post(&h)).expect("spawn share thread");
     }
@@ -146,16 +161,24 @@ pub fn init() {
 /// What others learn from: which model, the list of codes it sends itself, which setting worked, and names given to its
 /// values. No serial number (it is never read), no name of a PC or a person, no current settings.
 fn report(f: &File, m: &Mon, code: &str, extra: Value) -> Value {
-    let mut v = json!({ "v": 1, "pnp": m.pnp, "model": m.name, "capabilities": f.caps.get(&m.pnp), "code": code });
+    let model: String = m.name.chars().filter(|c| c.is_ascii_alphanumeric() || " ._()+/-".contains(*c)).take(48).collect();
+    let mut v = json!({ "v": 1, "pnp": m.pnp, "model": model.trim(), "capabilities": f.caps.get(&m.pnp), "code": code });
     for (k, x) in extra.as_object().into_iter().flatten() {
         v[k] = x.clone();
     }
     v
 }
 
-/// Puts a report into the outbox, once.
+/// Whether a name for this value may be shared: only for a mode no list has a name for. What somebody calls an input
+/// ("Anna's PS5") or a mode that has a name already is theirs.
+fn helps(m: &Mon, code: &str, v: &str) -> bool {
+    let v = u16::from_str_radix(v, 16).ok();
+    code != "60" && m.settings.iter().any(|s| s.code == code && s.choices.iter().any(|c| Some(c.v) == v && c.name.is_none()))
+}
+
+/// Puts a report into the outbox, once. Without the monitor's own list there is nothing to check it against.
 fn tell(f: &mut File, v: Value) {
-    if f.share == Some(true) && !f.outbox.contains(&v) && f.outbox.len() < 200 {
+    if f.share == Some(true) && v["capabilities"].is_string() && !f.outbox.contains(&v) && f.outbox.len() < 200 {
         f.outbox.push(v);
     }
 }
@@ -169,40 +192,71 @@ fn all_reports(st: &St) -> Vec<Value> {
             out.push(report(f, m, code, json!({ "works": true })));
         }
         for (code, names) in f.names.get(&m.pnp).into_iter().flatten() {
-            out.extend(names.iter().map(|(v, n)| report(f, m, code, json!({ "value": v, "name": n }))));
+            out.extend(names.iter().filter(|(v, _)| helps(m, code, v)).map(|(v, n)| report(f, m, code, json!({ "value": v, "name": n }))));
         }
     }
+    out.retain(|r| r["capabilities"].is_string());
     out
 }
 
+/// The answer to a report, or the text of a page. Through curl.exe, which every Windows has.
+fn curl(args: &[&str], body: Option<&str>) -> Option<String> {
+    use std::{io::Write, os::windows::process::CommandExt, process::{Command, Stdio}};
+    let mut c = Command::new("curl.exe").args(["-sS", "--proto", "=https", "--max-time", "20"]).args(args)
+        .stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::null()).creation_flags(0x0800_0000).spawn().ok()?;
+    // over stdin: an argument would lose letters like "ł" on the way
+    c.stdin.take()?.write_all(body.unwrap_or("").as_bytes()).ok()?;
+    let o = c.wait_with_output().ok()?;
+    if o.status.success() { String::from_utf8(o.stdout).ok() } else { None }
+}
+
+/// Whether a report leaves the outbox after this answer. A refused one never gets better; a busy service does.
+fn settled(status: &str) -> bool {
+    status == "204" || (status.starts_with('4') && !["408", "429"].contains(&status))
+}
+
+/// The list of confirmed settings, a week old at most.
+fn refresh() -> bool {
+    let file = crate::config::data_dir().join("monitors-confirmed.json");
+    let fresh = std::fs::metadata(&file).and_then(|m| m.modified()).is_ok_and(|t| t.elapsed().is_ok_and(|e| e < Duration::from_secs(7 * 86400)));
+    if fresh {
+        return true;
+    }
+    match curl(&["--fail", "--max-filesize", "2000000", LIST_URL], None) {
+        Some(t) if ml_monitors::db::learn(&t) => std::fs::write(&file, t).is_ok(),
+        _ => false,
+    }
+}
+
 fn post(h: &Hub) {
-    use std::os::windows::process::CommandExt;
+    if let Ok(t) = std::fs::read_to_string(crate::config::data_dir().join("monitors-confirmed.json")) {
+        ml_monitors::db::learn(&t);
+    }
+    let url = format!("{SERVICE}/v1/report");
+    let (mut look, mut send) = (Instant::now(), Instant::now());
     loop {
-        let one = {
+        let (on, one) = {
             let st = h.st.lock().unwrap();
             if st.quit {
                 return;
             }
-            if st.file.share == Some(true) { st.file.outbox.first().cloned() } else { None }
+            (st.file.enabled, if st.file.share == Some(true) { st.file.outbox.first().cloned() } else { None })
         };
-        let mut wait = Duration::from_secs(20);
-        if let Some(v) = one {
-            let sent = std::process::Command::new("curl.exe")
-                .args(["-sS", "--fail", "--max-time", "20", "-H", "Content-Type: application/json", "--data-binary", &v.to_string(), SHARE_URL])
-                .creation_flags(0x0800_0000)
-                .output()
-                .is_ok_and(|o| o.status.success());
-            if sent {
+        if on && Instant::now() >= look {
+            look = Instant::now() + Duration::from_secs(if refresh() { 6 * 3600 } else { 3600 });
+        }
+        if let Some(v) = one.filter(|_| Instant::now() >= send) {
+            let status = curl(&["-o", "NUL", "-w", "%{http_code}", "-H", "Content-Type: application/json", "--data-binary", "@-", &url], Some(&v.to_string()));
+            let gone = status.as_deref().is_some_and(settled);
+            if gone {
                 let mut st = h.st.lock().unwrap();
                 st.file.outbox.retain(|x| *x != v);
                 save(&st.file);
-                wait = Duration::from_secs(2);
-            } else {
-                wait = Duration::from_secs(600);
             }
+            send = Instant::now() + Duration::from_secs(if gone { 3 } else { 600 });
         }
         let st = h.st.lock().unwrap();
-        drop(h.cv.wait_timeout_while(st, wait, |s| !s.quit));
+        drop(h.cv.wait_timeout_while(st, Duration::from_secs(5), |s| !s.quit));
     }
 }
 
@@ -263,8 +317,9 @@ fn look(h: &Hub, old: &mut Vec<Display>) {
         mons.push(Mon { key: d.key.clone(), pnp: d.pnp.clone(), name: ml_monitors::db::name(&d.pnp).unwrap_or_else(|| d.name.clone()), rect: d.rect, main: d.main, deep, off, hz: 0, rates: vec![], hdr: None, settings, full: false, error: error.into() });
     }
     *old = all;
+    let idle = desktop::idle();
     let mut st = h.st.lock().unwrap();
-    st.mons = mons;
+    (st.mons, st.idle) = (mons, idle);
     drop(st);
     windows(h, old);
     let mut st = h.st.lock().unwrap();
@@ -343,6 +398,13 @@ fn run(h: &Hub) {
             if was_on {
                 all.clear();
                 let mut st = h.st.lock().unwrap();
+                // nobody is left to bring it back later
+                if let Some((_, Old::Away(path), _)) = st.trial.take() {
+                    let was = st.file.places.get(&path).cloned().unwrap_or_default();
+                    drop(st);
+                    let _ = desktop::connect(&path, &was);
+                    st = h.st.lock().unwrap();
+                }
                 (st.mons, st.ready, st.trial, st.refused) = (vec![], false, None, None);
                 st.jobs.clear();
                 was_on = false;
@@ -359,6 +421,11 @@ fn run(h: &Hub) {
             looked = Instant::now();
             let now = display::signature();
             let again = std::mem::take(&mut h.st.lock().unwrap().again);
+            // one that is not on the desktop leaves no other sign when it is unplugged
+            if asked && !h.st.lock().unwrap().idle.is_empty() {
+                let idle = desktop::idle();
+                h.st.lock().unwrap().idle = idle;
+            }
             if !was_on || again || now != seen {
                 if was_on && !again {
                     // Windows is still rearranging things
@@ -380,6 +447,7 @@ fn run(h: &Hub) {
                 continue;
             }
             Some((key, Old::Rate(hz), _)) => h.st.lock().unwrap().jobs.push(Job::Rate { key, hz, keep: false }),
+            Some((_, Old::Away(path), _)) => h.st.lock().unwrap().jobs.push(Job::Back(path)),
             None => {}
         }
         match job {
@@ -405,6 +473,45 @@ fn run(h: &Hub) {
                 // the monitor takes a moment to change over, and has other values in HDR
                 thread::sleep(Duration::from_millis(1500));
                 look(h, &mut all);
+                continue;
+            }
+            Some(Job::Away(key)) => {
+                let Some(path) = all.iter().find(|d| d.key == key).map(|d| d.path.clone()) else { continue };
+                let was = desktop::layout();
+                let r = desktop::disconnect(&path);
+                log(&format!("monitor {key}: off the desktop {r:?}"));
+                {
+                    let mut st = h.st.lock().unwrap();
+                    if r.is_ok() {
+                        st.file.places.insert(path.clone(), was);
+                        save(&st.file);
+                        st.trial = Some((key, Old::Away(path), Instant::now()));
+                    } else {
+                        st.refused = Some((key, "away".into()));
+                    }
+                }
+                thread::sleep(Duration::from_millis(800));
+                seen = display::signature();
+                look(h, &mut all);
+                continue;
+            }
+            Some(Job::Back(path)) => {
+                let was = h.st.lock().unwrap().file.places.get(&path).cloned().unwrap_or_default();
+                let r = desktop::connect(&path, &was);
+                log(&format!("monitor back on the desktop: {r:?}"));
+                if r.is_err() {
+                    h.st.lock().unwrap().refused = Some((path, "away".into()));
+                }
+                // it wakes up first
+                thread::sleep(Duration::from_millis(2500));
+                seen = display::signature();
+                look(h, &mut all);
+                continue;
+            }
+            Some(Job::Stay) => {
+                if let Err(e) = desktop::keep() {
+                    log(&format!("monitors: {e}"));
+                }
                 continue;
             }
             Some(Job::Full(key)) => {
@@ -521,6 +628,11 @@ fn called(f: &File, pnp: &str, s: &Setting, v: u16) -> Option<String> {
     own.cloned().or_else(|| s.choices.iter().find(|c| c.v == v).and_then(|c| c.name.clone()))
 }
 
+/// What the user calls the monitor, else its model.
+fn title(f: &File, m: &Mon) -> String {
+    f.titles.get(&m.key).unwrap_or(&m.name).clone()
+}
+
 fn cycle(f: &File, m: &Mon) -> Vec<u16> {
     let Some(s) = mode_code(&m.settings) else { return vec![] };
     match f.cycle.get(&m.pnp).filter(|c| !c.is_empty()) {
@@ -568,7 +680,7 @@ pub fn step(shared: &Shared, up: bool) {
                 brighten(&mut st, &key, to);
                 h.cv.notify_all();
                 let link = st.file.link;
-                let each: Vec<String> = st.mons.iter().filter(|m| link || m.key == key).filter_map(|m| brightness(m).map(|b| format!("{} {}%", m.name, b.0 as u32 * 100 / b.1 as u32))).collect();
+                let each: Vec<String> = st.mons.iter().filter(|m| link || m.key == key).filter_map(|m| brightness(m).map(|b| format!("{} {}%", title(&st.file, m), b.0 as u32 * 100 / b.1 as u32))).collect();
                 (pct(&st), each.join(" · "))
             }))
         }
@@ -596,7 +708,7 @@ pub fn next_mode(shared: &Shared) {
                 let next = *list.get(at.map_or(0, |i| (i + 1) % list.len()))?;
                 want(&mut st, &m.key, Code::parse(&s.code)?, next);
                 h.cv.notify_all();
-                Some((called(&st.file, &m.pnp, s, next).unwrap_or_else(|| format!("{next:02X}")), m.name))
+                Some((called(&st.file, &m.pnp, s, next).unwrap_or_else(|| format!("{next:02X}")), title(&st.file, &m)))
             }))
         }
     };
@@ -639,15 +751,22 @@ fn view(st: &St) -> Value {
                 c["name"] = json!(called(f, &m.pnp, s, n));
                 c["own"] = json!(f.names.get(&m.pnp).and_then(|x| x.get(&s.code)).is_some_and(|x| x.contains_key(&format!("{n:02X}"))));
             }
+            // the list of confirmed ones may be newer than this reading
+            v["confirmed"] = json!(s.confirmed || Code::parse(&s.code).is_some_and(|c| ml_monitors::db::confirmed(&m.pnp, c)));
             v["tried"] = json!(tried.and_then(|t| t.get(&s.code)));
             v
         }).collect();
-        json!({ "key": m.key, "pnp": m.pnp, "name": m.name, "rect": [m.rect.0, m.rect.1, m.rect.2, m.rect.3], "main": m.main, "deep": m.deep, "full": m.full, "error": m.error,
+        json!({ "key": m.key, "pnp": m.pnp, "name": title(f, m), "model": m.name, "rect": [m.rect.0, m.rect.1, m.rect.2, m.rect.3], "main": m.main, "deep": m.deep, "full": m.full, "error": m.error,
             "off": m.off.is_some(), "hz": m.hz, "rates": m.rates, "hdr": m.hdr, "stays": f.stay_on.contains(&m.pnp), "mode": mode_code(&m.settings).map(|s| &s.code), "cycle": cycle(f, m), "settings": settings })
     }).collect();
-    json!({ "ok": true, "enabled": f.enabled, "link": f.link, "step": f.step, "ready": st.ready, "monitors": mons, "can_share": !SHARE_URL.is_empty(), "share": f.share,
+    let idle: Vec<Value> = st.idle.iter().map(|(path, name)| {
+        let pnp = path.split('#').nth(1).unwrap_or("");
+        let name = f.titles.get(pnp).cloned().or_else(|| ml_monitors::db::name(pnp)).unwrap_or_else(|| if name.is_empty() { pnp.into() } else { name.clone() });
+        json!({ "path": path, "name": name })
+    }).collect();
+    json!({ "ok": true, "enabled": f.enabled, "link": f.link, "step": f.step, "ready": st.ready, "monitors": mons, "idle": idle, "can_share": !SERVICE.is_empty(), "share": f.share,
         "refused": st.refused.as_ref().map(|r| json!({ "key": r.0, "code": r.1 })),
-        "trial": st.trial.as_ref().map(|t| json!({ "key": t.0, "what": if matches!(t.1, Old::Rate(_)) { "hz" } else { "input" }, "left": KEEP.saturating_sub(t.2.elapsed()).as_secs() })) })
+        "trial": st.trial.as_ref().map(|t| json!({ "key": t.0, "what": match t.1 { Old::Rate(_) => "hz", Old::Input(_) => "input", Old::Away(_) => "away" }, "left": KEEP.saturating_sub(t.2.elapsed()).as_secs() })) })
 }
 
 pub fn command(cmd: &str, arg: &str) -> Value {
@@ -708,6 +827,7 @@ pub fn command(cmd: &str, arg: &str) -> Value {
         }
         "mon-keep" => {
             match (st.trial.take(), q["keep"] == json!(true)) {
+                (Some((_, Old::Away(path), _)), keep) => st.jobs.push(if keep { Job::Stay } else { Job::Back(path) }),
                 (Some((k, Old::Input(old), _)), false) => want(&mut st, &k, model::INPUT, old),
                 (Some((key, Old::Rate(hz), _)), false) => st.jobs.push(Job::Rate { key, hz, keep: false }),
                 (Some((key, Old::Rate(_), _)), true) => {
@@ -728,6 +848,27 @@ pub fn command(cmd: &str, arg: &str) -> Value {
             let Some((key, value)) = mon.as_ref().and_then(|m| Some((m.key.clone(), m.off?))) else { return err("this monitor cannot be turned off from the PC") };
             st.jobs.push(Job::Set { key, code: model::POWER, value });
         }
+        "mon-away" => {
+            if mon.is_none() {
+                return err("no such monitor");
+            }
+            if st.mons.len() < 2 || matches!(st.trial, Some((_, Old::Away(_), _))) || st.jobs.iter().any(|j| matches!(j, Job::Away(_))) {
+                return err("one monitor has to stay");
+            }
+            st.jobs.push(Job::Away(key.clone()));
+        }
+        "mon-back" => {
+            let path = q["path"].as_str().unwrap_or("");
+            if !st.idle.iter().any(|i| i.0 == path) {
+                return err("no such monitor");
+            }
+            if matches!(&st.trial, Some((_, Old::Away(p), _)) if p == path) {
+                st.trial = None;
+            }
+            if !st.jobs.contains(&Job::Back(path.into())) {
+                st.jobs.push(Job::Back(path.into()));
+            }
+        }
         // the shortcut leaves this one on, or takes it along again
         "mon-stay" => {
             let Some(m) = &mon else { return err("no such monitor") };
@@ -746,9 +887,20 @@ pub fn command(cmd: &str, arg: &str) -> Value {
                 of.remove(&k);
             } else {
                 of.insert(k.clone(), name.clone());
-                let r = report(&st.file, m, &s.code, json!({ "value": k, "name": name }));
-                tell(&mut st.file, r);
+                if helps(m, &s.code, &k) {
+                    let r = report(&st.file, m, &s.code, json!({ "value": k, "name": name }));
+                    tell(&mut st.file, r);
+                }
             }
+            save(&st.file);
+        }
+        // an empty name gives it its own back
+        "mon-title" => {
+            if mon.is_none() {
+                return err("no such monitor");
+            }
+            let name: String = q["name"].as_str().unwrap_or("").trim().chars().take(32).collect();
+            if name.is_empty() { st.file.titles.remove(&key); } else { st.file.titles.insert(key.clone(), name); }
             save(&st.file);
         }
         "mon-cycle" => {
@@ -815,6 +967,7 @@ mod tests {
     #[test]
     fn nothing_waits_to_be_sent_without_a_yes() {
         let mut st = St { mons: vec![mon("A", 50)], ..St::default() };
+        st.file.caps.insert("XXX0001".into(), "vcp(10 DC)".into());
         let r = report(&st.file, &st.mons[0], "DC", json!({ "works": true }));
         tell(&mut st.file, r.clone());
         assert!(st.file.outbox.is_empty());
@@ -826,6 +979,22 @@ mod tests {
         assert_eq!(keys, ["capabilities", "code", "model", "pnp", "v", "works"], "what is sent is what the page says is sent");
         st.file.tried.entry("XXX0001".into()).or_default().extend([("DC".to_string(), true), ("14".to_string(), false)]);
         assert_eq!(all_reports(&st).len(), 1);
+        // names: only for the mode nobody has a name for, and never for an input
+        for (code, v) in [("DC", "21"), ("DC", "03"), ("60", "11")] {
+            st.file.names.entry("XXX0001".into()).or_default().entry(code.into()).or_default().insert(v.into(), "Mine".into());
+        }
+        st.file.titles.insert("A".into(), "Anna's".into());
+        let all = all_reports(&st);
+        assert_eq!(all.iter().filter(|r| r.get("name").is_some()).map(|r| (r["code"].as_str().unwrap(), r["value"].as_str().unwrap())).collect::<Vec<_>>(), [("DC", "21")]);
+        assert!(!json!(all).to_string().contains("Anna"));
+        st.file.caps.clear();
+        assert!(all_reports(&st).is_empty(), "nothing to check it against");
+    }
+
+    #[test]
+    fn a_refused_report_does_not_block_the_rest() {
+        assert!(settled("204") && settled("400") && settled("413"));
+        assert!(!settled("429") && !settled("500") && !settled("503") && !settled("000") && !settled(""));
     }
 
     #[test]

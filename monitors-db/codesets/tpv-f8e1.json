@@ -1,0 +1,621 @@
+{
+  "$schema": "../../schema/codeset.schema.json",
+  "id": "tpv-f8e1",
+  "vendor": "TPV Technology",
+  "brands": [
+    "AOC",
+    "AGON by AOC"
+  ],
+  "manufacturer_codes": [
+    "AOC"
+  ],
+  "summary": "Second extended VCP page of TPV-made monitors: VCP code F8, sub-page E1, one item byte. Holds the AOC gaming settings (ECO/picture mode, gamma, overdrive, HDR mode, LightFX, 6-axis saturation and hue). Same addressing as E2A0; needs raw I2C, not reachable through the Windows dxva2 API.",
+  "prefix": "F8E1",
+  "wire_format": {
+    "get": {
+      "payload": "01 F8 E1 <item>",
+      "verification": "unverified",
+      "notes": "The vendor software reads and writes this page with the same routine it uses for E2A0 (page bytes 248, 225), so the framing is assumed to match tpv-e2a0."
+    },
+    "reply": {
+      "payload": "02 <err> F8 <maxHi> <maxLo> <curHi> <curLo>",
+      "verification": "unverified",
+      "notes": "As for E2A0: the item byte is not echoed, so a reply does not prove the item exists."
+    },
+    "set": {
+      "payload": "03 F8 E1 <item> <valHi> <valLo>",
+      "verification": "unverified"
+    },
+    "transport_notes": "Frame: 6E 51 (80|len) <payload> <xor checksum seeded with 6E^51>. Wait about 50 ms before reading the reply from 6F. Scoped to AOC monitors until seen on other TPV brands."
+  },
+  "items": {
+    "00": {
+      "name": "Supported functions (capability mask)",
+      "value_format": "bitfield",
+      "bits": {
+        "0001": {
+          "name": "ECO mode"
+        },
+        "0002": {
+          "name": "Gamma"
+        },
+        "0004": {
+          "name": "DCR"
+        },
+        "0008": {
+          "name": "DCB mode"
+        },
+        "0010": {
+          "name": "Overdrive"
+        },
+        "0020": {
+          "name": "HDR mode"
+        },
+        "0040": {
+          "name": "LED color"
+        },
+        "0080": {
+          "name": "LED intensity"
+        },
+        "0100": {
+          "name": "Low input lag"
+        },
+        "0200": {
+          "name": "USB charging"
+        },
+        "0400": {
+          "name": "Game color"
+        },
+        "0800": {
+          "name": "Shadow control"
+        },
+        "1000": {
+          "name": "Low blue mode"
+        },
+        "2000": {
+          "name": "LightFX"
+        },
+        "4000": {
+          "name": "Dial point"
+        },
+        "8000": {
+          "name": "Frame counter"
+        }
+      },
+      "notes": "Read-only. The vendor software reads item 00 to learn which items of this page the monitor supports (older models).",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "AOC G-Menu 3.34.0 (Windows)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "08": {
+      "name": "DCB mode (color enhancement)",
+      "value_names": {
+        "00": "Off",
+        "21": "Full enhance",
+        "22": "Nature skin",
+        "23": "Sky blue",
+        "24": "Green field",
+        "25": "Auto detect",
+        "26": "Demo"
+      },
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "AOC G-Menu 3.34.0 (Windows)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "11": {
+      "name": "ECO mode (picture preset)",
+      "value_names": {
+        "00": "Standard",
+        "01": "Text",
+        "02": "Internet",
+        "03": "Game",
+        "04": "Movie",
+        "05": "Sports",
+        "06": "Reading",
+        "07": "Uniformity"
+      },
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "AOC G-Menu 3.34.0 (Windows)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "12": {
+      "name": "Gamma",
+      "value_names": {
+        "00": "Gamma 1",
+        "01": "Gamma 2",
+        "02": "Gamma 3",
+        "03": "Gamma 4",
+        "04": "Gamma 5"
+      },
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "AOC G-Menu 3.34.0 (Windows)",
+          "date": "2026-11-04"
+        }
+      ],
+      "test": {
+        "values": [
+          "02",
+          "00"
+        ]
+      }
+    },
+    "13": {
+      "name": "DCR (dynamic contrast)",
+      "value_names": {
+        "00": "Off",
+        "01": "On"
+      },
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "AOC G-Menu 3.34.0 (Windows)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "14": {
+      "name": "Clean Vision",
+      "value_names": {
+        "00": "Off",
+        "01": "Weak",
+        "02": "Medium",
+        "03": "Strong"
+      },
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "AOC G-Menu 3.34.0 (Windows)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "51": {
+      "name": "Overdrive",
+      "value_names": {
+        "00": "Off",
+        "01": "Weak",
+        "02": "Medium",
+        "03": "Strong",
+        "04": "Boost"
+      },
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "AOC G-Menu 3.34.0 (Windows)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "52": {
+      "name": "HDR mode",
+      "notes": "Value list depends on the model. Variants in the vendor software: 00 Off / 01 Auto; 00 Off / 01 HDR Picture / 02 HDR Movie / 03 HDR Game; 00 Off / 01 DisplayHDR / 02 HDR Picture / 03 HDR Movie / 04 HDR Game / 05 HDR Color / 06 HDR Peak.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "AOC G-Menu 3.34.0 (Windows)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "53": {
+      "name": "LED color",
+      "value_names": {
+        "00": "Red",
+        "01": "Green",
+        "02": "Blue"
+      },
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "AOC G-Menu 3.34.0 (Windows)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "54": {
+      "name": "LED intensity",
+      "value_names": {
+        "00": "Off",
+        "01": "Low",
+        "02": "Medium",
+        "03": "Strong"
+      },
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "AOC G-Menu 3.34.0 (Windows)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "55": {
+      "name": "Low input lag",
+      "value_names": {
+        "00": "Off",
+        "01": "On"
+      },
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "AOC G-Menu 3.34.0 (Windows)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "56": {
+      "name": "USB charging",
+      "value_names": {
+        "00": "Off",
+        "01": "On"
+      },
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "AOC G-Menu 3.34.0 (Windows)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "57": {
+      "name": "Game color",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "AOC G-Menu 3.34.0 (Windows)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "58": {
+      "name": "Shadow control",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "AOC G-Menu 3.34.0 (Windows)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "59": {
+      "name": "Low blue mode",
+      "value_names": {
+        "00": "Off",
+        "01": "Multimedia",
+        "02": "Internet",
+        "03": "Office",
+        "04": "Reading"
+      },
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "AOC G-Menu 3.34.0 (Windows)",
+          "date": "2026-11-04"
+        }
+      ],
+      "test": {
+        "values": [
+          "03",
+          "00"
+        ]
+      }
+    },
+    "5A": {
+      "name": "Dial point (crosshair)",
+      "value_names": {
+        "00": "Off",
+        "01": "On"
+      },
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "AOC G-Menu 3.34.0 (Windows)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "5B": {
+      "name": "Frame counter",
+      "value_names": {
+        "00": "Off",
+        "01": "Top right",
+        "02": "Bottom right",
+        "03": "Bottom left",
+        "04": "Top left"
+      },
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "AOC G-Menu 3.34.0 (Windows)",
+          "date": "2026-11-04"
+        }
+      ],
+      "test": {
+        "values": [
+          "01",
+          "00"
+        ],
+        "question": "Is there a frame counter (FPS) in the top right corner of the screen?"
+      }
+    },
+    "60": {
+      "name": "LightFX",
+      "value_names": {
+        "00": "Off",
+        "01": "Low",
+        "02": "Medium",
+        "03": "Strong"
+      },
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "AOC G-Menu 3.34.0 (Windows)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "61": {
+      "name": "LightFX mode",
+      "notes": "Value list depends on the model: the vendor software carries five different LightFX mode lists (e.g. 00 Static or 00 Audio first). Names are not fixed across models.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "AOC G-Menu 3.34.0 (Windows)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "62": {
+      "name": "LightFX pattern",
+      "value_names": {
+        "00": "Red",
+        "01": "Green",
+        "02": "Blue",
+        "03": "Rainbow",
+        "04": "User defined"
+      },
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "AOC G-Menu 3.34.0 (Windows)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "63": {
+      "name": "LightFX user pattern: foreground red",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "AOC G-Menu 3.34.0 (Windows)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "64": {
+      "name": "LightFX user pattern: foreground green",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "AOC G-Menu 3.34.0 (Windows)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "65": {
+      "name": "LightFX user pattern: foreground blue",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "AOC G-Menu 3.34.0 (Windows)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "66": {
+      "name": "LightFX user pattern: background red",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "AOC G-Menu 3.34.0 (Windows)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "67": {
+      "name": "LightFX user pattern: background green",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "AOC G-Menu 3.34.0 (Windows)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "68": {
+      "name": "LightFX user pattern: background blue",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "AOC G-Menu 3.34.0 (Windows)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "71": {
+      "name": "Saturation: red",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "AOC G-Menu 3.34.0 (Windows)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "72": {
+      "name": "Saturation: yellow",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "AOC G-Menu 3.34.0 (Windows)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "73": {
+      "name": "Saturation: green",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "AOC G-Menu 3.34.0 (Windows)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "74": {
+      "name": "Saturation: cyan",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "AOC G-Menu 3.34.0 (Windows)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "75": {
+      "name": "Saturation: blue",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "AOC G-Menu 3.34.0 (Windows)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "76": {
+      "name": "Saturation: magenta",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "AOC G-Menu 3.34.0 (Windows)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "78": {
+      "name": "Hue: red",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "AOC G-Menu 3.34.0 (Windows)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "79": {
+      "name": "Hue: yellow",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "AOC G-Menu 3.34.0 (Windows)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "7A": {
+      "name": "Hue: green",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "AOC G-Menu 3.34.0 (Windows)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "7B": {
+      "name": "Hue: cyan",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "AOC G-Menu 3.34.0 (Windows)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "7C": {
+      "name": "Hue: blue",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "AOC G-Menu 3.34.0 (Windows)",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "7D": {
+      "name": "Hue: magenta",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "AOC G-Menu 3.34.0 (Windows)",
+          "date": "2026-11-04"
+        }
+      ]
+    }
+  },
+  "notes": [
+    "Extracted from the item enums of the vendor software (metadata only). Facts only; no vendor code is included.",
+    "Item 00 is a capability mask on older models; newer models are probed per item."
+  ]
+}

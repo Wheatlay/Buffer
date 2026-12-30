@@ -1,11 +1,9 @@
-/* Makes crates/ml-monitors/data/db.json from the open database monitor-vcp-codes (CC0, github.com/Wheatlay/monitor-vcp-codes):
-   node scripts/build-monitor-db.js <path to that repository>
+/* node scripts/build-monitor-db.js : makes crates/ml-monitors/data/db.json (ships with Buffer) from monitors-db/ (CC0), and
+   docs/monitors.json, the list of confirmed settings that running copies fetch once a week.
    Only what Buffer can use is taken: codes over the video cable, with a name, that are a plain number or a choice. Left out for
    good: factory resets, read-only values, codes with sub-functions (their value is a packed command, not a setting). */
 const fs = require("fs"), path = require("path");
-const repo = process.argv[2];
-if (!repo) { console.error("usage: node scripts/build-monitor-db.js <monitor-vcp-codes>"); process.exit(1); }
-const json = (...p) => JSON.parse(fs.readFileSync(path.join(repo, "data", ...p), "utf8"));
+const from = path.join(__dirname, "../monitors-db"), json = (...p) => JSON.parse(fs.readFileSync(path.join(from, ...p), "utf8"));
 
 // the standard codes worth showing; the rest of the standard is housekeeping (counters, firmware, resets, colour matrices)
 const STANDARD = ["10", "12", "14", "16", "18", "1A", "60", "62", "6C", "6E", "70", "72", "86", "87", "8A", "8D", "D6", "DC"];
@@ -24,7 +22,7 @@ const SKIP = /\(read\)|serial|firmware|selector|feature (value|index)|\breset|fa
 const group = (code, name, prefix) => (!prefix && code === "DC" ? "picture" : !prefix && ["14", "16", "18", "1A", "6C", "6E", "70", "72", "86", "87", "8A", "12"].includes(code) ? "picture" : (GROUPS.find((g) => g[1].test(name)) || ["other"])[0]);
 
 const sets = [];
-for (const f of fs.readdirSync(path.join(repo, "data/codesets")).sort()) {
+for (const f of fs.readdirSync(path.join(from, "codesets")).sort()) {
   const c = json("codesets", f), items = {};
   if ((c.transport || "ddc-ci") !== "ddc-ci") continue;
   for (const [k, v] of Object.entries(c.items)) {
@@ -43,10 +41,15 @@ for (const f of fs.readdirSync(path.join(repo, "data/codesets")).sort()) {
 }
 // what was seen working on one model, and names that differ there
 const models = {};
-for (const m of fs.readdirSync(path.join(repo, "data/monitors"))) for (const f of fs.readdirSync(path.join(repo, "data/monitors", m))) {
+for (const m of fs.readdirSync(path.join(from, "monitors"))) for (const f of fs.readdirSync(path.join(from, "monitors", m))) {
   const d = json("monitors", m, f), ok = [...new Set(d.variants.flatMap((v) => v.features.filter((x) => x.verification === "confirmed").map((x) => x.code)))];
   models[d.pnp_id] = { model: d.variants[0].model, maker: d.manufacturer, ok };
 }
+// what Buffer's users confirmed
+const confirmed = json("confirmed.json"), all = {};
+for (const [pnp, codes] of [...Object.entries(models).map(([k, m]) => [k, m.ok]), ...sets.flatMap((s) => Object.entries(s.items).flatMap(([k, i]) => (i.ok || []).map((p) => [p, [(s.prefix || "") + k]]))), ...Object.entries(confirmed)])
+  all[pnp] = [...new Set([...(all[pnp] || []), ...codes])].sort();
+fs.writeFileSync(path.join(__dirname, "../docs/monitors.json"), JSON.stringify({ v: 1, confirmed: Object.fromEntries(Object.entries(all).filter((x) => x[1].length).sort()) }).replace(/\],/g, "],\n") + "\n");
 const out = path.join(__dirname, "../crates/ml-monitors/data/db.json");
-fs.writeFileSync(out, JSON.stringify({ sets, models }).replace(/\{"id":/g, '\n{"id":').replace(/,"models"/, ',\n"models"') + "\n");
+fs.writeFileSync(out, JSON.stringify({ sets, models, confirmed }).replace(/\{"id":/g, '\n{"id":').replace(/,"models"/, ',\n"models"') + "\n");
 console.log(sets.map((s) => `${s.id} ${Object.keys(s.items).length}`).join(", "), "|", fs.statSync(out).size, "bytes");

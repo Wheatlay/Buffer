@@ -1,0 +1,18 @@
+name = "buffer-monitor-reports"
+main = "src/index.js"
+compatibility_date = "2026-10-01"
+# no logs of requests: they would hold what the service promises not to keep
+observability = { enabled = false }
+
+[triggers]
+crons = ["17 0 * * *"]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "buffer-monitor-reports"
+database_id = "fd8a5d19-a4ad-420f-8106-4a6f2e620b61"
+
+[[ratelimits]]
+name = "LIMIT"
+namespace_id = "4711"
+simple = { limit = 30, period = 60 }

@@ -1,0 +1,691 @@
+{
+  "$schema": "../../schema/codeset.schema.json",
+  "id": "dell",
+  "vendor": "Dell",
+  "brands": [
+    "Dell",
+    "Alienware"
+  ],
+  "manufacturer_codes": [
+    "DEL"
+  ],
+  "summary": "Dell / Alienware meanings for the MCCS manufacturer range (E0-FE), Dell value names for standard codes, and Dell's sub-function scheme. Only valid on Dell monitors (EDID maker DEL). Single-byte codes, reachable through the Windows monitor API as well as raw I2C.",
+  "wire_format": {
+    "get": {
+      "payload": "01 <code>",
+      "verification": "verified",
+      "notes": "Read verified on U2312HM (DEL4073) for E0, E1, F0, FD."
+    },
+    "reply": {
+      "payload": "02 <err> <code> <type> <maxHi> <maxLo> <curHi> <curLo>",
+      "verification": "verified"
+    },
+    "set": {
+      "payload": "03 <code> <valHi> <valLo>",
+      "verification": "unverified"
+    },
+    "transport_notes": "Sub-function codes (EA, E7, F6: high byte selects; F4: high nibble selects) are read in two steps: Set <code> = <sub>FF (or <sub>F), then Get <code>. The vendor software retries up to 3 times with a 0.5-1 s pause."
+  },
+  "items": {
+    "14": {
+      "name": "Color preset",
+      "value_names": {
+        "01": "sRGB",
+        "02": "Display Native",
+        "03": "4000K",
+        "04": "5000K",
+        "05": "6500K",
+        "06": "7500K",
+        "07": "8200K",
+        "08": "9300K / Cool",
+        "09": "10000K",
+        "0A": "11500K",
+        "0B": "5700K / Warm",
+        "0C": "Custom Color 1",
+        "0D": "Custom Color 2"
+      },
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "Dell Display and Peripheral Manager 2.2.2.8",
+          "date": "2026-11-04"
+        }
+      ],
+      "test": {
+        "values": [
+          "04",
+          "06",
+          "05"
+        ]
+      }
+    },
+    "60": {
+      "name": "Input source",
+      "value_names": {
+        "01": "VGA 1",
+        "02": "VGA 2",
+        "03": "DVI 1",
+        "04": "DVI 2",
+        "0F": "DisplayPort 1",
+        "10": "Mini DisplayPort 1",
+        "11": "HDMI 1",
+        "12": "HDMI 2",
+        "13": "DisplayPort 2",
+        "14": "Mini DisplayPort 2",
+        "15": "HDMI 3",
+        "16": "HDMI 4",
+        "17": "DisplayPort 3",
+        "18": "Mini DisplayPort 3",
+        "19": "Thunderbolt 1",
+        "1A": "Thunderbolt 2",
+        "1B": "USB-C 1",
+        "1C": "USB-C 2",
+        "1D": "USB-C 3",
+        "1E": "USB-C 4"
+      },
+      "notes": "Dell uses MCCS values and extends them with USB-C and Thunderbolt (1B-1E, 19-1A).",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "Dell Display and Peripheral Manager 2.2.2.8",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "66": {
+      "name": "Ambient light sensor",
+      "notes": "Read value describes sensor capability: 00F2/0F02 full function, 00D2/0D02 without primary ALS, 0012/0102 no sensor.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "Dell Display and Peripheral Manager 2.2.2.8",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "8D": {
+      "name": "Microphone mute",
+      "value_names": {
+        "01": "mute microphone",
+        "02": "unmute microphone"
+      },
+      "notes": "On Dell monitors with a built-in microphone/webcam, 8D controls the microphone (MCCS defines it as audio mute / screen blank).",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "Dell Display and Peripheral Manager 2.2.2.8",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "CA": {
+      "name": "OSD button lock",
+      "value_names": {
+        "01": "lock menu buttons",
+        "02": "unlock",
+        "03": "lock power button",
+        "04": "lock all buttons",
+        "05": "lock advanced settings"
+      },
+      "flags": [
+        "persistent"
+      ],
+      "notes": "Locking all buttons leaves only software control; unlock with 02.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "Dell Display and Peripheral Manager 2.2.2.8",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "D6": {
+      "name": "Power mode",
+      "value_names": {
+        "01": "on",
+        "04": "power saving",
+        "05": "off"
+      },
+      "flags": [
+        "power"
+      ],
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "Dell Display and Peripheral Manager 2.2.2.8",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "DC": {
+      "name": "Preset mode (older models)",
+      "value_names": {
+        "00": "Standard / Native",
+        "02": "Multimedia",
+        "03": "Movie",
+        "04": "Nature",
+        "05": "Game / Game 1",
+        "06": "Sport"
+      },
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "Dell Display and Peripheral Manager 2.2.2.8",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "E0": {
+      "name": "Energy saver: dim or mask",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "Dell Display and Peripheral Manager 2.2.2.8",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "E1": {
+      "name": "Energy saver: power save",
+      "flags": [
+        "power"
+      ],
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "Dell Display and Peripheral Manager 2.2.2.8",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "E2": {
+      "name": "Preset mode",
+      "value_names": {
+        "00": "Standard/Native",
+        "01": "Multimedia",
+        "02": "Movie",
+        "03": "Nature",
+        "04": "Game/Game1",
+        "05": "Sport",
+        "06": "Text",
+        "07": "AdobeRGB",
+        "08": "xvMode",
+        "09": "DICOM",
+        "0A": "CAL1",
+        "0B": "sRGB",
+        "0C": "5000K",
+        "0D": "5700K",
+        "0E": "Warm",
+        "0F": "6500K",
+        "10": "7500K",
+        "11": "9300K",
+        "12": "Cool",
+        "13": "10000K",
+        "14": "Custom Color",
+        "15": "CAL2",
+        "16": "CAL3",
+        "18": "Metro",
+        "19": "Paper",
+        "1A": "Rec.709 / BT.709",
+        "1B": "DCI-P3",
+        "1C": "Rec.2020 / BT.2020",
+        "1D": "ComfortView",
+        "1E": "Game2",
+        "1F": "Game3",
+        "20": "FPS Game",
+        "21": "RTS Game",
+        "22": "RPG Game",
+        "23": "Movie HDR",
+        "24": "Game HDR",
+        "25": "Standard HDR",
+        "26": "Vivid HDR",
+        "27": "Desktop",
+        "28": "Reference",
+        "29": "Multiscreen Match",
+        "2A": "AdobeRGB1 (D65 G2.2 L250)",
+        "2B": "AdobeRGB2 (D50 G2.2 L250)",
+        "2C": "Custom 1 / User 1",
+        "2D": "Custom 2 / User 2",
+        "2E": "Custom 3 / User 3",
+        "2F": "SPORTS Game",
+        "30": "Custom Color HDR",
+        "31": "HDR Peak 1000",
+        "3A": "DisplayHDR",
+        "3B": "HDR10",
+        "3C": "HLG",
+        "3D": "Display P3",
+        "3E": "Dark",
+        "3F": "Game",
+        "40": "Bright",
+        "41": "HDR Preview",
+        "7F": "Presets disabled"
+      },
+      "notes": "The main picture-preset selector on current Dell/Alienware models. Older models use DC/F0 instead.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "Dell Display and Peripheral Manager 2.2.2.8",
+          "date": "2026-11-04"
+        }
+      ],
+      "test": {
+        "values": [
+          "02",
+          "00"
+        ]
+      }
+    },
+    "E3": {
+      "name": "SpectraView Engine (SVE)",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "Dell Display and Peripheral Manager 2.2.2.8",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "E4": {
+      "name": "Uniformity calibrated",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "Dell Display and Peripheral Manager 2.2.2.8",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "E5": {
+      "name": "PBP mode status / Zoom",
+      "notes": "Vendor software reads E5 for PxP zoom state and writes 0002 to it in the PxP zoom command.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "Dell Display and Peripheral Manager 2.2.2.8",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "E7": {
+      "name": "USB upstream association (KVM)",
+      "value_format": "subfunction-high-byte",
+      "value_names": {
+        "FF01": "USB to window 1",
+        "FF02": "USB to window 2",
+        "FF03": "USB to window 3",
+        "FF04": "USB to window 4"
+      },
+      "notes": "Assigns the monitor's USB hub (keyboard/mouse) to a PIP/PBP window, i.e. software KVM.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "Dell Display and Peripheral Manager 2.2.2.8",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "E8": {
+      "name": "PIP/PBP input",
+      "notes": "Also named 'Window position' in older code.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "Dell Display and Peripheral Manager 2.2.2.8",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "E9": {
+      "name": "PIP/PBP mode",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "Dell Display and Peripheral Manager 2.2.2.8",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "EA": {
+      "name": "Dell customize specific",
+      "value_format": "subfunction-high-byte",
+      "subfunctions": {
+        "F6": {
+          "name": "Dolby Vision",
+          "value_names": {
+            "00": "off",
+            "01": "on",
+            "0E": "not available"
+          }
+        },
+        "F8": {
+          "name": "USB-C prioritization / dual resolution",
+          "value_names": {
+            "00": "High resolution",
+            "01": "High data speed",
+            "10": "Dual resolution: FHD",
+            "11": "Dual resolution: 4K"
+          },
+          "notes": "Value names from the vendor's display formatter; a separate enum in the same software lists HighDataSpeed=0, HighResolution=1, so the 00/01 meaning needs hardware confirmation."
+        },
+        "FE": {
+          "name": "Smart HDR",
+          "value_names": {
+            "00": "off",
+            "01": "on",
+            "0E": "not available"
+          }
+        }
+      },
+      "notes": "Read a sub-function by writing <sub>FF (e.g. F6FF) and then reading EA. Write <sub><value>, e.g. FE01.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "Dell Display and Peripheral Manager 2.2.2.8",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "EB": {
+      "name": "Accessory module command",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "Dell Display and Peripheral Manager 2.2.2.8",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "EC": {
+      "name": "Vision Engine / gaming processing",
+      "value_names": {
+        "00": "off",
+        "01": "Night Vision",
+        "02": "Clear Vision",
+        "03": "Bino Vision",
+        "04": "Chroma Vision",
+        "05": "Steady Vision",
+        "06": "Crosshair"
+      },
+      "notes": "Vision Engine on Alienware/Dell gaming models.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "Dell Display and Peripheral Manager 2.2.2.8",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "ED": {
+      "name": "Vision Engine adjustment / gaming profile",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "Dell Display and Peripheral Manager 2.2.2.8",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "EE": {
+      "name": "USB uplink ports",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "Dell Display and Peripheral Manager 2.2.2.8",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "EF": {
+      "name": "Multi-monitor sync",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "Dell Display and Peripheral Manager 2.2.2.8",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "F0": {
+      "name": "HDR / color mode",
+      "value_names": {
+        "01": "Text",
+        "02": "AdobeRGB",
+        "03": "xvMode",
+        "04": "DICOM",
+        "05": "CAL1",
+        "06": "CAL2",
+        "07": "Metro",
+        "08": "Paper",
+        "09": "Rec.709 / BT.709",
+        "0A": "DCI-P3",
+        "0B": "Rec2020",
+        "0C": "ComfortView",
+        "0D": "Game2",
+        "0E": "Game3",
+        "0F": "FPS Game",
+        "10": "RTS Game",
+        "11": "RPG Game",
+        "12": "Multiscreen Match",
+        "13": "SPORTS Game",
+        "16": "CAL3",
+        "21": "AdobeRGB1 (D65 G2.2)",
+        "22": "AdobeRGB2 (D50 G2.2)",
+        "30": "Standard HDR",
+        "31": "Movie HDR",
+        "32": "Game HDR",
+        "33": "Vivid HDR",
+        "34": "Desktop",
+        "35": "Reference",
+        "36": "DisplayHDR",
+        "37": "HDR10",
+        "38": "HLG",
+        "39": "Custom Color HDR",
+        "3A": "HDR Peak 1000",
+        "3D": "Bright",
+        "3E": "Dark",
+        "3F": "Game",
+        "41": "HDR Preview",
+        "A1": "Display P3",
+        "C1": "Custom 1 / User 1",
+        "C2": "Custom 2 / User 2",
+        "C3": "Custom 3 / User 3"
+      },
+      "notes": "Used together with DC on models that split presets across two codes.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "Dell Display and Peripheral Manager 2.2.2.8",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "F1": {
+      "name": "Feature support bits",
+      "notes": "Read-only capability bitmap.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "Dell Display and Peripheral Manager 2.2.2.8",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "F2": {
+      "name": "Misc. feature support bits 2",
+      "notes": "Bit 0x100 of the value reports an on/off state the vendor software calls IMST.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "Dell Display and Peripheral Manager 2.2.2.8",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "F4": {
+      "name": "Gaming",
+      "value_format": "subfunction-nibble",
+      "subfunctions": {
+        "10": {
+          "name": "Game Enhancement Mode",
+          "value_names": {
+            "0": "off",
+            "1": "frame rate counter",
+            "2": "display alignment",
+            "3": "timer 30 min",
+            "4": "timer 40 min",
+            "5": "timer 50 min",
+            "6": "timer 60 min",
+            "7": "timer 90 min",
+            "E": "not available"
+          }
+        },
+        "20": {
+          "name": "Response time",
+          "value_names": {
+            "0": "Extreme",
+            "1": "Super Fast",
+            "2": "Fast",
+            "3": "Normal",
+            "E": "not available"
+          }
+        },
+        "30": {
+          "name": "Dark Stabilizer",
+          "value_names": {
+            "0": "level 0",
+            "1": "level 1",
+            "2": "level 2",
+            "3": "level 3",
+            "E": "not available"
+          }
+        },
+        "40": {
+          "name": "HDR type",
+          "value_names": {
+            "0": "off",
+            "1": "Desktop",
+            "2": "Movie HDR",
+            "3": "Game HDR",
+            "4": "DisplayHDR",
+            "5": "Custom Color HDR",
+            "6": "HDR Peak 1000",
+            "E": "not available"
+          }
+        },
+        "A0": {
+          "name": "Dolby Vision (gaming)",
+          "value_names": {
+            "0": "off",
+            "1": "Dolby Bright",
+            "2": "Dolby Dark",
+            "3": "Dolby Game",
+            "D": "on",
+            "E": "not available"
+          }
+        }
+      },
+      "notes": "Read: write <sub>F (e.g. 1F for Game Enhancement Mode), then read F4 and take the low nibble. Write: <sub>|<value>, e.g. 22 = response time Fast.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "Dell Display and Peripheral Manager 2.2.2.8",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "F6": {
+      "name": "Webcam",
+      "value_format": "subfunction-high-byte",
+      "subfunctions": {
+        "FC": {
+          "name": "Built-in webcam",
+          "value_names": {
+            "00": "enabled",
+            "01": "disabled"
+          }
+        },
+        "FD": {
+          "name": "Background blur",
+          "value_names": {
+            "00": "off",
+            "01": "portrait blur",
+            "02": "standard blur"
+          }
+        },
+        "FE": {
+          "name": "Remember background blur setting",
+          "value_names": {
+            "01": "do not retain last used",
+            "02": "retain last used"
+          }
+        }
+      },
+      "notes": "On Dell monitors with a built-in webcam. Read: write <sub>FF, then read F6.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "Dell Display and Peripheral Manager 2.2.2.8",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "FD": {
+      "name": "Firmware version",
+      "notes": "Read-only.",
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "Dell Display and Peripheral Manager 2.2.2.8",
+          "date": "2026-11-04"
+        }
+      ]
+    },
+    "FE": {
+      "name": "New firmware version (ISP)",
+      "notes": "Read-only; part of the firmware update flow. Do not write.",
+      "flags": [
+        "destructive"
+      ],
+      "status": "unconfirmed",
+      "sources": [
+        {
+          "type": "vendor-software",
+          "ref": "Dell Display and Peripheral Manager 2.2.2.8",
+          "date": "2026-11-04"
+        }
+      ]
+    }
+  },
+  "notes": [
+    "Extracted from the vendor's code tables (display-name formatter, VCP code list, gaming enums, CLI command handlers). Facts only; no vendor code is included.",
+    "Which codes a given monitor supports is in its capabilities string; most of these exist only on recent models."
+  ]
+}

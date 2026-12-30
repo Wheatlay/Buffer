@@ -23,7 +23,8 @@
 
 <h2>Summary</h2>
 <p>Buffer records and stores everything on your own PC. It has no accounts, no telemetry, no analytics, no ads and no
-crash reporting. Your recordings, audio and settings are never uploaded or sent to the developer or anyone else.</p>
+crash reporting. Your recordings, audio and settings are never uploaded or sent to the developer or anyone else. The one thing
+you can choose to share is which settings work on your model of monitor; Buffer asks first (see below).</p>
 
 <h2>What Buffer records</h2>
 <p>While recording is on, Buffer captures your screen (the chosen monitor) and up to three audio tracks: game / system
@@ -48,18 +49,31 @@ remove everything, also delete the folders listed above.</p>
 
 <h2>What leaves your PC</h2>
 <p>Recordings, audio and settings never leave your PC unless you share a clip yourself (for example by dragging it into
-another app). Buffer makes only these network requests, none of which contain personal data or recordings:</p>
+another app) or agree to share what works on your monitor. Buffer makes only these network requests, none of which contain recordings:</p>
 <ul>
   <li><b>Update check:</b> downloads <code>latest.json</code> and, if you accept, the new installer from GitHub
   (<code>github.com/Wheatlay/Buffer</code>).</li>
   <li><b>Optional components, only when you turn them on:</b> Equalizer APO (SourceForge), OpenRGB and PawnIO (GitHub), and headphone EQ profiles from the AutoEq project (GitHub).</li>
+  <li><b>Monitors section, only when you turn it on:</b> once a week, a list of settings confirmed to work, by monitor model, from this website
+  (GitHub Pages).</li>
+  <li><b>Sharing what works on your monitor, only after you say yes:</b> see the next section.</li>
 </ul>
 <p>These downloads are ordinary HTTPS requests, so the hosting service (GitHub, SourceForge) sees your IP address under
 its own privacy policy. Buffer sends no identifiers of its own.</p>
 
+<h2>Sharing what works on your monitor</h2>
+<p>When you first confirm that a setting works on your monitor, Buffer asks whether you want to share that with others who have the
+same model. If you say no, nothing is sent. If you say yes, Buffer sends each setting you confirm and each name you give to a
+picture mode that has none in Buffer's list, together with the monitor's model and the list of settings the monitor says it supports. It sends no serial number, no
+name of yours or your PC's, no names you gave to monitors or inputs, and not what your monitor is set to.</p>
+<p>The reports go to a small service of the developer that runs at Cloudflare. It keeps only totals per monitor model, and those are
+public. Cloudflare sees your IP address, as with any website; the service uses it to limit abuse and to count each person once a day,
+does not store it, and deletes the scrambled value made from it within two days. You can stop at any time in the menu of the Monitors page.
+Totals cannot be traced back to you, so they cannot be deleted for one person.</p>
+
 <h2>Sharing and processors</h2>
-<p>The developer receives no data from Buffer. No data is sold, shared with third parties or processed by any service
-provider on the developer's behalf.</p>
+<p>Apart from the monitor reports above, the developer receives no data from Buffer. No data is sold. Cloudflare processes the monitor
+reports on the developer's behalf; there are no other service providers.</p>
 
 <h2>Consent</h2>
 <p>Recording starts after you finish (or skip) the first-run setup, which shows which screen and audio sources will be
@@ -68,7 +82,7 @@ pause or stop recording, and remove Buffer from startup in Settings. If you reco
 call), you are responsible for having their consent where the law requires it.</p>
 
 <h2>Children</h2>
-<p>Buffer collects no data from anyone, including children.</p>
+<p>Buffer collects no personal data from anyone, including children.</p>
 
 <h2>Changes and contact</h2>
 <p>Changes to this policy are published on this page and in the project's
