@@ -24,3 +24,4 @@
 .monchips .chip.blank { opacity: .85; } .monchips [hidden] { display: none; } .monmore { border-style: dashed; } .chip.ticked { color: var(--text); border-color: var(--muted); }
 .monlink { width: 100%; text-align: left; } .monno { display: flex; align-items: center; gap: 16px; } .monno p { margin: 0; flex: 1; } .monno p span { display: block; margin-top: 4px; }
 .montag { cursor: default; } .monadv > .moncards { grid-template-columns: minmax(0, 1fr); } .moncols.busy { opacity: .45; } .monset .rline:disabled { opacity: .4; } .montrial .btn[hidden] { display: none; }
+.monhz { min-width: 72px; text-align: right; font-size: 15px; font-weight: 600; }

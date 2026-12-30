@@ -67,8 +67,8 @@ App.Mon = (function () {
 
   /* ───── parts ───── */
 
-  const range = (get, max, on, name) => {
-    const el = h("input", { type: "range", class: "rline", min: 0, max: 100, step: 1, "aria-label": name, onInput: () => on(+el.value) });
+  const range = (get, max, on, name, step = 1) => {
+    const el = h("input", { type: "range", class: "rline", min: 0, max: 100, step, "aria-label": name, onInput: () => on(+el.value) });
     el.paint = () => { const v = get(), top = typeof max === "function" ? max() : max; el.disabled = !top; el.max = top || 100; if (document.activeElement !== el || !el.matches(":active")) el.value = v; el.style.setProperty("--p", v * 100 / (top || 100) + "%"); };
     return el;
   };
@@ -130,15 +130,22 @@ App.Mon = (function () {
   /** Refresh rate and HDR: Windows' settings, here because they belong to the same monitor. */
   function rate(key) {
     const list = mon(key).rates, name = (hz) => App.t("mon.hz", { n: hz });
-    if (list.length > 6) {
-      const el = h("select", { class: "field", "aria-label": App.t("mon.s.hz"), onChange: () => go(+el.value) }, list.map((hz) => h("option", { value: hz, text: name(hz) })));
-      el.paint = () => { if (document.activeElement !== el || st.trial == null) el.value = String(mon(key)?.hz); };
-      return el;
+    if (list.length > 2) {
+      // slow to fast, only what the monitor has; it switches when the slider is let go, as the screen goes black for a moment each time
+      const up = [...list].reverse(), num = h("b", { class: "mono monhz" });
+      let wish = null, later = 0;
+      const show = () => { const i = wish ?? Math.max(0, up.indexOf(mon(key)?.hz)); el.value = i; el.style.setProperty("--p", i * 100 / (up.length - 1) + "%"); num.textContent = name(up[i]); el.setAttribute("aria-valuetext", name(up[i])); };
+      const el = h("input", { type: "range", class: "rline", min: 0, max: up.length - 1, step: 1, "aria-label": App.t("mon.s.hz"), onInput: () => { wish = +el.value; clearTimeout(later); show(); },
+        // a moment later: the arrow keys come here with every step
+        onChange: () => { clearTimeout(later); later = setTimeout(() => { const hz = up[wish ?? +el.value]; wish = null; go(hz); show(); }, 400); } });
+      const row = h("div", { class: "monbr monrate" }, el, num);
+      row.paint = show;
+      return row;
     }
     const el = h("div", { class: "monchips", role: "group", "aria-label": App.t("mon.s.hz") }, list.map((hz) => h("button", { class: "chip", text: name(hz), onClick: () => go(hz) })));
     el.paint = () => [...el.children].forEach((b, i) => { const on = mon(key)?.hz === list[i]; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); });
     return el;
-    function go(hz) { if (mon(key).hz !== hz) send("mon-rate", { key, value: hz }); }
+    function go(hz) { const m = mon(key); if (m && m.hz !== hz) { m.hz = hz; send("mon-rate", { key, value: hz }); } }
   }
   function hdr(key) {
     const el = h("button", { class: "toggle lg", role: "switch", title: App.t("mon.hdrTip"), "aria-label": "HDR", onClick: () => send("mon-hdr", { key, on: !mon(key).hdr }) });
@@ -164,7 +171,7 @@ App.Mon = (function () {
     const el = h("section", { class: "card2 moncard", "aria-label": m.name },
       h("div", { class: "monhd", onContextmenu: menu }, pic, h("div", null, h("div", { class: "monttl" }, nm, edit), h("span", { class: "muted", text: m.main ? App.t("mon.main") : "" })), h("div", { class: "monbtns" }, put(away(m.key)), m.off ? off(m.key) : null)),
       s && s.now != null
-        ? line("bright", h("div", { class: "monbr" }, put(range(() => pct(of(m.key, "10")), 100, (v) => bright(m.key, v), App.t("mon.s.bright"))), put(num)))
+        ? line("bright", h("div", { class: "monbr" }, put(range(() => pct(of(m.key, "10")), 100, (v) => bright(m.key, v), App.t("mon.s.bright"), 5)), put(num)))
         : m.error === "internal" ? h("p", { class: "muted monno", text: App.t("mon.internal") })
           : h("div", { class: "monno" }, h("p", null, App.t("mon.silent"), h("span", { class: "muted", text: App.t("mon.silentTip") })), h("button", { class: "btn", text: App.t("mon.again"), onClick: () => send("mon-again") })),
       modes ? line("mode", modes) : null,

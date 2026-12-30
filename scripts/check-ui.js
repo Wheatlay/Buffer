@@ -95,7 +95,7 @@ const TESTS = {
   "Monitors: brightness together and alone, nothing is rebuilt": [async () => {
     await T.go("mon");
     const now = () => __mock.mon.monitors.map((m) => m.settings[0].now), drag = async (i, v) => { const r = T.all("#v-mon .monbr input")[i]; r.value = v; r.dispatchEvent(new Event("input")); await T.sleep(200); };
-    await T.keeps("#v-mon .moncard, #v-mon .chip, #v-mon input", "the page", () => drag(1, 40)); T.eq(now(), [60, 40], "both move by the same");
+    await T.keeps("#v-mon .moncard, #v-mon .chip, #v-mon input", "the page", () => drag(1, 40)); T.eq(now(), [60, 40], "both move by the same"); T.eq(T.q("#v-mon .monbr input").step, "5", "steps of 5 %");
     T.eq(T.all("#v-mon .monnum").map((e) => e.textContent), ["60%", "40%"], "numbers");
     T.ok(T.all("#v-mon .moncard").every((c) => c.textContent.includes(App.t("mon.s.mode"))), "every card has its picture modes");
     T.ok(!T.q("#v-mon .monmore"), "Simple shows no nameless values");
@@ -106,13 +106,14 @@ const TESTS = {
   }],
 
   "Monitors: a monitor that answers late gets its slider": [async () => {
-    const s = __mock.mon.monitors[1].settings[0]; s.now = null; await T.go("mon"); T.eq(T.all("#v-mon .monbr").length, 1, "sliders");
-    s.now = 50; await T.until(() => T.all("#v-mon .monbr").length === 2, "the second slider");
+    const s = __mock.mon.monitors[1].settings[0]; s.now = null; await T.go("mon"); T.eq(T.all("#v-mon .monbr:not(.monrate)").length, 1, "sliders");
+    s.now = 50; await T.until(() => T.all("#v-mon .monbr:not(.monrate)").length === 2, "the second slider");
   }],
 
   "Monitors: refresh rate goes back unless kept, HDR": [async () => {
     await T.go("mon"); const m = __mock.mon.monitors[1];
-    T.btn("#v-mon .moncard", "120 Hz").click(); await T.until(() => !T.q("#v-mon .montrial").hidden, "the question"); T.eq(m.hz, 120, "rate");
+    const hz = T.q('#v-mon input[aria-label="' + App.t("mon.s.hz") + '"]'); T.eq(hz.max, "3", "a stop per rate"); hz.value = 1; hz.dispatchEvent(new Event("input")); await T.sleep(600); T.eq(m.hz, 60, "nothing switches while it is dragged"); T.ok(hz.parentNode.textContent.includes("120"), "the rate under the finger");
+    hz.dispatchEvent(new Event("change")); await T.until(() => !T.q("#v-mon .montrial").hidden, "the question"); T.eq(m.hz, 120, "rate");
     T.btn("#v-mon .montrial", App.t("mon.keep")).click(); await T.until(() => T.q("#v-mon .montrial").hidden, "answered"); T.eq(m.hz, 120, "kept");
     T.q("#v-mon .monrow .toggle").click(); await T.until(() => m.hdr === true, "HDR");
   }],

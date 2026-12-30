@@ -403,7 +403,7 @@ An "Undo" that puts a whole snapshot back must go away with the next change. Del
 - **Page**: Advanced has the monitor's card on top, then the makers' groups (read when opened, `full`); values without a name are folded behind "+n". `refused.n` counts refusals, so each is told once. Linked brightness
   remembers the distance past 0 and 100 (`St.level`, the same in `monitors.js`).
 - **Names**: a monitor (`titles`) and every value (`names`) can be renamed (✎ or right click). Only names for modes no list knows are ever shared (`helps`).
-- Tested on: Philips 34M2C8600 and Dell U2312HM, RTX 3090, DisplayPort. Not tested: AMD, Intel, USB-C, HDMI, docks, two identical monitors, HDR.
+- Tested on: Philips 34M2C8600 and Dell U2312HM, RTX 3090, DisplayPort. Turn off was tried by the user and works. Not tested: AMD, Intel, USB-C, HDMI, docks, two identical monitors, HDR.
 
 ## FPS page (overlay, opt-in; 30.12.2026)
 Live overlay only, on purpose: no reports, no recording of numbers.
