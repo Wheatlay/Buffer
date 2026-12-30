@@ -72,11 +72,14 @@
     const kids = items.map((it) => (it === "-" ? h("hr") :
       h("button", { class: it[2] || "", onClick: () => { closeNavMenu(); it[1](); } }, it[0])));
     if (!kids.length) return;
-    navMenuEl = h("div", { class: "eqmenu navmenu", style: { left: `${e.clientX}px`, top: `${e.clientY}px` } }, kids);
+    // opened with the keyboard there is no pointer position: under the button then
+    const b = e.currentTarget?.getBoundingClientRect?.(), at = e.clientX || e.clientY || !b ? [e.clientX, e.clientY] : [b.left, b.bottom + 4];
+    navMenuEl = h("div", { class: "eqmenu navmenu", style: { left: `${at[0]}px`, top: `${at[1]}px` } }, kids);
     document.body.append(navMenuEl);
-    const r = navMenuEl.getBoundingClientRect();
-    if (r.bottom > innerHeight - 8) navMenuEl.style.top = `${innerHeight - r.height - 8}px`;
-    if (r.right > innerWidth - 8) navMenuEl.style.left = `${innerWidth - r.width - 8}px`;
+    // the layout size: getBoundingClientRect is still smaller while the entrance animation runs
+    const w = navMenuEl.offsetWidth, tall = navMenuEl.offsetHeight;
+    if (at[1] + tall > innerHeight - 8) navMenuEl.style.top = `${innerHeight - tall - 8}px`;
+    if (at[0] + w > innerWidth - 8) navMenuEl.style.left = `${innerWidth - w - 8}px`;
     setTimeout(() => {
       document.addEventListener("pointerdown", navAway, true);
       document.addEventListener("keydown", navEsc, true);

@@ -65,7 +65,9 @@ const App = {};
   App.fmt = (s) => { s = Math.max(0, s || 0); const m = Math.floor(s / 60); return `${m}:${(s - m * 60).toFixed(1).padStart(4, "0")}`; };
   App.fmtS = (s) => { s = Math.round(s || 0); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; };
   App.fmtMB = (b) => (b >= 1073741824 ? `${(b / 1073741824).toFixed(1)} GB` : `${(b / 1048576).toFixed(b < 10485760 ? 1 : 0)} MB`);
-  App.date = (ts) => new Date(ts * 1000).toLocaleDateString(App.tag());
+  /** dates look the same everywhere, in every language: 30.12.2026 (with the time: 30.12.2026, 14:05) */
+  App.date = (ts) => { const d = new Date(ts * 1000), p = (n) => String(n).padStart(2, "0"); return `${p(d.getDate())}.${p(d.getMonth() + 1)}.${d.getFullYear()}`; };
+  App.dateTime = (ts) => { const d = new Date(ts * 1000), p = (n) => String(n).padStart(2, "0"); return `${App.date(ts)}, ${p(d.getHours())}:${p(d.getMinutes())}`; };
   App.baseName = (p) => p.slice(Math.max(p.lastIndexOf("\\"), p.lastIndexOf("/")) + 1);
 
   /** `Risk-of-Rain-2__2025-04-22__14-41-40` -> "Risk of Rain 2" */
@@ -125,7 +127,7 @@ const App = {};
       return null;
     }
   };
-  App.whenOf = (clip) => new Date(clip.modified * 1000).toLocaleString(App.tag(), { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+  App.whenOf = (clip) => App.dateTime(clip.modified);
 
   /** A small pencil drawn next to a name that can be clicked to edit it. Only a hint: the name itself is the control. */
   App.pencil = () => {
@@ -277,6 +279,38 @@ const App = {};
       } });
       return b;
     },
+    /** The row of saved setups, the same on EQ (presets), RGB and Fans (profiles): caption, one chip each, "Save changes" while
+     *  the active one differs from what was saved, × (asks once more) and +, which turns into a name field.
+     *  o: { cap, items: [{ id, name, title, empty }], active, dirty, dirtyTip, saveTip, onPick(id), onSave(),
+     *       addTip, placeholder, onAdd(name), delTip, onDelete() (none = no ×), more: [elements after +] }
+     *  The row has setDirty(on), for a page that learns it later. */
+    saved: (o) => {
+      const bar = h("div", { class: "saved" }, h("span", { class: "cap", text: o.cap }));
+      const dot = h("i", { class: "savedot", "aria-hidden": "true" });
+      for (const it of o.items) {
+        const on = it.id === o.active;
+        bar.append(h("button", { class: "chip" + (on ? " on" : "") + (it.empty ? " blank" : ""), title: it.title || null, "aria-pressed": on, onClick: () => o.onPick(it.id) }, it.name, on ? dot : null));
+      }
+      const keep = o.onSave ? h("button", { class: "chip hot", text: App.t("rgb.profileSaveChanges"), title: o.saveTip || null, onClick: o.onSave }) : null;
+      bar.setDirty = (on) => { dot.hidden = !on; if (keep) keep.hidden = !on; };
+      bar.setDirty(!!o.dirty);
+      if (keep) bar.append(keep);
+      if (o.onDelete) {
+        const del = App.ui.sure("×", o.delTip, o.onDelete);
+        del.className = "rpbtn del"; del.setAttribute("aria-label", o.delTip);
+        bar.append(del);
+      }
+      const add = h("button", { class: "rpbtn add", text: "+", title: o.addTip, "aria-label": o.addTip, onClick: () => {
+        const inp = h("input", { class: "field", placeholder: o.placeholder, maxlength: 32, spellcheck: false });
+        let done = false;
+        const back = () => { if (!done) { done = true; inp.replaceWith(add); } };
+        inp.onkeydown = (e) => { const n = inp.value.trim(); if (e.key === "Enter" && n && !done) { done = true; inp.blur(); inp.disabled = true; o.onAdd(n); } if (e.key === "Escape") back(); };
+        inp.onblur = () => { if (!inp.value.trim()) back(); };
+        add.replaceWith(inp); inp.focus();
+      } });
+      bar.append(add, ...(o.more || []));
+      return bar;
+    },
   };
 
   /** Words for an error of the RGB / Fans install (ml-core `elevate`): those send short codes (`hash_mismatch`,
@@ -291,6 +325,14 @@ const App = {};
     return known.includes(code) ? App.t("inst." + code) : s;
   };
 
+  /** Puts a stage over everything under the title bar (`.full` = position fixed). A page that is animated in is the element's
+   *  containing block, so "fixed" starts at that page and not at the window: its own offset is taken off. */
+  App.fullTop = (el, on) => {
+    el.classList.toggle("full", on);
+    const bar = document.getElementById("topbar")?.getBoundingClientRect().bottom || 0;
+    el.style.top = on ? bar - (el.offsetParent?.getBoundingClientRect().top || 0) + "px" : "";
+  };
+
   /* ───── toast ───── */
   /** `action` = { label, run }: a button in the toast (e.g. "Undo"); the toast then stays a little longer */
   App.toast = (msg, kind = "", action = null) => {
@@ -299,6 +341,7 @@ const App = {};
     if (action) t.append(App.h("button", { class: "tact", text: action.label, onClick: () => { t.remove(); action.run(); } }));
     box.append(t);
     setTimeout(() => t.remove(), kind === "err" ? 7000 : action ? 7000 : 3500);
+    return t;
   };
 
   /* An uncaught error would otherwise only reach the devtools console: say so, at most once per 10 s. */
@@ -373,7 +416,7 @@ const App = {};
   }));
 
   /** RGB and Fans share code (the fan stage draws with the RGB scene), so they load together, on first use. */
-  const HW = ["rgb-wheel", "rgb-auto", "rgb", "rgb-adv", "rgb-calib", "fans", "fans-air", "fans-stage", "fans-wizard", "fans-adv"];
+  const HW = ["rgb-wheel", "rgb-auto", "rgb", "rgb-adv", "rgb-calib", "fans", "fans-air", "fans-cfd", "fans-stage", "fans-wizard", "fans-tune", "fans-setup", "fans-adv"];
   App.loadHw = () => App.loadScripts(HW.map((n) => `js/${n}.js`));
 
   /** Run async jobs with a concurrency cap; later calls can be cancelled while still queued. */

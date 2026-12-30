@@ -27,6 +27,9 @@ pub struct ActiveGame {
     pub pid: u32,
     pub name: String,
     pub monitor: usize,
+    /// lower-case executable stem and full path, for the ignore list
+    pub stem: String,
+    pub exe: String,
 }
 
 pub struct Shared {
@@ -705,7 +708,8 @@ fn clean_name(s: &str) -> String {
 pub fn current_game_name(cfg: &Config) -> String {
     let stem = win::foreground_exe_stem().unwrap_or_default().to_lowercase();
     // Browsers, chat apps and the shell are not games: such clips are filed under "Desktop".
-    if stem.is_empty() || crate::tray::NEVER_GAMES.contains(&stem.as_str()) {
+    let exe = win::foreground().map(|f| f.exe).unwrap_or_default();
+    if stem.is_empty() || cfg.ignored(&stem, &exe) {
         "Desktop".to_string()
     } else {
         cfg.game_names.get(&stem).cloned().unwrap_or_else(|| clean_name(&stem))

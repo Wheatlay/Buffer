@@ -81,6 +81,10 @@ pub struct Config {
     pub output_popup: bool,
     /// Makes the next microphone the Windows default (all roles); empty = none.
     pub mic_hotkey: String,
+    /// Goes to the next fan mode (Quiet, Normal, Performance); empty = none.
+    pub fans_hotkey: String,
+    /// All lights off / on; empty = none.
+    pub rgb_hotkey: String,
     /// Output endpoint ids left out of the flyout, the tray menu and the switch cycle (the SoundSwitcher page
     /// lists them folded away).
     pub hidden_outputs: Vec<String>,
@@ -95,9 +99,9 @@ pub struct Config {
     pub game_sound: bool,
     /// Loudness of the cues: "low" (-6 dB), "normal" (the files as they are) or "high" (+8 dB).
     pub sound_level: String,
-    /// Executable stems (lowercase) that are never treated as a game.
+    /// Never treated as a game: executable stems (lowercase, "hole") or whole folders ("d:/godot/projects": every program in it).
     pub ignore_apps: Vec<String>,
-    /// Executable stems (lowercase) that are always treated as a game, even in a window.
+    /// Always treated as a game, even in a window; the same two forms as `ignore_apps`.
     pub extra_games: Vec<String>,
     /// Executable stem (lowercase) -> display name used in file names, e.g. "cs2" -> "Counter-Strike-2".
     pub game_names: std::collections::BTreeMap<String, String>,
@@ -132,6 +136,8 @@ impl Default for Config {
             wake_display_audio: true,
             output_popup: true,
             mic_hotkey: String::new(),
+            fans_hotkey: String::new(),
+            rgb_hotkey: String::new(),
             hidden_outputs: Vec::new(),
             game: SourceCfg::default(),
             chat: SourceCfg::default(),
@@ -180,7 +186,52 @@ pub fn log_path() -> PathBuf {
     local_dir().join("recorder.log")
 }
 
+/// Engine editors: they run the game being made from the editor's own exe, whose name changes with every version.
+const ENGINES: &[&str] = &["godot", "unity", "unityhub", "unrealeditor", "ue4editor", "gamemaker"];
+
+fn is_engine(stem: &str) -> bool {
+    // "godot_v4.8-stable_win64" is Godot, "unityland" is somebody's game: the name must end or break after the engine's
+    ENGINES.iter().any(|e| stem.strip_prefix(e).is_some_and(|r| !r.starts_with(|c: char| c.is_alphanumeric())))
+}
+
+/// Is a program in a list of stems and folders?
+pub fn listed(list: &[String], stem: &str, exe: &str) -> bool {
+    let norm = |p: &str| p.trim().replace('\\', "/").trim_end_matches('/').to_lowercase();
+    let exe = norm(exe);
+    list.iter().any(|e| {
+        let e = norm(e);
+        if e.contains('/') || e.ends_with(':') {
+            exe.strip_prefix(&e).is_some_and(|r| r.starts_with('/'))
+        } else {
+            !e.is_empty() && e == stem
+        }
+    })
+}
+
 impl Config {
+    /// Added by hand as a game.
+    pub fn forced(&self, stem: &str, exe: &str) -> bool {
+        listed(&self.extra_games, stem, exe)
+    }
+
+    /// Never a game: the user's list wins over everything; engine editors only until they are added as a game by hand.
+    pub fn ignored(&self, stem: &str, exe: &str) -> bool {
+        listed(&self.ignore_apps, stem, exe) || crate::tray::NEVER_GAMES.contains(&stem) || (is_engine(stem) && !self.forced(stem, exe))
+    }
+
+    /// Adds a program to `ignore_apps` in the file (every other key is left as it is) and returns the new list.
+    pub fn ignore_more(stem: &str) -> std::io::Result<Vec<String>> {
+        let path = config_path();
+        let mut v: serde_json::Value = serde_json::from_slice(&std::fs::read(&path)?).map_err(std::io::Error::other)?;
+        let mut list: Vec<String> = v.get("ignore_apps").and_then(|l| serde_json::from_value(l.clone()).ok()).unwrap_or_default();
+        if !list.iter().any(|a| a == stem) {
+            list.push(stem.to_string());
+        }
+        v["ignore_apps"] = serde_json::json!(list);
+        std::fs::write(&path, serde_json::to_vec_pretty(&v)?)?;
+        Ok(list)
+    }
+
     /// Reads the config. A missing file yields defaults (and is written so it can be edited);
     /// an unreadable one keeps the previous behaviour of falling back to defaults too.
     pub fn load() -> Config {
@@ -227,6 +278,21 @@ mod tests {
     fn a_config_from_before_the_switch_keeps_recording() {
         let c: Config = serde_json::from_str("{}").unwrap();
         assert!(c.recording_on);
+    }
+
+    #[test]
+    fn ignores_programs_folders_and_engine_editors() {
+        let l = |v: &[&str]| v.iter().map(|s| s.to_string()).collect::<Vec<_>>();
+        let c = Config { ignore_apps: l(&["hole", r"D:\Dev\Games\"]), extra_games: l(&["unity"]), ..Default::default() };
+        assert!(c.ignored("hole", r"C:\x\hole.exe"));
+        assert!(!c.ignored("wormhole", r"C:\x\wormhole.exe"));
+        assert!(c.ignored("build7", r"d:\dev\games\hot potato\build7.exe"), "anything in the folder, any case");
+        assert!(!c.ignored("cs2", r"D:\Dev\GamesOld\cs2.exe"), "a folder whose name only starts the same");
+        assert!(c.ignored("godot_v4.8-stable_win64", r"C:\g\godot_v4.8-stable_win64.exe"));
+        assert!(!c.ignored("unity", r"C:\u\unity.exe"), "added as a game by hand");
+        assert!(!c.ignored("unityland", r"C:\u\unityland.exe"));
+        assert!(Config::default().ignored("firefox", ""));
+        assert!(!listed(&l(&["", "  "]), "", ""), "an empty entry matches nothing");
     }
 
     #[test]

@@ -400,7 +400,12 @@
   /** another case: devices keep the places the new case also has; the ones that lose theirs, and loose ones that stood
       inside the old case, are arranged into the new one */
   function setTpl(v) {
-    const snap = snapshot();
+    const snap = snapshot(), out = moveToCase(v);
+    undoable(out ? App.t("ra.tplLeft", { n: out }) : App.t("ra.tplDone"), snap);
+    renderTree(); renderDevInsp(); persist();
+  }
+  /** the change itself; returns how many devices found no place */
+  function moveToCase(v) {
     const loose = S.devices.filter((d) => !d._hid && !placesOf(d).length && inCase([d.x, d.y, d.z]));   // hidden devices are left alone
     S.tpl = v;
     const lost = [];
@@ -413,9 +418,22 @@
       const lowY = Math.min(...d.pts.map((p) => p[1] * d.sc));
       d.x = r2(bx + i * 5); d.y = r2(Math.max(0, -lowY) + 0.5); d.z = 0; d.rot = 0;
     });
-    const out = left.length;
-    undoable(out ? App.t("ra.tplLeft", { n: out }) : App.t("ra.tplDone"), snap);
-    renderTree(); renderDevInsp(); persist();
+    return left.length;
+  }
+  /** the Fans page asks which case it is, too: one case for both pages, and the lights standing in it move along */
+  /** returns the scene as it was, when the change could move lights */
+  async function pickCase(v) {
+    if (!(v in CASES)) return null;
+    await leave();
+    let sc = await api.invoke("rgb_scene_get"); if (sc && "ok" in sc && "scene" in sc) sc = sc.scene;
+    sc = sc || {};
+    if (sc.tpl === v) return null;
+    const was = JSON.parse(JSON.stringify(sc));
+    if (!(sc.devices || []).length) { await api.invoke("rgb_scene_set", { scene: { ...sc, tpl: v } }); return null; }
+    const mode = sc.mode;
+    restore(sc); moveToCase(v); await save();
+    if (mode && mode !== "advanced") await api.invoke("rgb_scene_set", { scene: { ...raw, mode } });   // the RGB page opens as it was left
+    return was;
   }
   /** mirrors the case (the glass on the other side, the board too); loose devices inside are mirrored with it */
   /** the case on the floor under the desk, or back on it: what stands in it comes along */
@@ -787,30 +805,29 @@
     el.className = "ra";
     el.innerHTML = `
     <div class="ra-c">
-      <div class="ra-left"><div class="card2 pad" id="devp"></div></div>
+      <div class="ra-left" id="devp"></div>
       <div class="ra-mid">
-        <div class="card2 pad ra-stage">
+        <div class="ra-stage">
           <div class="ra-tb">
             <span class="seg ra-s" id="vSeg"><button data-v="3d">3D</button><button data-v="2d">2D</button></span>
             <span class="seg ra-s" id="pSeg"></span>
             <button class="btn ra-sm" id="fit" title="${t("ra.fitTip")}">${t("ra.fit")}</button>
             <span class="sp"></span>
-            <button class="ra-chip" id="fldb" title="${t("ra.fieldTip")}">${t("ra.field")}</button>
-            <button class="ra-chip" id="slb" title="${t("ra.slotsTip")}">${t("ra.slots")}</button>
+            <button class="chip ra-chip" id="fldb" title="${t("ra.fieldTip")}">${t("ra.field")}</button>
+            <button class="chip ra-chip" id="slb" title="${t("ra.slotsTip")}">${t("ra.slots")}</button>
           </div>
           <div class="ra-cvwrap"><canvas class="ra-cv" id="cv" aria-label="${t("ra.stage")}"></canvas>
             <button class="ra-fsb" id="fs" title="${t("ra.fullTip")}" aria-label="${t("ra.full")}"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
             <button class="ra-pip" id="pipb" title="${t("ra.pipTip")}"><canvas id="pip"></canvas><span class="ra-pipl" id="pipl"></span></button></div>
-          <div class="ra-legend" id="lgd"></div>
           <div class="ra-tp">
             <button class="btn ra-ic" id="play" title="${t("ra.playTip")}" aria-label="${t("ra.playTip")}"></button>
             <input class="rline" id="scrub" type="range" min="0" max="300" value="0" aria-label="${t("ra.phase")}" title="${t("ra.phaseTip")}">
-            <span class="ra-val" id="tv">0.0 s</span>
+            <span class="ra-val" id="tv">0.0 s</span><button class="fico" id="lgd">?</button>
           </div>
         </div>
       </div>
       <div class="ra-right">
-        <div class="card2 pad ra-insp2">
+        <div class="ra-insp2">
           <span class="seg ra-s ra-tabs" id="iSeg"><button data-tab="fx">${t("ra.tabFx")}</button><button data-tab="dev">${t("ra.tabDev")}</button></span>
           <div class="ra-warnbar" id="fxwarn" role="status" hidden></div>
           <div class="ra-fx" id="fxp"></div>
@@ -847,9 +864,8 @@
     [...$("#iSeg").children].forEach((b) => b.classList.toggle("on", b.dataset.tab === S.tab));
     $("#fxp").hidden = S.tab !== "fx"; $("#devi").hidden = S.tab !== "dev"; syncWarn();
     // what the marks on the stage mean depends on the tab: the effect's origin and direction, or the selection's handles
-    $("#lgd").innerHTML = S.tab === "fx"
-      ? `<span><i class="lg-org"></i>${t("ra.lgOrigin")}</span><span><i class="lg-dir"></i>${t("ra.lgDir")}</span>${S.field ? `<span><i class="lg-fld"></i>${t("ra.lgField")}</span>` : ""}`
-      : `<span><i class="lg-ax x"></i><i class="lg-ax y"></i><i class="lg-ax z"></i>${t("ra.lgMove")}</span><span><i class="lg-l0"></i>${t("ra.lgLed0")}</span><span>${t("ra.lgFocus")}</span>`;
+    const l = $("#lgd"); l.title = (S.tab === "fx" ? ["ra.lgOrigin", "ra.lgDir"].concat(S.field ? ["ra.lgField"] : []) : ["ra.lgMove", "ra.lgLed0", "ra.lgFocus"]).map((k) => "• " + App.t(k)).join("\n");
+    l.setAttribute("aria-label", l.title);
     mark("view");
   }
 
@@ -892,7 +908,7 @@
   const driveTip = (x) => { const w = drive(x); return w === "look" ? t("ra.drLookTip") : w === "free" && x.link ? t("ra.drFreeTip") : w === "scene" ? t("ra.drSceneTip") : t("ra.simTip"); };
   function devRow(x, cls) {
     const st = devState(x);
-    return `<button class="ra-dr ${cls} st-${st} ${x.id === S.sel ? "on" : ""}" data-id="${x.id}" title="${esc(x.name)}: ${driveTip(x)}">${icon(x.type)}${driveDot(x)}<span class="ra-dn"><b>${esc(x.name)}</b><span class="ra-scan" data-m="${x.id}">${"<b></b>".repeat(14)}</span></span><small data-sl="${x.id}">${rowSmall(x)}</small>${st === "off" ? stateTag(st) : ""}</button>`;
+    return `<button class="ra-dr ${cls} st-${st} ${x.id === S.sel ? "on" : ""}" data-id="${x.id}" title="${esc(x.name)}: ${driveTip(x)}">${icon(x.type)}${driveDot(x)}<span class="ra-dn"><b>${esc(x.name)}</b><small data-sl="${x.id}">${rowSmall(x)}</small></span><span class="ra-scan" data-m="${x.id}">${"<b></b>".repeat(10)}</span>${st === "off" ? stateTag(st) : ""}</button>`;
   }
   /** the whole list; only when devices come, go, hide or are copied (a click only moves the selection, see selectDev) */
   function renderTree() {
@@ -904,10 +920,10 @@
     treeSig = sigOf2(vis);
     el.innerHTML = `<div class="ra-fxhd"><span class="cap">${t("ra.devices")}</span><span class="ra-note" title="${t("ra.ledsTip")}">${vis.length} · ${nl} LED</span><span class="sp"></span>
         <button class="btn ra-sm" id="arrb" title="${t("ra.arrangeTip")}" ${vis.length ? "" : "disabled"}>${t("ra.arrange")}</button>
-        <span class="ra-pa"><button class="btn ra-sm" id="addb" title="${t("ra.addTip")}" ${free.length ? "" : "disabled"}>+ ${t("ra.add")}</button></span></div>
+        <span class="ra-pa" ${free.length ? "" : "hidden"}><button class="btn ra-sm" id="addb" title="${t("ra.addTip")}">+ ${t("ra.add")}</button></span></div>
       <div class="ra-tree">
         <div class="ra-grp">
-          <button class="ra-dr ra-case ${S.sel === "case" ? "on" : ""}" data-id="case">${icon("case")}<span class="ra-dn"><b>${t("ra.case2")}</b></span><small>${t("ra.tpl." + S.tpl)}</small></button>
+          <button class="ra-dr ra-case ${S.sel === "case" ? "on" : ""}" data-id="case">${icon("case")}<span class="ra-dn"><b>${t("ra.case2")}</b><small>${t("ra.tpl." + S.tpl)}</small></span></button>
           ${inside.map((x) => devRow(x, "in")).join("")}</div>
         ${outside.length ? `<div class="ra-grp"><span class="cap ra-gh">${t("ra.grp.desk")}</span>${outside.map((x) => devRow(x, "")).join("")}</div>` : ""}
         ${vis.length ? "" : `<div class="ra-note ra-empty">${t("ra.noDevices")}</div>`}
@@ -958,8 +974,8 @@
         <span class="seg ra-s" id="drv">${[["scene", t("ra.drScene")], ["look", t("ra.drLook")], ["free", t("ra.drFree")]].map(([v, n]) => `<button data-dv="${v}" class="${drive(x) === v ? "on" : ""}">${n}</button>`).join("")}</span></div>
         ${drive(x) === "look" ? `<div class="ra-grow"><span class="rsw ra-sw">${["#c6f432", "#ff4d4d", "#ffb454", "#2ee6a8", "#38b6ff", "#8a6bff", "#ff5fd2", "#ffffff"].map((c) => `<button data-lc="${c}" style="--c:${c}" aria-label="${c}"></button>`).join("")}</span><span class="sp"></span><button class="btn ra-sm" id="toSimple" title="${t("ra.toSimpleTip")}">${t("ra.toSimple")}</button></div>` : ""}` : ""}
       ${fit.length ? `<div class="ra-grow"><span class="cap" title="${t("ra.slotTip")}">${t("ra.slot")}</span><span class="sp"></span>
-          <button class="ra-chip ${multi ? "on" : ""}" id="mlt" aria-pressed="${multi}" title="${t("ra.multiTip")}">${t("ra.multi")}</button></div>
-        <div class="ra-chips" id="slc">${fit.map((s) => `<button class="ra-chip ${mine.includes(s.id) ? "on" : ""}" data-slot="${s.id}" ${taken(s, x) ? `data-busy="1" title="${t("ra.slotBusy")}"` : ""}>${esc(slotName(s))}</button>`).join("")}</div>
+          <button class="chip ra-chip ${multi ? "on" : ""}" id="mlt" aria-pressed="${multi}" title="${t("ra.multiTip")}">${t("ra.multi")}</button></div>
+        <div class="ra-chips" id="slc">${fit.map((s) => `<button class="chip ra-chip ${mine.includes(s.id) ? "on" : ""}" data-slot="${s.id}" ${taken(s, x) ? `data-busy="1" title="${t("ra.slotBusy")}"` : ""}>${esc(slotName(s))}</button>`).join("")}</div>
         ${parts.length > 1 ? `<div class="ra-parts">${parts.map((p, i) => { const s = slotById(p.slot); return s ? `<label class="ra-part"><span>${esc(slotName(s))}</span><input class="ra-num" type="number" min="1" max="200" value="${p.n}" data-pn="${i}" aria-label="${t("ra.partLeds")}" title="${t("ra.partLeds")}"><small>LED</small></label>` : ""; }).join("")}</div>` : ""}
         ${parts.length > 1 && x._leds && x._leds < x.n ? `<div class="ra-note ra-warn" title="${t("ra.fewLedsTip")}">${t("ra.fewLeds", { n: x._leds })}</div>` : ""}` : ""}
       <div class="ra-sep"></div>
@@ -1121,10 +1137,8 @@
     el.innerHTML = `<span class="cap">${t("ra.scene")}</span>`
       + rng(t("ra.speed"), S.speed, 0, 3, 0.01, (v) => Math.round(v * 100) + "%", (v) => { S.speed = v; persist(); }, t("ra.speedTip"), "spd", 1, 1)
       + rng(t("rgb.brightness"), S.bright, 0, 100, 1, (v) => v + "%", (v) => { S.bright = v; persist(); }, t("ra.brightTip"), "bri", 1, 100)
-      + rng(t("ra.fps"), S.fps, 5, 60, 1, (v) => v + " fps", (v) => { S.fps = v; persist(); }, t("ra.fpsTip"), "fps", 1, 30)
-      + `<div class="ra-grow"><span class="sp"></span><button class="btn ra-sm" id="calb2" title="${t("ra.calTip")}">${t("ra.cal")}</button></div>`;
+      + rng(t("ra.fps"), S.fps, 5, 60, 1, (v) => v + " fps", (v) => { S.fps = v; persist(); }, t("ra.fpsTip"), "fps", 1, 30);
     wire(el);
-    $("#calb2").onclick = () => App.RGBCalib && App.RGBCalib.open();
   }
 
   /* ----- effect panel ----- */
@@ -1251,10 +1265,10 @@
       <div class="ra-grow"><select class="ra-selx" data-gen aria-label="${t("ra.gen")}" title="${t("ra.gen")}">${GENS.map((g) => `<option value="${g}" ${g === L.gen ? "selected" : ""}>${gName(g)}</option>`).join("")}</select>
         <select class="ra-selx" data-blend aria-label="${t("ra.blend")}" title="${t("ra.blend")}">${BLENDS.map((b) => `<option value="${b}" ${b === L.blend ? "selected" : ""}>${t("ra.b." + b)}</option>`).join("")}</select>
         ${HASDIR[L.gen] ? `<span class="seg ra-s" data-axis title="${t("ra.dir")}">${["X", "Y", "Z"].map((a, i) => `<button data-v="${i}" class="${i === L.p.axis ? "on" : ""}">${a}</button>`).join("")}</span>
-        <button class="ra-chip ${L.p.mirror ? "on" : ""}" data-mirror aria-pressed="${L.p.mirror}" title="${t("ra.mirrorTip")}">${t("ra.mirror")}</button>` : ""}</div>
+        <button class="chip ra-chip ${L.p.mirror ? "on" : ""}" data-mirror aria-pressed="${L.p.mirror}" title="${t("ra.mirrorTip")}">${t("ra.mirror")}</button>` : ""}</div>
       ${GP[L.gen].map((k) => { const d = PDEF[k]; return rng(t(d.k), L.p[k], d.min, d.max, d.step, d.f, (v) => { L.p[k] = v; mark1(); }, t(d.tip), "l-" + k, 1, dflt()[k]); }).join("")}
-      ${S.devices.length ? `<div class="ra-grow" title="${t("ra.appliesTip")}"><span class="cap">${t("ra.appliesTo")}</span><span class="sp"></span><button class="ra-chip" data-ap="*">${t("ra.everything")}</button></div>
-      <div class="ra-chips" id="apc">${TORDER.filter((tp) => S.devices.some((d) => d.type === tp && fxable(d))).map((tp) => `<button class="ra-chip" data-ap="${tp}">${t("ra.grp." + tp)}</button>`).join("")}</div>` : ""}
+      ${S.devices.length ? `<div class="ra-grow" title="${t("ra.appliesTip")}"><span class="cap">${t("ra.appliesTo")}</span><span class="sp"></span><button class="chip ra-chip" data-ap="*">${t("ra.everything")}</button></div>
+      <div class="ra-chips" id="apc">${TORDER.filter((tp) => S.devices.some((d) => d.type === tp && fxable(d))).map((tp) => `<button class="chip ra-chip" data-ap="${tp}">${t("ra.grp." + tp)}</button>`).join("")}</div>` : ""}
       <div data-grad></div>
       ${rng(t("ra.opacity"), Math.round(L.opacity * 100), 0, 100, 1, (v) => v + "%", (v) => { L.opacity = v / 100; sum(); mark1(); }, "", null, 1, 100)}
       ${L.gen === "audio" ? `<div class="ra-scan" id="lvl" title="${t("ra.audioTip")}">` + "<b></b>".repeat(24) + "</div>" : ""}
@@ -2058,8 +2072,7 @@
   function setFull(on) {
     const st = mount && mount.querySelector(".ra-stage"); if (!st) return;
     full = on; closePop();
-    st.style.top = on ? (document.getElementById("topbar")?.getBoundingClientRect().bottom || 0) + "px" : "";
-    st.classList.toggle("full", on);
+    App.fullTop(st, on);
     const b = $("#fs"); b.classList.toggle("on", on); b.title = t(on ? "ra.fullExit" : "ra.fullTip");
   }
 
@@ -2126,5 +2139,5 @@
   }
 
   /** read-only geometry for the Fans page's stage: the same case templates and slots, for a saved case state */
-  App.RGBAdv = { render, leave, openCase: () => { openCaseNext = true; }, geom: { CASES, caseBox, caseXf, slotsOf, FAN_R, DESK_H, get corners() { return corners; } } };
+  App.RGBAdv = { render, leave, openCase: () => { openCaseNext = true; }, pickCase, geom: { CASES, caseBox, caseXf, slotsOf, FAN_R, DESK_H, get corners() { return corners; } } };
 })();

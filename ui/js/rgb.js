@@ -1,7 +1,7 @@
 "use strict";
 /* RGB page: lights of the PC's devices through OpenRGB (downloaded only when the user enables it, see rgb.rs).
-   Simple view: "All devices" first, then one card per device (same-named devices, like four RAM sticks, are one card);
-   colour, brightness and effect of the picked card on the right. Profiles, automation and conflicts: rgb-auto.js.
+   Simple view: "How should your PC look?": ready-made looks for every light at once, the user's saved ones, colour and
+   brightness; single devices (one card each, same-named ones like four RAM sticks together) are folded under "Change one device". Profiles, automation and conflicts: rgb-auto.js.
    Design: DESIGN.md. */
 
 (function () {
@@ -106,6 +106,8 @@
 
   /** Changes the look of every device of an item at once. */
   function apply(it, patch) {
+    if (!it.all) byHand();
+    if (dark()) { App.RGBAuto.stat().dark = false; setDark(false); }   // changing a light while all are off: the change must be seen
     const base = itemLook(it);
     for (const m of it.members) {
       // a device that was not driven yet starts from what the item shows, so one change is not a jump for the others
@@ -123,9 +125,10 @@
       await api.invoke("rgb_unlook", { name: m.name, nth: m.nth }).catch(toast);
     }
   }
-  async function giveBack(it) { await giveBackQuiet(it); draw(); }
+  async function giveBack(it) { byHand(); await giveBackQuiet(it); draw(); }
   /** The devices of an item follow the scene's effect again (set in the Advanced view): their own look goes. */
   async function followScene(it) {
+    if (!it.all) byHand();
     for (const m of fxMembers(it).filter((x) => placed.has(lkey(x)))) {
       driven.delete(lkey(m)); look.delete(lkey(m)); onScene.add(lkey(m));
       await api.invoke("rgb_follow", { name: m.name, nth: m.nth }).catch(toast);
@@ -205,6 +208,186 @@
     card.querySelector(".toggle")?.classList.toggle("on", on);
   }
 
+  /* ───── Simple: how should your PC look? ─────
+     For someone who knows nothing about RGB: one click changes every light. A look is a patch of the devices' own looks (the
+     recorder draws them), so nothing new is stored; "off" is the recorder's master switch (rgb-dark) and forgets nothing. */
+  const LOOKS = [
+    { id: "calm", v: { fx: "static", hue: 30, sat: 60, c2: null, speed: 1 } },
+    { id: "color", v: { fx: "static", c2: null, speed: 1 } },             // keeps the colour that is there
+    { id: "breath", v: { fx: "breathing", c2: null, speed: 0.7 } },
+    { id: "rainbow", v: { fx: "rainbow", c2: null, speed: 0.7 } },
+    { id: "ocean", v: { fx: "wave", hue: 220, sat: 100, c2: [170, 95], speed: 0.6 } },
+    { id: "sunset", v: { fx: "wave", hue: 25, sat: 100, c2: [325, 90], speed: 0.6 } },
+    { id: "aurora", v: { fx: "wave", hue: 150, sat: 90, c2: [275, 85], speed: 0.5 } },
+  ];
+  const dark = () => !!App.RGBAuto.stat().dark;
+  /** which ready-made look a device shows, or "" (something of the user's own) */
+  function lookId(l) {
+    if (!l || !l.on || l.native) return "";
+    const near = (a, b) => Math.abs(a - b) < 1.5;
+    if (l.fx === "static") return near(l.hue, 30) && near(l.sat, 60) ? "calm" : "color";
+    if (l.fx === "breathing") return l.c2 ? "" : "breath";
+    if (l.fx === "rainbow") return "rainbow";
+    const w = LOOKS.find((x) => x.v.fx === "wave" && l.c2 && near(l.hue, x.v.hue) && near(l.sat, x.v.sat) && near(l.c2[0], x.v.c2[0]) && near(l.c2[1], x.v.c2[1]));
+    return w ? w.id : "";
+  }
+  /** what the whole PC shows: "off", "scene" (the Advanced effect), a look's id, "own", or null (nothing driven yet) */
+  function lookNow(all) {
+    if (dark()) return "off";
+    if (itemScene(all)) return "scene";
+    return itemDriven(all) ? lookId(itemLook(all)) || "own" : null;
+  }
+
+  /** the looks of a scene, as something that can be compared and kept */
+  const pickLooks = (sc) => ({ simple: sc.simple || [], free: sc.free || [] });
+  const looksSig = (p) => JSON.stringify([p.simple.map((l) => [l.name, l.nth || 0, Math.round(l.hue), Math.round(l.sat), l.br, l.on, l.fx, (l.speed || 1).toFixed(2), l.c2 || null, !!l.rev, l.native || null]).sort(), [...p.free].sort()]);
+  /** the looks as the page has them now */
+  const looksHere = () => ({
+    simple: [...driven].filter((k) => look.has(k)).map((k) => { const i = k.lastIndexOf("#"); return { name: k.slice(0, i), nth: +k.slice(i + 1), ...look.get(k) }; }),
+    free: st.devs.filter((d) => !d.hidden && !driven.has(lkey(d)) && !onScene.has(lkey(d))).map(lkey),
+  });
+  /** Lights set device by device are kept ("My earlier lights") before the first change of everything: the Undo message is
+   *  gone after a few seconds. `hand` = something was set by hand since they were last kept, so trying looks and colours
+   *  one after another never overwrites the kept ones. */
+  const byHand = () => { prefs().hand = true; App.persist(); };
+  function keepMine() {
+    const now = lookNow(items()[0]);
+    if (prefs().hand === false || !(now === "own" || mark(items()[0], reference()) || (driven.size && onScene.size))) return;
+    prefs().mine = looksHere(); prefs().hand = false; App.persist();
+  }
+  /** puts kept looks back, and the page follows in place */
+  async function putLooks(p, off) {
+    try {
+      sendTimers.forEach((t) => clearTimeout(t));
+      const cur = await api.invoke("rgb_scene_get"), sc = { ...cur, simple: p.simple, free: p.free };
+      await api.invoke("rgb_scene_set", { scene: sc });
+      if (off !== dark()) await setDark(off);
+      adoptScene(sc);
+    } catch (e) { toast(e); }
+    if (S.view === "rgb") draw();
+  }
+  /** what the lights were before a click that changes all of them, for one Undo */
+  async function undoPoint() {
+    const p = pickLooks(await api.invoke("rgb_scene_get")), was = dark();
+    return { p, run: () => putLooks(p, was) };
+  }
+  /** the one "Undo" message: while it is up, trying more looks keeps the way back to what was there before the first */
+  let undoMsg = null;
+  function offerUndo(text, point) {
+    if (undoMsg && undoMsg.el.isConnected) { point = undoMsg.point; undoMsg.el.remove(); }
+    undoMsg = { point, el: App.toast(text, "ok", { label: App.t("ra.undo"), run: point.run }) };
+  }
+  async function setDark(on) {
+    try { await api.invoke("rgb_dark", { on }); await App.RGBAuto.refresh(); } catch (e) { toast(e); }
+  }
+  let lookBusy = false;
+  async function setLook(id) {
+    const all = items()[0], now = lookNow(all);
+    if (lookBusy || (id === now && id !== "off")) return;
+    lookBusy = true;
+    try {
+      // off is a switch: a second click brings everything back as it was
+      if (id === "off") { await setDark(now !== "off"); return; }
+      if (now === "off") await setDark(false);
+      if (id !== "mine" && id === lookNow(all) && !mark(all, reference())) return;
+      const point = await undoPoint();
+      if (id !== "mine") keepMine();
+      if (id === "mine") { await putLooks(prefs().mine, false); return offerUndo(App.t("rgb.lookSet", { name: App.t("rgb.look.mine") }), point); }
+      if (id === "scene") await followScene(all);
+      else {
+        const cur = itemLook(all), v = { ...LOOKS.find((x) => x.id === id).v };
+        // Calm is one colour too: "One colour" after it goes back to the last colour picked, or it would change nothing
+        if (id === "color" && lookId({ ...cur, ...v, on: true, native: null }) === "calm") [v.hue, v.sat] = prefs().colour || [75, 90];
+        apply(all, { ...v, on: true, rev: false, native: null });
+      }
+      offerUndo(App.t("rgb.lookSet", { name: App.t("rgb.look." + id) }), point);
+    } catch (e) { toast(e); } finally { lookBusy = false; draw(); }
+  }
+
+  /** devices in plain words: "RAM ×4, Graphics card, Headset" */
+  const KINDS = { 0: "board", 1: "ram", 2: "gpu", 3: "fan", 4: "strip", 5: "kb", 6: "mouse", 7: "mat", 8: "head", 9: "head" };
+  function foundText() {
+    const n = new Map();
+    for (const d of st.devs) if (!d.hidden) { const k = KINDS[d.kind] || "other"; n.set(k, (n.get(k) || 0) + 1); }
+    return [...n].map(([k, c]) => App.t("rgb.kind." + k) + (c > 1 ? " ×" + c : "")).join(", ");
+  }
+  /** connectors on the board whose length nobody has set: OpenRGB starts them at 0 lights, so what is plugged in stays dark */
+  const darkZones = () => st.devs.filter((d) => !d.hidden && !d.stored).flatMap((d) => (d.zones || []).map((z, zi) => ({ d, z, zi })).filter(({ z }) => z.leds_min !== z.leds_max && !z.leds));
+
+  const prefs = () => (App.P.rgb ||= {});
+  let top = null;     // { el, paint }: kept between redraws, so a click changes it in place
+  function simpleTop() {
+    const all = () => items()[0];
+    const card = (id) => h("button", { class: "fmode rlook", "data-look": id, role: "radio", title: id === "scene" ? App.t("rgb.sceneTip") : null, onClick: () => setLook(id) },
+      h("span", { class: "lkp lk-" + id, "aria-hidden": "true" }), h("b", { text: App.t("rgb.look." + id) }), h("span", { text: App.t("rgb.look." + id + "D") }));
+    const say = h("p", { class: "muted fs-say" });
+    const cards = h("div", { class: "fmodes rlooks4", role: "radiogroup", "aria-label": App.t("rgb.ask") }, [...LOOKS.map((x) => x.id), "off"].map(card));
+    // the user's own: the effect made on the Advanced view, and saved looks
+    const scene = card("scene"); scene.classList.add("fmode-own"); scene.querySelector(".lkp").remove();
+    const mine = card("mine"); mine.classList.add("fmode-own"); mine.querySelector(".lkp").remove();
+    const own = h("div", { class: "fown" }, h("span", { class: "cap", text: App.t("rgb.orOwn") }), h("div", { class: "rowflex" }, mine, scene, App.RGBAuto.profileBar(reload)));
+    /** the saved looks, when what they show changed ("Save changes" appears after a click); not while a name is typed */
+    let profSig = "";
+    const profSigOf = () => { const s = App.RGBAuto.stat(); return JSON.stringify([s.profiles, s.profile, !!s.profile_dirty, s.profile_sizes]); };
+    profSig = profSigOf();
+    function paintProfiles() {
+      const bar = own.querySelector(".saved");
+      if (profSig === profSigOf() || bar.querySelector("input")) return;
+      profSig = profSigOf();
+      bar.replaceWith(App.RGBAuto.profileBar(reload));
+    }
+
+    // colour, brightness and speed of everything at once
+    const wheel = App.RGBWheel(75, 90, (hue, sat) => { recolour({ hue, sat }); });
+    const recolour = (v) => { keepMine(); prefs().colour = [v.hue, v.sat]; App.persist(); apply(all(), { ...v, c2: null, native: null, on: true }); paint(); paintDevs(); };
+    const sw = h("div", { class: "rsw" }, SWATCHES.map((c) => vars(h("button", { "aria-label": c, onClick: () => { const v = App.RGBWheel.fromHex(c); wheel.set(v.hue, v.sat); recolour(v); } }), { "--c": c })));
+    const colour = h("div", { class: "rt-col" }, wheel, h("div", null, h("div", { class: "cap", text: App.t("rgb.colour") }), sw));
+    const slide = (key, min, max, step, get, set, fmt) => {
+      const inp = h("input", { class: "rline", type: "range", min, max, step, "aria-label": App.t(key) }), v = h("span", { class: "mono rval" });
+      const show = (x) => { inp.value = x; inp.style.setProperty("--p", ((x - min) / (max - min)) * 100 + "%"); v.textContent = fmt(x); };
+      inp.oninput = () => { keepMine(); show(+inp.value); apply(all(), set(+inp.value)); paint(); paintDevs(); };
+      return { el: h("div", { class: "rsi" }, h("div", { class: "rl" }, h("div", { class: "cap", text: App.t(key) }), v), inp), sync: (l) => show(get(l)) };
+    };
+    const br = slide("rgb.brightness", 5, 100, 5, (l) => l.br, (x) => ({ br: x }), (x) => x + "%");
+    const spd = slide("rgb.speed", 20, 300, 10, (l) => Math.round(l.speed * 100), (x) => ({ speed: x / 100 }), (x) => (x / 100).toFixed(1) + "×");
+    const tune = h("section", { class: "card2 rtune" }, colour, h("div", { class: "rt-sl" }, br.el, spd.el));
+
+    const keys = h("div", { class: "card2 sopts fs-opts" });
+    App.RecUI.ensureLoaded().then(() => keys.append(App.RecUI.shortcutRow("key.rgb", "key.rgbTip", App.RecUI.cfg().rgb_hotkey, true))).catch(() => {});
+
+    // something on the board's light connector that nobody told OpenRGB about
+    const zones = h("section", { class: "card2 fsu-card", hidden: true }, h("div", { class: "ftc-txt" }, h("b", { text: App.t("rgb.zone0") }), h("span", { class: "muted", text: App.t("rgb.zone0D") })),
+      h("button", { class: "btn ghost", text: App.t("rgb.zone0No"), onClick: () => { prefs().noZones = true; App.persist(); paint(); } }),
+      h("button", { class: "btn acc", text: App.t("rgb.zone0Yes"), onClick: async (e) => {
+        e.currentTarget.disabled = true;
+        try { let list = null; for (const { d, z, zi } of darkZones()) list = await api.invoke("rgb_zone", { index: d.index, zone: zi, leds: Math.min(z.leds_max, 120) }); if (list) adoptDevices(list); App.toast(App.t("rgb.zone0Ok"), "ok"); } catch (err) { toast(err); }
+        draw();
+      } }));
+
+    let turning = null;
+    function paint() {
+      paintProfiles();
+      const a = all(), now = lookNow(a), l = itemLook(a);
+      cards.querySelectorAll(".rlook").forEach((b) => { const on = b.dataset.look === now; b.classList.toggle("on", on); b.setAttribute("aria-checked", on); });
+      scene.classList.toggle("on", now === "scene"); scene.hidden = !itemPlaced(a);
+      // kept lights are offered only while something else is on
+      const kept = prefs().mine;
+      mine.hidden = !kept || looksSig({ ...looksHere(), free: kept.free }) === looksSig(kept);
+      el.style.setProperty("--lc", css(l));
+      say.textContent = App.t(now === null ? "rgb.askIdle" : now === "off" ? "rgb.askOff" : "rgb.askD");
+      tune.hidden = now === null || now === "off" || now === "scene";
+      colour.hidden = !(l.fx === "static" || l.fx === "breathing"); spd.el.hidden = l.fx === "static";
+      if (turning !== wheel) wheel.set(l.hue, l.sat);
+      br.sync(l); spd.sync(l);
+      zones.hidden = !!prefs().noZones || !darkZones().length;
+    }
+    wheel.addEventListener("pointerdown", () => { turning = wheel; addEventListener("pointerup", () => { turning = null; }, { once: true }); });
+    const el = h("div", { class: "rtop" }, h("div", { class: "fs-ask" }, h("h2", { text: App.t("rgb.ask") }), say), zones, cards, own, tune, keys);
+    return { el, paint };
+  }
+  /** the open device cards follow a change of everything (set by draw) */
+  let paintDevs = () => {};
+
   let gateSeq = 0;
   function gate(msg, busy) {
     const enable = async (close) => {
@@ -281,6 +464,7 @@
 
   /** The scene or the profile changed outside this page (a profile was loaded): read it again and draw from scratch. */
   async function reload() {
+    byHand();
     try {
       const [sc, status] = await Promise.all([api.invoke("rgb_scene_get"), api.invoke("rgb_status").catch(() => null)]);
       adoptScene(sc);
@@ -291,11 +475,17 @@
 
   /** Title row shared by both views: name, backend chip, Simple | Advanced switch, what needs attention. */
   function head(...extra) {
-    return h("div", { class: "eqhead" }, h("h1", { text: "RGB" }), h("span", { class: "chip on", text: "OpenRGB" }),
+    return h("div", { class: "eqhead" }, h("h1", { text: "RGB" }),
       App.ui.segc([["simple", App.t("rgb.simple")], ["advanced", App.t("rgb.advanced")]], mode, setMode),
       h("span", { class: "sp" }), App.RGBAuto.awayChip(), App.RGBAuto.conflictChip(reload),
-      h("button", { class: "chip", text: App.t("rcal.title"), title: App.t("ra.calTip"), onClick: () => App.RGBCalib.open() }), ...extra);
+      ...extra, h("button", { class: "fico fmore", text: "⋯", title: App.t("fans.more"), "aria-label": App.t("fans.more"), onClick: (e) => App.ctxMenu(e, moreItems()) }));
   }
+  const moreItems = () => [
+    [App.t("rcal.title") + "…", () => App.RGBCalib.open()],
+    [App.t("rgb.rescan"), () => start(true)],
+    [App.t("rgb.backAll"), async () => { const point = await undoPoint(); await giveBackQuiet(items()[0]); draw(); offerUndo(App.t("rgb.backAllDone"), point); }],
+    "-",
+    [App.t("rgb.turnOffRgb"), async () => { try { await api.invoke("rgb_stop"); App.toast(App.t("rgb.stopped"), "ok"); st.devs = []; } catch (e) { return toast(e); } if (S.view === "rgb") gate(); }]];
 
   /** Switching also tells the recorder which view the saved scene belongs to (rgb-scene-set replaces the whole scene). */
   async function setMode(m) {
@@ -321,11 +511,27 @@
       hex, h("button", { class: "chip", text: "✕", title: App.t("rgb.colour2Del"), onClick: () => { apply(it, { c2: null }); draw(); } }));
   }
 
+  /** the hidden devices, under their own heading */
+  function hiddenBox(force) {
+    // hidden devices live only here, under their own heading: one compact row each, with a way back
+    const hiddenDevs = st.devs.filter((x) => x.hidden);
+    // the hidden section is kept between redraws (rebuilt only when what it shows changes), so a click elsewhere does not touch it
+    const hidSig = JSON.stringify([hiddenDevs.map((d) => [d.name, d.nth, d.label]), showHidden]);
+    if (force || !hidEl || hidEl.sig !== hidSig) {
+      hidEl = { sig: hidSig, el: !hiddenDevs.length ? null : h("div", { class: "rhid" },
+        h("button", { class: "linkbtn rmiss", text: App.t("rgb.hidden", { n: hiddenDevs.length }) + (showHidden ? " ▴" : " ▾"), onClick: () => { showHidden = !showHidden; draw(); } }),
+        showHidden ? hiddenDevs.map((d) => h("div", { class: "rdev hid" },
+          h("span", { class: "rt" }, icon(d.kind), h("b", { text: (d.label || d.name) + (!d.label && hiddenDevs.filter((x) => x.name === d.name).length > 1 ? " " + (d.nth + 1) : "") }),
+            h("span", { class: "chip rshow", role: "button", text: App.t("rgb.unhide"), onClick: () => hide({ members: [d] }, false) })))) : null) };
+    }
+    return hidEl.el;
+  }
+
   function draw(force = false) {
     if (mode === "advanced" && st.devs.length) {
       const box = h("div", { class: "radv" });
-      if (force || !autoEl) autoEl = App.RGBAuto.bar(reload, st.devs);
-      page.replaceChildren(h("div", { class: "rgb" }, head(), App.RGBAuto.profileBar(reload), box, autoEl));
+      // "Lights go out when" is on Simple only: one place for it, and the stage gets the height
+      page.replaceChildren(h("div", { class: "rgb" }, head(), App.RGBAuto.profileBar(reload), box));
       App.RGBAdv.render(box);
       return;
     }
@@ -344,15 +550,19 @@
       page.replaceChildren(App.emptyState(App.t("rgb.none"), App.t("rgb.noneD"), App.t("rgb.rescan"), () => start(true, true), [off, remove]));
       return;
     }
-    const all = items(), it = all.find((i) => i.key === st.sel) || all[0];
+    const everything = items(), all = everything.slice(1);
+    if (force || !top) top = simpleTop();
+    top.paint();
+    if (!all.length) { page.replaceChildren(h("div", { class: "rgb" }, head(), h("div", { class: "rlooks" }, top.el, hiddenBox(force)))); return; }
+    const it = all.find((i) => i.key === st.sel) || all[0];
     st.sel = it.key;
 
     const cards = new Map();
-    const list = h("div", { class: "rlist" }, all.map((x, idx) => {
+    const list = h("div", { class: "rlist" }, all.map((x) => {
       const sw = h("span", { class: "toggle", role: "switch", title: App.t("rgb.power"), onClick: (e) => {
         e.stopPropagation();
         apply(x, { on: !itemOn(x) });
-        paintAll();
+        paintAll(); top.paint(); foldSay();
         if (x.key === st.sel) draw();
       } });
       const group = !x.all && !x.child && x.members.length > 1;
@@ -369,10 +579,15 @@
         x.hid ? null : leds(nLeds(x)));   // a hidden device is one compact line
       cards.set(x.key, card);
       paintCard(card, x);
-      return idx === 0 ? [card, h("div", { class: "rsep" })] : [card];
-    }).flat());
+      return card;
+    }));
     const paintAll = () => { const ref = reference(); all.forEach((x) => paintCard(cards.get(x.key), x, ref)); };
+    paintDevs = paintAll;
 
+    /** the fold's line: what was found, or which ones are set differently from the rest */
+    const foldText = h("span", { class: "muted" });
+    const foldSay = () => { const ref = reference(), odd = everything.slice(1).filter((x) => !x.child && !itemScene(x) && mark(x, ref)); foldText.textContent = odd.length ? App.t("rgb.oneOdd", { names: odd.map((x) => x.label || x.name).join(", ") }) : foundText(); };
+    foldSay();
     const l = itemLook(it);
     // the device's own modes: what OpenRGB can make the hardware do by itself (one device, or a group of equal ones)
     const dev0 = it.members[0];
@@ -418,7 +633,7 @@
       prev.style.setProperty("--sp", (1 / l.speed).toFixed(2));
       bv.textContent = l.br + "%"; sv.textContent = itemLook(it).speed.toFixed(1) + "×";
       rel.disabled = !itemDriven(it) && !itemScene(it);
-      paintAll();
+      paintAll(); top.paint(); foldSay();
     };
     br.oninput = () => { apply(it, { br: +br.value }); upd(); };
     spd.oninput = () => { apply(it, { speed: +spd.value / 100 }); upd(); };
@@ -485,28 +700,23 @@
 
     // the automation bar sits under the panel and is kept between redraws (an open pop-up must not close when a card is clicked)
     if (force || !autoEl) autoEl = App.RGBAuto.bar(reload, st.devs);
-    // hidden devices live only here, under their own heading: one compact row each, with a way back
-    const hiddenDevs = st.devs.filter((x) => x.hidden);
-    // the hidden section is kept between redraws (rebuilt only when what it shows changes), so a click elsewhere does not touch it
-    const hidSig = JSON.stringify([hiddenDevs.map((d) => [d.name, d.nth, d.label]), showHidden]);
-    if (force || !hidEl || hidEl.sig !== hidSig) {
-      hidEl = { sig: hidSig, el: !hiddenDevs.length ? null : h("div", { class: "rhid" },
-        h("button", { class: "linkbtn rmiss", text: App.t("rgb.hidden", { n: hiddenDevs.length }) + (showHidden ? " ▴" : " ▾"), onClick: () => { showHidden = !showHidden; draw(); } }),
-        showHidden ? hiddenDevs.map((d) => h("div", { class: "rdev hid" },
-          h("span", { class: "rt" }, icon(d.kind), h("b", { text: (d.label || d.name) + (!d.label && hiddenDevs.filter((x) => x.name === d.name).length > 1 ? " " + (d.nth + 1) : "") }),
-            h("span", { class: "chip rshow", role: "button", text: App.t("rgb.unhide"), onClick: () => hide({ members: [d] }, false) })))) : null) };
-    }
-    const left = h("div", { class: "rleft" }, list, hidEl.el);
+    const left = h("div", { class: "rleft" }, list, hiddenBox(force));
     // redrawing in place (a click on the list must not replay the cards' entrance or lose the scroll position)
-    const body = force ? null : page.querySelector(".rgb > .rbody");
+    const body = force ? null : page.querySelector(".rlooks .rbody");
     if (body) {
-      const sl = body.querySelector(".rleft")?.scrollTop || 0, sd = body.querySelector(".rdetail")?.scrollTop || 0;
+      const sl = body.querySelector(".rleft")?.scrollTop || 0;
       list.classList.add("still");
       body.replaceChildren(left, detail);
-      left.scrollTop = sl; detail.scrollTop = sd;
-    } else page.replaceChildren(h("div", { class: "rgb" }, head(), App.RGBAuto.profileBar(reload), h("div", { class: "rbody" }, left, detail), autoEl));
+      left.scrollTop = sl;
+      page.querySelector(".rone > summary > .muted").replaceWith(foldText);
+      return;
+    }
+    const fold = h("details", { class: "rone", open: prefs().one ? true : null, onToggle: () => { if (fold.isConnected) { prefs().one = fold.open; App.persist(); } } },
+      h("summary", null, h("b", { text: App.t("rgb.one") }), foldText), h("div", { class: "rbody" }, left, detail));
+    page.replaceChildren(h("div", { class: "rgb" }, head(), h("div", { class: "rlooks" }, top.el, fold, autoEl)));
   }
 
+  let watch = 0;
   App.RGB = {
     /** the line icon of an OpenRGB device kind (the Advanced page uses the same ones) */
     icon,
@@ -514,6 +724,16 @@
     view: (m) => setMode(m),
     async render() {
       page = App.$("#v-rgb");
+      clearInterval(watch);
+      watch = setInterval(async () => {
+        if (S.view !== "rgb" || document.hidden || mode !== "simple" || !st.devs.length || !top || !top.el.isConnected || lookBusy) return;
+        const sig = () => { const s = App.RGBAuto.stat(); return [s.dark, s.away, s.conflicts].join("|"); };
+        const was = sig();
+        await App.RGBAuto.refresh();
+        if (!top.el.isConnected) return;
+        top.paint();
+        if (was !== sig()) page.querySelector(".rgb > .eqhead").replaceWith(head());
+      }, 2000);
       let s = null;
       try { s = await api.invoke("rgb_status"); } catch (_) { /* no backend: treated as not installed */ }
       if (S.view !== "rgb") return;
@@ -522,6 +742,6 @@
       else if (s.running && st.devs.length) { App.RGBAuto.adopt(s); try { adoptScene(await api.invoke("rgb_scene_get")); } catch (_) { /* keep */ } draw(true); }   // the scene may have changed elsewhere
       else start();
     },
-    leave() { App.RGBCalib.close(); if (mode === "advanced") App.RGBAdv.leave(); },
+    leave() { clearInterval(watch); App.RGBCalib.close(); if (mode === "advanced") App.RGBAdv.leave(); },
   };
 })();

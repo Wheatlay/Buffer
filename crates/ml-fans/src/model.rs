@@ -120,6 +120,43 @@ pub struct Control {
     pub tuning: Tuning,
 }
 
+/// The three ready-made modes (preset.rs).
+#[derive(Serialize, Deserialize, Clone, Copy, PartialEq, Debug)]
+#[serde(rename_all = "lowercase")]
+pub enum Preset {
+    Quiet,
+    Normal,
+    Performance,
+}
+
+/// What a control did before a mode took it over.
+#[derive(Serialize, Deserialize, Clone, PartialEq, Debug)]
+pub struct Drive {
+    pub mode: Mode,
+    pub curve: Option<String>,
+    pub manual: f32,
+}
+
+/// What the microphone tuning measured, by group of fans ("gpu", "case", "top", "cpu").
+#[derive(Serialize, Deserialize, Clone, PartialEq, Debug, Default)]
+pub struct Tuned {
+    /// `[percent, dB(A) above everything at 30 %]`
+    #[serde(default)]
+    pub noise: BTreeMap<String, Vec<[f32; 2]>>,
+    /// the noise was worked out from the fans' rpm (`loudness.rs`), not heard
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub estimated: bool,
+    /// part of the noise budget each group gets, from how much it cooled
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub share: BTreeMap<String, f32>,
+    /// degrees each group took off the warmer of processor and card, 60 % -> 100 %
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub cooled: BTreeMap<String, f32>,
+    /// when it was measured (seconds since 1970)
+    #[serde(default)]
+    pub at: u64,
+}
+
 #[derive(Serialize, Deserialize, Clone, PartialEq, Debug)]
 pub struct Setup {
     #[serde(default)]
@@ -141,6 +178,14 @@ pub struct Setup {
     /// which way the fan in a place blows (place id -> "in" | "out"); places without an entry use their usual direction
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub flow: BTreeMap<String, String>,
+    /// the mode that is on; `None` = the user's own setup
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub preset: Option<Preset>,
+    /// the user's own setup while a mode is on (control id -> what drove it)
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub own: BTreeMap<String, Drive>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tuned: Option<Tuned>,
 }
 
 fn hundred() -> f32 {
@@ -149,7 +194,7 @@ fn hundred() -> f32 {
 
 impl Default for Setup {
     fn default() -> Self {
-        Setup { mixes: vec![], curves: vec![], controls: vec![], failsafe: 100.0, names: BTreeMap::new(), layout: BTreeMap::new(), flow: BTreeMap::new() }
+        Setup { mixes: vec![], curves: vec![], controls: vec![], failsafe: 100.0, names: BTreeMap::new(), layout: BTreeMap::new(), flow: BTreeMap::new(), preset: None, own: BTreeMap::new(), tuned: None }
     }
 }
 

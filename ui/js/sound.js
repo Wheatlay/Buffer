@@ -386,13 +386,7 @@
         await App.RecUI.save({ audio_tray: cfg.audio_tray === false }); drawOpts();
       } })));
     // the shortcuts are edited in Settings → Shortcuts only (one place); here they are shown, with the way there
-    const keyRow = (label, tip, field, first) => {
-      const row = U.srow(App.t(label), h("div", { class: "pathrow" },
-        h("span", { class: "mono keyshow" + (cfg[field] ? "" : " dim"), text: cfg[field] ? String(cfg[field]).replaceAll(",", "   ·   ").replaceAll("+", " + ") : "—" }),
-        first ? h("button", { class: "linkbtn", text: App.t("set.tab.keys") + " →", onClick: () => { App.Settings.tab = "keys"; App.go("set"); } }) : null));
-      row.title = App.t(tip);
-      return row;
-    };
+    const keyRow = (label, tip, field, first) => App.RecUI.shortcutRow(label, tip, cfg[field], first);
     const toggle = (label, desc, field, def) => U.trow(App.t(label), App.t(desc), cfg[field] ?? def,
       async (v) => { await App.RecUI.save({ [field]: v }); drawOpts(); });
     opts.replaceChildren(
@@ -419,7 +413,7 @@
       detail = h("section", { class: "card2 sdetail" });
       trayBox = h("div", { class: "strayopt" });
       page.replaceChildren(h("div", { class: "snd" },
-        h("div", { class: "eqhead" }, h("h1", { text: App.t("snd.title") }), h("span", { class: "sp" }), trayBox),
+        h("div", { class: "eqhead" }, h("h1", { text: App.t("nav.sound").replace("\n", " ") }), h("span", { class: "sp" }), trayBox),
         h("div", { class: "sbody" }, h("div", { class: "sleft" }, list, opts), detail)));
       await App.RecUI.ensureLoaded().catch(() => {});
       drawOpts();

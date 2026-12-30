@@ -66,52 +66,31 @@
 
     /** "Lights are out" while a lock / idle / schedule rule holds them off. */
     awayChip() {
+      // switched off by the user: on Simple the look "Lights off" says it; elsewhere the way back is right here
+      if (stat.away === "off") return h("button", { class: "chip on", text: App.t("rgb.away.off"), title: App.t("rgb.look.offBack"), onClick: async (e) => { const b = e.currentTarget; try { await inv("rgb_dark", { on: false }); await A.refresh(); b.remove(); } catch (err) { toast(err); } } });
       return stat.away ? h("span", { class: "chip", text: App.t("rgb.away." + stat.away), title: App.t("rgb.awayTip") }) : null;
     },
 
-    /** The profiles row: one chip per profile (click = load). The active one shows a dot while it differs from what was
-     *  saved, a "Save changes" button then appears next to it, and its × (shown on hover) deletes it. "+ New profile" turns
-     *  into a name field. `reload` re-reads the scene. */
+    /** The profiles row (App.ui.saved). `reload` re-reads the scene. */
     profileBar(reload) {
-      const names = stat.profiles || [], active = stat.profile, dirty = !!stat.profile_dirty, sizes = stat.profile_sizes || {};
-      const bar = h("div", { class: "rprof" }, h("span", { class: "cap", text: App.t("rgb.profiles") }));
-      const act = (fn) => async () => { try { await fn(); await A.refresh(); await reload(); } catch (e) { toast(e); } };
-      // two small buttons that always sit right behind the list of profiles: × deletes the active one (red), + makes a new one (green)
-      const del = (n) => h("button", { class: "rpbtn del", text: "×", "aria-label": App.t("rgb.profileDel"), title: App.t("rgb.profileDel"),
-        onClick: act(() => inv("rgb_profile", { action: "delete", name: n })) });
-      const add = h("button", { class: "rpbtn add", text: "+", "aria-label": App.t("rgb.profileNew"), title: App.t("rgb.profileNew") });
-      add.onclick = () => {
-        const inp = h("input", { class: "field rpname", placeholder: App.t("rgb.profileName"), maxlength: 40, spellcheck: false });
-        const done = async () => {
-          const name = inp.value.trim();
-          try {
-            await inv("rgb_profile", { action: "save", name });
-            const n = ((await A.refresh()).profile_sizes || {})[name] || 0;
-            // a profile that holds no device would change nothing when loaded: say so right away
-            App.toast(n ? App.t("rgb.profileSaved", { name, n }) : App.t("rgb.profileEmpty"), n ? "ok" : "err");
-            await reload();
-          } catch (e) { toast(e); }
-        };
-        inp.onkeydown = (e) => { if (e.key === "Enter" && inp.value.trim()) done(); if (e.key === "Escape") reload(); };
-        inp.onblur = () => { if (!inp.value.trim()) reload(); };
-        add.replaceWith(inp);
-        inp.focus();
-      };
-      let placed = null;
-      for (const n of names) {
-        const size = sizes[n] || 0, on = n === active;
-        const chip = h("button", { class: "chip rp" + (on ? " on" : "") + (size ? "" : " empty"),
-          title: size ? (on && dirty ? App.t("rgb.profileDirty") + " · " : "") + App.t("rgb.profileSize", { n: size }) : App.t("rgb.profileEmpty"),
-          onClick: act(() => inv("rgb_profile", { action: "load", name: n })) }, h("span", { text: n }));
-        if (on && dirty) chip.append(h("i", { class: "rdotm", "aria-hidden": "true" }));
-        bar.append(chip);
-        if (on && dirty) bar.append(h("button", { class: "chip rp hot", text: App.t("rgb.profileSaveChanges"), onClick: act(() => inv("rgb_profile", { action: "save", name: n })) }));
-        if (on) placed = n;
-      }
-      // × and + stay in the same place, right behind the whole list of profiles (× only while a profile is active)
-      if (placed) bar.append(del(placed));
-      bar.append(add);
-      return bar;
+      const names = stat.profiles || [], active = stat.profile, sizes = stat.profile_sizes || {};
+      const run = async (fn) => { try { await fn(); await A.refresh(); } catch (e) { toast(e); } await reload(); };
+      return App.ui.saved({
+        cap: App.t("rgb.profiles"), active, dirty: !!stat.profile_dirty,
+        items: names.map((n) => ({ id: n, name: n, empty: !sizes[n], title: sizes[n] ? App.t("rgb.profileSize", { n: sizes[n] }) : App.t("rgb.profileEmpty") })),
+        onPick: (name) => run(async () => { await inv("rgb_profile", { action: "load", name }); if (stat.dark) await inv("rgb_dark", { on: false }); }),
+        saveTip: App.t("rgb.profileDirty"),
+        onSave: active ? () => run(() => inv("rgb_profile", { action: "save", name: active })) : null,
+        addTip: App.t("rgb.profileNew"), placeholder: App.t("rgb.profileName"),
+        onAdd: (name) => run(async () => {
+          await inv("rgb_profile", { action: "save", name });
+          const n = ((await A.refresh()).profile_sizes || {})[name] || 0;
+          // a profile that holds no device would change nothing when loaded: say so right away
+          App.toast(n ? App.t("rgb.profileSaved", { name, n }) : App.t("rgb.profileEmpty"), n ? "ok" : "err");
+        }),
+        delTip: App.t("rgb.profileDel"),
+        onDelete: names.includes(active) ? () => run(() => inv("rgb_profile", { action: "delete", name: active })) : null,
+      });
     },
     /** The bar under the panel: when the lights go out by themselves, and a pop-up for the profile a game switches to. */
     bar(reload, devs) {

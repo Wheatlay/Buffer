@@ -9,6 +9,7 @@ mod heal;
 mod icons;
 mod identify;
 mod lang;
+mod mic;
 mod mixer;
 mod appdev;
 mod flyout;

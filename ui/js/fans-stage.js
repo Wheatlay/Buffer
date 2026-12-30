@@ -2,7 +2,7 @@
 /* Fans page: the RGB page's case as a live stage. Same case templates and places (App.RGBAdv.geom), same 3D / 2D views;
    the fan controls stand in the places (one control can drive several fans: a group), their blades turn with the live
    speed, RGB devices standing in the same places show as rings in their colour, and the airflow simulation
-   (fans-air.js) runs through the case: air comes in at the intakes, warms at the CPU cooler and the graphics card and
+   (fans-cfd.js on the graphics card, fans-air.js where that cannot run) goes through the case: air comes in at the intakes, warms at the CPU cooler and the graphics card and
    leaves through the exhausts, whose outlet temperature is shown. The RGB scene is only READ (rgb_scene_get): the case
    itself is set up on the RGB page ("Change the case" opens it there). */
 
@@ -48,13 +48,37 @@
     }
     const G = App.RGBAdv.geom;
     if (!G.caseBox(cs.tpl) && cs.tpl !== "none") cs.tpl = "mid";
-    saved = { cs, gpu, rgb }; savedAt = Date.now();
+    saved = { cs, gpu, rgb, chosen: !!(sc && typeof sc.tpl === "string") }; savedAt = Date.now();
     return saved;
   }
+  /** the case, picked on the Fans page: kept in the RGB scene, so both pages show the same one */
+  async function setCase(tpl) { const was = await App.RGBAdv.pickCase(tpl); saved = null; return was; }
+  const caseSelect = (cur, on, chosen = true) => h("select", { class: "field fsimq" + (chosen ? "" : " ask"), title: t("fans.case.tip"), "aria-label": t("fans.g.case"), onChange: async (e) => { let was; try { was = await setCase(e.target.value); } catch (err) { App.toast(t("rgb.err", { err }), "err"); return; }
+    on();
+    // a smaller case has fewer places for the lights: one click brings them back as they stood
+    if (was) App.toast(t("ra.tplDone"), "ok", { label: t("ra.undo"), run: async () => { await api.invoke("rgb_scene_set", { scene: was }); saved = null; on(); } }); } },
+    [...(chosen ? [] : [h("option", { value: "", text: t("fans.su.case"), selected: true, disabled: true })]), ...Object.keys(App.RGBAdv.geom.CASES).map((k) => h("option", { value: k, text: t("ra.tpl." + k), selected: chosen && k === cur }))]);
   function hsv(hue, sat) {
     const s = clamp((sat ?? 100) / 100, 0, 1), hh = ((((hue ?? 0) % 360) + 360) % 360) / 60, c = s, x = c * (1 - Math.abs((hh % 2) - 1)), m = 1 - c;
     const [r, g, b] = hh < 1 ? [c, x, 0] : hh < 2 ? [x, c, 0] : hh < 3 ? [0, c, x] : hh < 4 ? [0, x, c] : hh < 5 ? [x, 0, c] : [c, 0, x];
     return `rgb(${Math.round((r + m) * 255)},${Math.round((g + m) * 255)},${Math.round((b + m) * 255)})`;
+  }
+
+  /** the CPU coolers the stage knows; "auto" goes by the fans the user has placed */
+  const COOLERS = ["auto", "one", "two", "down", "waterTop", "waterFront"];
+  /** every place that has a fan by the user's own choice */
+  function placedIds() {
+    const S = App.Fans && App.Fans.kit && App.Fans.kit.setup; if (!S || !S.layout) return new Set();
+    return new Set(S.controls.filter((c) => !c.hidden).flatMap((c) => parse(S.layout[c.id])));
+  }
+  /** changes when the parts have to be built anew */
+  const partsSig = () => { const c = coolerOf(); return c + [...placedIds()].filter((id) => /^gpuf/.test(id) || (c.startsWith("water") && /^(top|front|rad)/.test(id))).sort().join(); };
+  function coolerOf() {
+    const v = App.P && App.P.fans && App.P.fans.cooler; if (COOLERS.includes(v) && v !== "auto") return v;
+    const on = placedIds(), any = (re) => [...on].some((id) => re.test(id));
+    if (on.has("cpu2")) return "two";
+    if (on.has("pump") && !on.has("cpu")) return any(/^top/) || !any(/^(front|rad|side)/) ? "waterTop" : "waterFront";
+    return "one";
   }
 
   /**
@@ -71,7 +95,10 @@
     const ring = (id, lab, n, tp, ax, r, extra) => out.push(Object.assign({ id, lab, n, k: "ring", tp, c: X(tp), axT: ax, ax: axW(ax), r }, extra || {}));
     for (const s of T) if (s.k === "ring" && s.inCase) ring(s.id, s.lab, s.n, s.c, s.ax, s.r);
     const cpu = T.find((s) => s.id === "cpu");
-    if (cpu) ring("cpu2", "cpu2", 0, [cpu.c[0], cpu.c[1], cpu.c[2] - 12], cpu.ax, cpu.r);
+    const cooler = coolerOf(), water = cooler.startsWith("water");
+    out.sig = partsSig();
+    if (cpu && cooler === "down") { const s = out.find((q) => q.id === "cpu"); s.tp = [cpu.c[0] - 1.2, cpu.c[1], cpu.c[2] - 5]; s.c = X(s.tp); s.axT = "x"; s.ax = axW("x"); }
+    else if (cpu) ring("cpu2", cooler === "two" ? "cpu2m" : "cpu2", 0, [cpu.c[0], cpu.c[1], cpu.c[2] - (cooler === "two" ? 7.2 : 8)], cpu.ax, cpu.r);   // between two towers, or behind one
     // places many cases have but the template does not draw (shown while placing): fans in the floor, a second rear fan,
     // fans in the side panel. Different builds put fans in different places, so these are offered everywhere.
     if (cb) {
@@ -80,7 +107,8 @@
       if (!has("rear2")) ring("rear2", "rear", 2, [cb.xm, Math.max(8, cb.h - 24), cb.z0 + 1], "z", 5.5, { extra: true });
       for (let i = 0; i < 2; i++) ring("side" + (i + 1), "side", i + 1, [cb.x1 - 1, cb.h * (0.62 - 0.3 * i), cb.z1 - 10], "x", 5.5, { extra: true });
     }
-    const card = T.find((s) => s.id === gpu && s.box) || T.find((s) => (s.id === "gpuH" || s.id === "gpuV") && s.box);
+    const sensors = (App.Fans && App.Fans.kit && App.Fans.kit.st && App.Fans.kit.st.sensors) || [], noCard = sensors.length && !sensors.some((q) => /^Gpu/.test(q.hw_type || ""));
+    const card = noCard ? null : T.find((s) => s.id === gpu && s.box) || T.find((s) => (s.id === "gpuH" || s.id === "gpuV") && s.box);
     if (card) {
       const [lo, hi] = card.box, down = card.id === "gpuH";   // a card standing out of the board: fans face down; one next to the glass: fans face it
       for (let i = 0; i < 3; i++) {
@@ -99,21 +127,49 @@
     for (const s of out) {
       const a = axisVec(s.axT), into = Math.sign((midT[0] - s.tp[0]) * a[0] + (midT[1] - s.tp[1]) * a[1] + (midT[2] - s.tp[2]) * a[2]) || 1;
       s.aIn = dirW(s.tp, a.map((v) => v * into));
-      if (s.id === "cpu" || s.id === "cpu2") s.aInt = dirW(s.tp, [0, 0, -1]);   // an air cooler blows through its heatsink to the rear
+      if (s.id === "cpu" || s.id === "cpu2") s.aInt = dirW(s.tp, cooler === "down" ? [-1, 0, 0] : [0, 0, -1]);   // an air cooler blows through its heatsink to the rear
       else if (s.gpuFan && card) { const cm = card.box[0].map((v, i) => (v + card.box[1][i]) / 2), sg = Math.sign((cm[0] - s.tp[0]) * a[0] + (cm[1] - s.tp[1]) * a[1] + (cm[2] - s.tp[2]) * a[2]) || 1; s.aInt = dirW(s.tp, a.map((v) => v * sg)); }
     }
     // heat volumes: the CPU heatsink (between the cooler's two fans) and the graphics card
     const aabb = (b) => { const cc = G.corners(b).map(X); return { lo: [0, 1, 2].map((i) => Math.min(...cc.map((p) => p[i]))), hi: [0, 1, 2].map((i) => Math.max(...cc.map((p) => p[i]))) }; };
     out.heat = {};
-    if (cpu) out.heat.cpu = aabb([[cpu.c[0] - 7, cpu.c[1] - 6.5, cpu.c[2] - 11], [cpu.c[0] + 6, cpu.c[1] + 6.5, cpu.c[2] - 1]]);
-    if (card) out.heat.gpu = aabb(card.box);
+    // what they are made of. Fins: plates that let air through along them and stop it across (`drag` per axis, 1/s); solid: metal
+    const parts = out.parts = [], turned = axW("x") === "z", ACROSS = 3000;
+    const fins = (id, lo, hi, drag) => parts.push({ id, ...aabb([lo, hi]), drag: turned ? [drag[2], drag[1], drag[0]] : drag }), solid = (id, lo, hi) => parts.push({ id, solid: true, ...aabb([lo, hi]) });
+    if (cpu) {
+      const [x, y, z] = cpu.c, b = x - 9, top = Math.min(x + 6, cb ? cb.x1 - 1.5 : 1e9);     // b: the board's plane
+      const tower = (z0, z1) => fins("cpu", [x - 5, y - 6, z - z1], [top, y + 6, z - z0], [ACROSS, 60, 60]);   // plates parallel to the board, on pipes standing out of it
+      if (cooler === "one") { tower(1.5, 6.5); solid("cpu", [b + 0.6, y - 2.2, z - 6.2], [b + 2.6, y + 2.2, z - 1.8]); }
+      else if (cooler === "two") { tower(1.5, 5.7); tower(8.7, 13); solid("cpu", [b + 0.6, y - 2.2, z - 9.4], [b + 2.6, y + 2.2, z - 5]); }
+      else if (cooler === "down") { fins("cpu", [b + 2, y - 5.5, z - 10.5], [x - 2.8, y + 5.5, z + 0.5], [60, 60, ACROSS]); }
+      else {
+        solid("cpu", [b + 0.6, y - 3.2, z - 8.2], [b + 5, y + 3.2, z - 1.8]);     // the pump on the CPU
+        // the radiator, on the inner side of the fans in the roof or the front (all of the row's places when none has a fan yet)
+        const row = (re) => out.filter((q) => re.test(q.id) && !q.extra), on = placedIds();
+        let g = cooler === "waterTop" ? row(/^top/) : row(/^front/); if (!g.length) g = row(/^rad/); if (!g.length) g = row(/^(top|front|side|rear)/).slice(0, 3);
+        if (g.some((q) => on.has(q.id))) g = g.filter((q) => on.has(q.id));
+        if (g.length) {
+          const k = "xyz".indexOf(g[0].axT), into = Math.sign(midT[k] - g[0].tp[k]) || 1, lo2 = [0, 1, 2].map((i) => Math.min(...g.map((q) => q.tp[i])) - 6), hi2 = [0, 1, 2].map((i) => Math.max(...g.map((q) => q.tp[i])) + 6);
+          const p0 = g[0].tp[k] + into * 1.6, p1 = p0 + into * 2.7; lo2[k] = Math.min(p0, p1); hi2[k] = Math.max(p0, p1);
+          fins("cpu", lo2, hi2, [0, 1, 2].map((i) => (i === k ? 200 : ACROSS)));
+        }
+      }
+    }
+    if (card) {
+      // a shroud with holes for the fans, plates across the card's length, the circuit board and back plate behind them
+      const on = placedIds(), [a, b] = card.box, k = card.id === "gpuH" ? 1 : 0, up = k === 1, face = up ? a[k] : b[k], back = up ? b[k] : a[k], s1 = up ? 1 : -1;
+      const slab = (p, q) => { const lo2 = [...a], hi2 = [...b]; lo2[k] = Math.min(p, q); hi2[k] = Math.max(p, q); return [lo2, hi2]; };
+      fins("gpu", ...slab(face + s1 * 0.8, back - s1 * 1), [25, 25, ACROSS]); solid("gpu", ...slab(back - s1 * 1, back));
+      solid("gpu", ...slab(face, face + s1 * 0.8)); parts[parts.length - 1].holes = out.filter((q) => q.gpuFan && (![...on].some((id) => /^gpuf/.test(id)) || on.has(q.id))).map((q) => ({ c: q.c, r: q.r }));
+    }
+    for (const id of ["cpu", "gpu"]) { const q = parts.filter((p) => p.id === id && !p.solid); if (q.length) out.heat[id] = { lo: [0, 1, 2].map((i) => Math.min(...q.map((p) => p.lo[i]))), hi: [0, 1, 2].map((i) => Math.max(...q.map((p) => p.hi[i]))) }; }
     out.card = card ? { boxW: G.corners(card.box).map(X) } : null;
     out.box = { lo, hi };
     out.mid = X(midT);
     out.sideT = cb ? { z0: cb.z0, z1: cb.z1, h: cb.h } : { z0: -22, z1: 22, h: 46 };
     return out;
   }
-  const slotLabel = (s) => (s.gpuFan ? t("fans.slot.gpu" + s.n) : s.id === "cpu2" ? t("fans.slot.cpu2") : s.id === "cpu" ? t("fans.slot.cpu1") : s.lab === "side" ? t("fans.slot.side", { n: s.n }) : t("ra.s." + s.lab, { n: s.n }));
+  const slotLabel = (s) => (s.gpuFan ? t("fans.slot.gpu" + s.n) : s.id === "cpu2" ? t("fans.slot." + s.lab) : s.id === "cpu" ? t("fans.slot.cpu1") : s.lab === "side" ? t("fans.slot.side", { n: s.n }) : t("ra.s." + s.lab, { n: s.n }));
   /** older layouts used other names for the same places */
   const OLD = { rear: "rear1", gpu1: "gpuf1", gpu2: "gpuf2" };
   const norm = (v) => OLD[v] || v;
@@ -182,20 +238,40 @@
     const ambB = h("span", { class: "ra-chip fbal", hidden: true });
     const fsB = h("button", { class: "ra-fsb", title: t("ra.fullTip"), "aria-label": t("ra.full"), onClick: () => setFull(!full) });
     fsB.innerHTML = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>';
+    // the fluid simulation's controls: what to look at, where the cut is, a puff of smoke, how fine the grid is
+    const VIEWS = ["air", "heat", "speed", "pressure"];
+    if (!VIEWS.includes(pref.simView)) pref.simView = "air";
+    const cutS = h("input", { type: "range", class: "fcut", min: 0, max: 100, value: Math.round((pref.simCut ?? 0.5) * 100), title: t("fans.sim.cut"), "aria-label": t("fans.sim.cut"), onInput: (e) => { pref.simCut = e.target.value / 100; }, onChange: () => App.persist() });
+    const simSeg = h("span", { class: "seg ra-s" }, VIEWS.map((v) => h("button", { text: t("fans.sim." + v), title: t("fans.sim." + v + "D"), onClick: () => { pref.simView = v; App.persist(); sync(); } })));
+    const puffB = h("button", { class: "ra-chip", text: t("fans.sim.puff"), title: t("fans.sim.puffD"), onClick: () => sim && sim.gpu && sim.puff() });
+    const levelS = h("select", { class: "field fsimq", title: t("fans.sim.detailD"), "aria-label": t("fans.sim.detail"), onChange: (e) => { pref.simQ = e.target.value; App.persist(); try { sim.quality(pref.simQ); } catch (_) { fallback(); } } }, ["auto", ...App.FansCFD.LEVELS].map((q) => h("option", { value: q, text: t("fans.sim.q." + q), selected: (pref.simQ || "auto") === q })));
+    const coolS = h("select", { class: "field fsimq", title: t("fans.cool.tip"), "aria-label": t("fans.slot.cpu1"), onChange: (e) => { pref.cooler = e.target.value; App.persist(); load(); } }, COOLERS.map((q) => h("option", { value: q, text: t("fans.cool." + q), selected: (pref.cooler || "auto") === q })));
+    const caseHost = h("span");
+    const simBar = h("div", { class: "ra-tb fsimbar", hidden: true }, simSeg, cutS, puffB);
+    const simOut = h("div", { class: "fsimout mono", hidden: true });
     const legend = h("div", { class: "fleg" },
       h("span", null, h("i", { class: "c-cool" }), t("fans.legCool")), h("span", null, h("i", { class: "c-warm" }), t("fans.legWarm")), h("span", null, h("i", { class: "c-hot" }), t("fans.legHot")),
       h("span", null, h("i", { class: "c-exh" }), t("fans.legExhaust")),
       h("span", null, h("i", { class: "c-spd" }), t("fans.legSpeed")),
       h("span", null, h("i", { class: "c-slot" }), h("span", { class: "fleg-slot", text: t(opts.editing ? "fans.legSlotEdit" : "fans.legSlot") })));
     cv = h("canvas", { class: "ra-cv", "aria-label": t("fans.caseCap") });
-    wrap.append(h("div", { class: "ra-tb" }, vSeg, pSeg, h("button", { class: "btn ra-sm", text: t("ra.fit"), title: t("ra.fitTip"), onClick: () => { fit(); App.persist(); } }), h("span", { class: "sp" }), ...(compact ? [] : [ambB, balB, airB, pauseB])),
-      h("div", { class: "ra-cvwrap" }, cv, ...(compact ? [] : [fsB])), ...(compact ? [] : [legend]));
+    const fitB = h("button", { class: "btn ra-sm", text: t("ra.fit"), title: t("ra.fitTip"), onClick: () => { fit(); App.persist(); } });
+    if (compact) wrap.append(h("div", { class: "ra-tb" }, vSeg, pSeg, fitB), h("div", { class: "ra-cvwrap" }, cv));
+    else {
+      // what is used while looking stays in sight; how it is shown opens with ⋯
+      const more = h("div", { class: "ra-tb fsimbar" }, vSeg, pSeg, fitB, h("span", { class: "sp" }), ambB, airB, caseHost, coolS, levelS);
+      const moreB = h("button", { class: "fico", text: "⋯", title: t("fans.viewOpts"), "aria-label": t("fans.viewOpts"), onClick: () => { pref.stageMore = !pref.stageMore; App.persist(); showMore(); } });
+      const showMore = () => { more.hidden = legend.hidden = !pref.stageMore; moreB.classList.toggle("on", !!pref.stageMore); };
+      showMore();
+      wrap.append(h("div", { class: "ra-tb fsimbar" }, simBar, h("span", { class: "sp" }), balB, pauseB, moreB), more, h("div", { class: "ra-cvwrap" }, cv, fsB), simOut, legend);
+    }
     host.replaceChildren(wrap);
     ctx = cv.getContext("2d");
 
     function setFull(on) {
-      full = on; wrap.style.top = on ? (document.getElementById("topbar")?.getBoundingClientRect().bottom || 0) + "px" : "";
-      wrap.classList.toggle("full", on); fsB.classList.toggle("on", on); fsB.title = t(on ? "ra.fullExit" : "ra.fullTip");
+      requestAnimationFrame(() => { if (!dead) { fit(); App.persist(); } });     // another size, another distance
+      full = on; App.fullTop(wrap, on);
+      fsB.classList.toggle("on", on); fsB.title = t(on ? "ra.fullExit" : "ra.fullTip");
     }
     const onKey = (e) => { if (!wrap.isConnected) { window.removeEventListener("keydown", onKey); return; } if (e.key === "Escape" && full) setFull(false); };
     window.addEventListener("keydown", onKey);
@@ -235,6 +311,7 @@
     /* what stands where */
     let fans = [];      // [{ c: control, s: place }], one per fan
     function relayout() {
+      if (slots.sig && partsSig() !== slots.sig) { load(); return; }     // another cooler, or a fan more or less on the card or radiator: other parts
       layout = layoutOf(K, slots);
       const byId = new Map(slots.map((s) => [s.id, s]));
       fans = [];
@@ -246,13 +323,30 @@
       if (dead) return;
       cs = sv.cs; rgb = sv.rgb; slots = buildSlots(sv);
       ext = { c: slots.box.lo.map((v, i) => (v + slots.box.hi[i]) / 2), s: slots.box.hi.map((v, i) => v - slots.box.lo[i]) };
-      if (!P.cam) fit();
-      sim = App.FansAir.create({ box: slots.box, max: 2400 });
+      // another case, or the same one somewhere else on the desk: the old view would look past it
+      const spot = [...slots.box.lo, ...slots.box.hi].map(Math.round).join();
+      if (!P.cam || (P.spot && P.spot !== spot)) { P.pan2 = null; fit(); }
+      P.spot = spot;
+      if (sim && sim.gpu) sim.destroy(); sim = null;
+      caseHost.replaceChildren(caseSelect(cs.tpl, () => { P.cam = null; load(); }, sv.chosen));
+      if (!compact) (sv.chosen ? coolS : balB).before(caseHost);     // never picked: asked in plain sight, not under ⋯
+      if (!compact && !tooSlow && App.FansCFD.supported()) {
+        try { sim = App.FansCFD.create({ slots, walls: cs.tpl !== "open" && cs.tpl !== "none", quality: pref.simQ || "auto" }); } catch (e) { console.warn("fluid simulation:", e); sim = null; }
+      }
+      if (!sim) sim = App.FansAir.create({ box: slots.box, max: 2400 });
       relayout(); sync();
       if (opts.onReady) opts.onReady();
     }
 
+    /** the graphics card gave up (driver reset, no memory): the light estimate takes over */
+    let tooSlow = false;
+    function fallback() { tooSlow = true; if (sim && sim.gpu) sim.destroy(); sim = App.FansAir.create({ box: slots.box, max: 2400 }); simKey = ""; sync(); }
+
     function sync() {
+      const g = !!(sim && sim.gpu && pref.air) && !compact;
+      simBar.hidden = simOut.hidden = levelS.hidden = !g;
+      [...simSeg.children].forEach((b, i) => b.classList.toggle("on", VIEWS[i] === pref.simView));
+      cutS.hidden = pref.simView !== "speed" && pref.simView !== "pressure"; puffB.hidden = !cutS.hidden;
       [...vSeg.children].forEach((b) => b.classList.toggle("on", b.textContent.toLowerCase() === P.view));
       const names = P.view === "3d" ? ["iso", "top", "front", "side"] : ["top", "front"];
       pSeg.replaceChildren(...names.map((n) => h("button", { class: P.view === "2d" && P.plane === n ? "on" : "", text: t("ra." + n), onClick: () => {
@@ -284,8 +378,8 @@
         return amb.t + Math.min(45, VIS * w / (1.2 * 1005 * Math.max(q, 0.004)));
       };
       const VIS = 4;
-      if (slots.heat.cpu && cpuT != null) heat.push({ ...slots.heat.cpu, t: cpuT, id: "cpu", ...(cpuW != null ? { tw: airOf(/^cpu/, cpuW) } : {}) });
-      if (slots.heat.gpu && gpuT != null) heat.push({ ...slots.heat.gpu, t: gpuT, id: "gpu", ...(gpuW != null ? { tw: airOf(/^gpuf/, gpuW) } : {}) });
+      if (slots.heat.cpu && cpuT != null) heat.push({ ...slots.heat.cpu, t: cpuT, id: "cpu", w: cpuW ?? 65 * clamp((cpuT - 35) / 50, 0.1, 1), ...(cpuW != null ? { tw: airOf(/^cpu/, cpuW) } : {}) });
+      if (slots.heat.gpu && gpuT != null) heat.push({ ...slots.heat.gpu, t: gpuT, id: "gpu", w: gpuW ?? 150 * clamp((gpuT - 35) / 45, 0.1, 1), ...(gpuW != null ? { tw: airOf(/^gpuf/, gpuW) } : {}) });
       sim.set({
         ambient: amb.t, heat,
         fans: list.map(({ f, kind, pct }) => ({ c: f.s.c, r: f.s.r, pct, kind, slot: f.s.id, spread: !!f.s.gpuFan, a: kind === "in" ? f.s.aIn : kind === "out" ? f.s.aIn.map((v) => -v) : (f.s.aInt || f.s.aIn) })),
@@ -301,7 +395,33 @@
       return `${r},${g},${b}`;
     });
     const bucketOf = (T) => clamp(Math.round(((T - amb.t) / 32) * (NB - 1)), 0, NB - 1);
+    /** the fluid simulation's picture under the drawing: same camera, its own canvas */
+    function drawFluid() {
+      const flat = P.view !== "3d", W = Math.round(CW * DPR), H = Math.round(CH * DPR);
+      let cam;
+      if (!flat) cam = { flat, c: CAM.c, f: CAM.f, r: CAM.r, u: CAM.u, sx: CAM.foc / (CW / 2), sy: CAM.foc / (CH / 2) };
+      else {
+        const top = P.plane === "top", pan = P.pan2 || (top ? [ext.c[0], ext.c[2]] : [ext.c[0], ext.c[1]]), k = k2();
+        cam = { flat, c: top ? [pan[0], ext.c[1], pan[1]] : [pan[0], pan[1], ext.c[2]], f: top ? [0, -1, 0] : [0, 0, -1], r: [1, 0, 0], u: top ? [0, 0, -1] : [0, 1, 0], sx: k / (CW / 2), sy: k / (CH / 2) };
+      }
+      if (sim.info.slow && (pref.simQ || "auto") === "auto") { fallback(); return; }
+      sim.render(cam, W, H, pref.simView, pref.simCut ?? 0.5);
+      ctx.drawImage(sim.canvas, 0, 0, CW, CH);
+    }
+    let outAt = 0;
+    /** what the simulation measures, twice a second, in words */
+    function simNumbers(now) {
+      if (now - outAt < 500) return; outAt = now;
+      const i = sim.info; if (i.simT < 0.4) { simOut.textContent = t("fans.sim.settle"); return; }
+      const f = (k, v) => h("span", { title: t("fans.sim.n." + k + "D") }, t("fans.sim.n." + k) + " ", h("b", { text: v }));
+      simOut.replaceChildren(f("flow", i.inflow > 0.5 ? Math.round(i.inflow) + " m³/h" : "–"), f("change", i.exchange ? i.exchange.toFixed(1) + " s" : "–"), f("leak", i.inflow > 0.5 ? Math.round((i.leak / Math.max(1, i.inflow + i.outflow)) * 100) + " %" : "–"),
+        f("warm", "+" + i.air.toFixed(1) + "°"), f("still", Math.round(i.still * 100) + " %"));
+      levelS.title = t("fans.sim.detailD") + " " + t("fans.sim.cells", { n: (i.cells / 1e6).toFixed(2) });
+    }
+    /** text over the picture: a dark rim keeps it readable on moving air */
+    function put(s, x, y) { ctx.lineJoin = "round"; ctx.lineWidth = 4; ctx.strokeStyle = "rgba(9,10,8,.85)"; ctx.strokeText(s, x, y); ctx.fillText(s, x, y); }
     function drawAir() {
+      if (sim && sim.gpu) return drawFluid();
       if (!sim || !sim.n) return;
       const { n, trail, head, fill, TR, temp, inside, age } = sim;
       const paths = Array.from({ length: NB * 3 }, () => new Path2D());
@@ -335,7 +455,7 @@
         const g = ctx.createRadialGradient(x, y, 0, x, y, R);
         g.addColorStop(0, `rgba(255,150,70,${(0.45 * w).toFixed(3)})`); g.addColorStop(1, "rgba(255,150,70,0)");
         ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, R, 0, TAU); ctx.fill();
-        ctx.font = MONO; ctx.fillStyle = `rgba(255,180,84,${(0.55 + 0.45 * w).toFixed(2)})`; ctx.textAlign = "center"; ctx.fillText(`${id.toUpperCase()} ${Math.round(T)}°`, x, y + 3); ctx.textAlign = "start";
+        ctx.font = MONO; ctx.fillStyle = `rgba(255,180,84,${(0.55 + 0.45 * w).toFixed(2)})`; ctx.textAlign = "center"; put(`${id.toUpperCase()} ${Math.round(T)}°`, x, y + 3); ctx.textAlign = "start";
       }
     }
     function draw(dt) {
@@ -352,7 +472,15 @@
         ctx.strokeStyle = "#2a2f22"; ctx.beginPath(); const mx = cb.x0 + 0.5, q = [[mx, 6, cb.z0 + 2], [mx, 6, cb.z1 - 6], [mx, cb.h - 2, cb.z1 - 6], [mx, cb.h - 2, cb.z0 + 2]].map((p) => G.caseXf(p, cs));
         for (let i = 0; i < 4; i++) lnTo(...q[i], ...q[(i + 1) % 4]);
         if (slots.card) edges(slots.card.boxW);
-        if (slots.heat.cpu) { const hv = slots.heat.cpu; edges(G.corners([hv.lo, hv.hi])); }
+        for (const p of slots.parts) if (p.id === "cpu") edges(G.corners([p.lo, p.hi]));
+        ctx.stroke();
+        // the plates of the heatsinks, about one in five
+        ctx.strokeStyle = "rgba(139,145,156,.16)"; ctx.beginPath();
+        for (const p of slots.parts) {
+          if (p.solid) continue; const m = Math.max(...p.drag), sz = p.hi.map((v, i) => v - p.lo[i]); let d = -1; for (let i = 0; i < 3; i++) if (p.drag[i] === m && (d < 0 || sz[i] > sz[d])) d = i;
+          const a = (d + 1) % 3, b = (d + 2) % 3, n = Math.max(3, Math.round(sz[d] / 1.1));
+          for (let i = 1; i < n; i++) { const at = (u, v) => { const q = [0, 0, 0]; q[d] = p.lo[d] + (sz[d] * i) / n; q[a] = u; q[b] = v; return q; }, q = [at(p.lo[a], p.lo[b]), at(p.hi[a], p.lo[b]), at(p.hi[a], p.hi[b]), at(p.lo[a], p.hi[b])]; for (let j = 0; j < 4; j++) lnTo(...q[j], ...q[(j + 1) % 4]); }
+        }
         ctx.stroke();
       }
       drawHeat();
@@ -374,7 +502,7 @@
           ctx.strokeStyle = s.id === hover ? "rgba(198,244,50,.7)" : "rgba(198,244,50,.2)"; ctx.setLineDash([4, 4]); ctx.beginPath(); ring(s, s.r); ctx.stroke(); ctx.setLineDash([]);
           if (opts.onSlot && (editing || assign) && proj(s.c[0], s.c[1], s.c[2])) {
             hits.push({ slot: s.id, x: pr[0], y: pr[1], r: Math.max(s.r * pr[3], 10) });
-            if (s.id === hover) { ctx.font = MONO; ctx.textAlign = "center"; ctx.fillStyle = "#c6f432"; ctx.fillText("+ " + slotLabel(s), pr[0], pr[1] - s.r * pr[3] - 6); ctx.textAlign = "start"; }
+            if (s.id === hover) { ctx.font = MONO; ctx.textAlign = "center"; ctx.fillStyle = "#c6f432"; put("+ " + slotLabel(s), pr[0], pr[1] - s.r * pr[3] - 6); ctx.textAlign = "start"; }
           }
           continue;
         }
@@ -400,9 +528,9 @@
           hits.push(ctl ? { id: ctl.id, slot: s.id, x: px, y: py, r: Math.max(rr, 12) } : { slot: s.id, x: px, y: py, r: Math.max(rr, 12) });
           ctx.fillStyle = "#14160f"; ctx.strokeStyle = on ? "#c6f432" : "#5b6450"; ctx.beginPath(); ctx.arc(px, py, Math.max(2, rr * 0.18), 0, TAU); ctx.fill(); ctx.stroke();
           ctx.font = MONO; ctx.textAlign = "center";
-          if (ctl && rr > 9 && (P.view === "2d" || on || ctl.id === hover)) { ctx.fillStyle = on ? "#c6f432" : "#8b919c"; ctx.fillText(`${ctl.name} · ${p}% · ${r == null ? "–" : r}`, px, py + rr + 12); }
+          if (ctl && rr > 9 && (P.view === "2d" || on || ctl.id === hover)) { ctx.fillStyle = on ? "#c6f432" : "#8b919c"; put(`${ctl.name} · ${p}% · ${r == null ? "–" : r}`, px, py + rr + 12); }
           const ot = outT.get(s.id);
-          if (ot != null && rr > 6 && !assign) { const w = clamp((ot - amb.t) / 25, 0, 1); ctx.fillStyle = `rgb(${Math.round(198 + 57 * w)},${Math.round(244 - 90 * w)},${Math.round(50 + 20 * w)})`; ctx.fillText(`${Math.round(ot)}°`, px, py - rr - 6); }
+          if (ot != null && rr > 6 && !assign) { const w = clamp((ot - amb.t) / 25, 0, 1); ctx.fillStyle = `rgb(${Math.round(198 + 57 * w)},${Math.round(244 - 90 * w)},${Math.round(50 + 20 * w)})`; put(`${Math.round(ot)}°`, px, py - rr - 6); }
           ctx.textAlign = "start";
         }
       }
@@ -413,7 +541,7 @@
         ctx.save(); ctx.shadowColor = "#c6f432"; ctx.shadowBlur = 18; ctx.strokeStyle = "#c6f432"; ctx.lineWidth = 3;
         ctx.beginPath(); ctx.arc(px, py, rr, 0, TAU); ctx.stroke(); ctx.restore();
         ctx.font = '600 11px "JetBrains Mono",Consolas,monospace'; ctx.textAlign = "center"; ctx.fillStyle = "#c6f432";
-        ctx.fillText(slotLabel(ms), px, py - rr - 7); ctx.textAlign = "start";
+        put(slotLabel(ms), px, py - rr - 7); ctx.textAlign = "start";
       }
     }
     function balance() {
@@ -439,14 +567,15 @@
       const label = t("fans.pausedBadge"), bw = ctx.measureText(label).width + 28;
       ctx.fillStyle = "rgba(9,10,8,.72)"; ctx.fillRect(CW / 2 - bw / 2, CH / 2 - 16, bw, 32);
       ctx.strokeStyle = "rgba(198,244,50,.5)"; ctx.lineWidth = 1; ctx.strokeRect(CW / 2 - bw / 2 + .5, CH / 2 - 15.5, bw - 1, 31);
-      ctx.fillStyle = "#c6f432"; ctx.fillText(label, CW / 2, CH / 2 + 1);
+      ctx.fillStyle = "#c6f432"; put(label, CW / 2, CH / 2 + 1);
       ctx.restore();
     }
     let idleShown = false;   // the "window not in front" badge is drawn once, not on every idle tick
     function frame(now) {
       if (dead) return;
       if (!wrap.isConnected) { dead = true; return; }
-      if (cv.offsetParent === null || document.hidden || !document.hasFocus() || !slots.length) {
+      // (a window that is not in front still gets its first picture: lastDraw is 0 until then)
+      if (cv.offsetParent === null || document.hidden || (lastDraw && !document.hasFocus()) || !slots.length) {
         // The animation stops while the window is not in front: say so too, once, over the last picture.
         if (!idleShown && cv.offsetParent !== null && !document.hidden && slots.length) { idleShown = true; pausedBadge(); }
         lastT = now; raf = setTimeout(() => (raf = requestAnimationFrame(frame)), 400); return; }
@@ -455,11 +584,15 @@
       const dt = Math.min(0.1, (now - lastT) / 1000 || 0.033); lastT = now; lastDraw = now;
       const w = cv.clientWidth, hgt = cv.clientHeight;
       if (w && (w !== CW || hgt !== CH || DPR !== Math.min(2, devicePixelRatio || 1))) { DPR = Math.min(2, devicePixelRatio || 1); CW = w; CH = hgt; cv.width = Math.round(CW * DPR); cv.height = Math.round(CH * DPR); }
+      if (sim && sim.gpu && sim.lost()) fallback();
+      // the card is still busy with the last picture: wait instead of queueing up more work
+      if (sim && sim.gpu && pref.air && !sim.ready()) return;
       const t0 = performance.now();
       feed();
       const frozen = !!pref.paused || hold;
       if (sim && pref.air && !compact && !reduced() && !frozen) sim.step(dt);
       draw(frozen ? 0 : dt); balance();
+      if (sim && sim.gpu && pref.air && !frozen) simNumbers(now);
       if (frozen) pausedBadge();
       idleShown = false;
       // the frame budget: a slow machine gets fewer particles (and more back when it keeps up)
@@ -507,13 +640,14 @@
       setMark(id) { mark = id || null; },
       setHold(on) { hold = !!on; },
       setAssign(a) { assign = a ? { slots: new Set(a.slots || []), boost: a.boost || null } : null; simKey = ""; },
-      relayout() { relayout(); },
+      relayout() { relayout(); }, reload() { P.cam = null; return load(); },
       get slots() { return slots; },
       get layout() { return layout; },
       flowOf: (s) => flowOf(K, s),
-      destroy() { dead = true; cancelAnimationFrame(raf); clearTimeout(raf); window.removeEventListener("keydown", onKey); },
+      get sim() { return sim; },
+      destroy() { dead = true; if (sim && sim.gpu) sim.destroy(); cancelAnimationFrame(raf); clearTimeout(raf); window.removeEventListener("keydown", onKey); },
     };
   }
 
-  App.FansStage = { mount, loadCase, buildSlots, layoutOf, slotLabel, norm, parse, flowOf };
+  App.FansStage = { mount, loadCase, setCase, caseSelect, buildSlots, layoutOf, slotLabel, norm, parse, flowOf };
 })();

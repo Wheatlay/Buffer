@@ -78,10 +78,12 @@
         h("div", { class: "muted fhint", text: t("fans.wiz.how") }),
         !st.connected ? h("div", { class: "fwarn", text: t("fans.wiz.noHelper") }) : null,
         all ? h("div", { class: "fwarn", text: t("fans.wiz.blocked", { name: all.name }) }) : gpu ? h("div", { class: "fwarn", text: t("fans.wiz.blockedGpu", { name: gpu.name }) }) : null,
-        h("div", { class: "rowflex" }, h("span", { class: "muted", text: t("fans.wiz.case") }), h("button", { class: "btn", text: t("fans.caseInRgb"), onClick: () => { close(); App.RGBAdv.openCase(); App.go("rgb"); setTimeout(() => App.RGB && App.RGB.view("advanced"), 0); } })),
+        h("div", { class: "rowflex" }, h("span", { class: "muted", text: t("fans.wiz.case") }), h("span", { class: "fwiz-case" })),
         h("div", { class: "rowflex" }, h("span", { class: "sp" }), h("button", { class: "btn ghost", text: t("common.cancel"), onClick: close }),
           h("button", { class: "btn acc", text: t("fans.wiz.start", { n: list.length }), disabled: !list.length || !!all || !st.connected, onClick: () => step(0) }))].filter(Boolean));
+      drawCase();
     }
+    const drawCase = () => FS.loadCase().then((sv) => { const e = body.querySelector(".fwiz-case"); if (e) e.replaceChildren(FS.caseSelect(sv.cs.tpl, () => { stage.reload(); drawCase(); }, sv.chosen)); });
     function step(n) {
       i = n;
       if (i >= list.length) return summary();

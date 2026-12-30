@@ -8,13 +8,16 @@
 //! hands every control back. Another fan program (FanControl, ...) pauses the controls it can fight us over.
 //! `fans.json` is written only here, like rgb.json.
 
+mod tune;
+
 use crate::session::log;
 use ml_fans::{
     client::{Client, SensorInfo},
     curve::{Engine, Out, Readings},
     discover::discover,
     install,
-    model::Setup,
+    model::{Preset, Setup},
+    preset,
 };
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
@@ -88,6 +91,11 @@ struct St {
     /// `fans-boost`: one control held at a speed until then (the setup wizard spins a fan so the user can see which it is);
     /// it ends by itself, so a page that goes away leaves nothing loud behind
     boost: Option<(String, f32, Instant)>,
+    /// `fans-tune-*`: the microphone tuning, its progress and what the page asked for
+    tune_req: tune::Req,
+    tune: tune::Tune,
+    /// the microphone the wizard's level meter listens to (it closes by itself when the page stops asking)
+    mic: Option<crate::mic::Mic>,
 }
 
 /// Progress of the pairing probe, shown by the page.
@@ -123,6 +131,13 @@ pub fn shutdown() {
     if let Some(h) = HUB.get() {
         h.shutdown();
     }
+}
+
+/// The shortcut: the next mode. `None` when there is nothing to switch (fans off, not connected).
+pub fn next_preset() -> Option<Preset> {
+    let h = HUB.get()?;
+    let next = Preset::next(h.lock().file.setup.preset);
+    (h.command("fans-preset", next.key())["ok"] == true).then_some(next)
 }
 
 pub fn command(cmd: &str, arg: &str) -> Value {
@@ -169,7 +184,8 @@ impl Hub {
             "probe": st.probe, "boost": st.boost.as_ref().filter(|b| b.2 > Instant::now()).map(|b| &b.0), "values": values, "outputs": st.outputs, "taken": st.taken, "failed": st.failed,
             "setup": st.file.setup, "profiles": st.file.profiles.keys().collect::<Vec<_>>(), "profile": st.file.active_profile,
             // the setup was changed since that profile was saved or loaded
-            "profile_changed": st.file.active_profile.as_ref().and_then(|n| st.file.profiles.get(n)).is_some_and(|p| *p != st.file.setup),
+            "profile_changed": st.file.active_profile.as_ref().and_then(|n| st.file.profiles.get(n)).is_some_and(|p| preset::differs(p, &st.file.setup)),
+            "tune": st.tune,
         })
     }
 
@@ -201,6 +217,7 @@ impl Hub {
                 Ok(setup) => {
                     let mut st = self.lock();
                     st.file.setup = setup;
+                    st.refresh_preset();
                     if let Err(e) = st.file.save() {
                         return err(e);
                     }
@@ -225,7 +242,16 @@ impl Hub {
                     }
                     "load" => match st.file.profiles.get(&name).cloned() {
                         Some(p) => {
-                            st.file.setup = p;
+                            // the measurements and where the fans are belong to this PC, not to a profile
+                            let old = std::mem::replace(&mut st.file.setup, p);
+                            let s = &mut st.file.setup;
+                            if old.tuned.is_some() {
+                                s.tuned = old.tuned;
+                            }
+                            if !old.layout.is_empty() {
+                                (s.layout, s.flow) = (old.layout, old.flow);
+                            }
+                            st.refresh_preset();
                             st.file.active_profile = Some(name);
                             self.engine_reset(&mut st);
                         }
@@ -245,6 +271,94 @@ impl Hub {
                 self.poke(&mut st);
                 json!({ "ok": true })
             }
+            // `fans-preset quiet|normal|performance|own`: a ready-made mode, or back to the user's own setup
+            "fans-preset" => {
+                let mut st = self.lock();
+                if !st.file.enabled || !st.connected {
+                    return err("the fan helper is not running");
+                }
+                let sensors = st.sensors.clone();
+                match (arg.trim(), Preset::parse(arg.trim())) {
+                    ("own", _) => preset::restore(&mut st.file.setup),
+                    (_, Some(p)) => {
+                        if let Err(e) = preset::apply(&mut st.file.setup, &sensors, p) {
+                            return err(e);
+                        }
+                    }
+                    _ => return err("usage: fans-preset quiet|normal|performance|own"),
+                }
+                if let Err(e) = st.file.save() {
+                    return err(e);
+                }
+                self.engine_reset(&mut st);
+                self.poke(&mut st);
+                json!({ "ok": true, "setup": st.file.setup })
+            }
+            // the microphones, and with an id the level it hears now; asking again within 5 s keeps it listening
+            "fans-mic" => {
+                let id = arg.trim();
+                if id.is_empty() {
+                    let list: Vec<Value> = crate::endpoints::inputs().iter().map(|e| json!({ "id": e.id, "name": e.name })).collect();
+                    return json!({ "ok": true, "mics": list, "default": crate::endpoints::default_capture() });
+                }
+                let mut st = self.lock();
+                if id == "off" {
+                    if let Some(m) = st.mic.take() {
+                        m.close();
+                    }
+                    return json!({ "ok": true });
+                }
+                let same = st.mic.as_ref().is_some_and(|m| m.id == id && (m.alive() || !m.error().is_empty()));
+                if !same {
+                    if let Some(m) = st.mic.replace(crate::mic::Mic::open(id)) {
+                        m.close();
+                    }
+                }
+                let m = st.mic.as_ref().unwrap();
+                m.keep(5);
+                json!({ "ok": true, "db": m.now(), "error": m.error() })
+            }
+            "fans-tune-start" => {
+                let mut st = self.lock();
+                if !st.connected {
+                    return err("the fan helper is not running");
+                }
+                if let Some((name, _)) = st.conflicts.first() {
+                    return err(format!("{name} is running"));
+                }
+                if st.tune.running || st.probe.running {
+                    return err("already running");
+                }
+                if arg.trim().is_empty() {
+                    return err("usage: fans-tune-start <microphone id>|none|quick");
+                }
+                if let Some(m) = st.mic.take() {
+                    m.close();
+                }
+                st.boost = None;
+                st.tune = tune::Tune { running: true, mic: !["none", "quick"].contains(&arg.trim()), ..Default::default() };
+                st.tune_req = tune::Req { mic: Some(arg.trim().to_string()), beat: Some(Instant::now()), ..Default::default() };
+                self.poke(&mut st);
+                json!({ "ok": true })
+            }
+            "fans-tune-beat" => {
+                let mut st = self.lock();
+                st.tune_req.beat = Some(Instant::now());
+                json!({ "ok": true, "tune": st.tune })
+            }
+            // `skip` ends only the part under load and keeps the noise result
+            "fans-tune-stop" | "fans-tune-skip" => {
+                let mut st = self.lock();
+                if cmd == "fans-tune-skip" {
+                    st.tune_req.skip = true;
+                    self.poke(&mut st);
+                } else {
+                    st.tune_req.stop = true;
+                    self.poke(&mut st);
+                    let _ = self.cv.wait_timeout_while(st, Duration::from_secs(6), |s| s.tune.running);
+                }
+                json!({ "ok": true })
+            }
             // spins every board control up in turn and pairs it with the fan that answered (the page asks first: it is audible)
             "fans-probe-start" => {
                 let mut st = self.lock();
@@ -254,7 +368,7 @@ impl Hub {
                 if st.conflicts.iter().any(|(_, gpu_only)| !gpu_only) {
                     return err("another fan program is running");
                 }
-                if st.probe.running {
+                if st.probe.running || st.tune.running {
                     return err("already running");
                 }
                 st.probe = Probe { running: true, ..Probe::default() };
@@ -286,8 +400,8 @@ impl Hub {
                 if !st.connected {
                     return err("the fan helper is not running");
                 }
-                if st.probe.running {
-                    return err("the pairing probe is running");
+                if st.probe.running || st.tune.running {
+                    return err("a test is running");
                 }
                 if !st.file.setup.controls.iter().any(|c| c.id == id) {
                     return err("no such control");
@@ -318,12 +432,23 @@ impl Hub {
                 let sensors = st.sensors.clone();
                 let added = discover(&mut st.file.setup, &sensors);
                 if added > 0 {
+                    st.refresh_preset();
                     let _ = st.file.save();
                     self.poke(&mut st);
                 }
                 json!({ "ok": true, "added": added })
             }
             _ => err("unknown fans command"),
+        }
+    }
+}
+
+impl St {
+    /// A mode's curves depend on which fans there are, where they sit and what was measured: made again after a change.
+    fn refresh_preset(&mut self) {
+        if let Some(p) = self.file.setup.preset {
+            let sensors = self.sensors.clone();
+            let _ = preset::apply(&mut self.file.setup, &sensors, p);
         }
     }
 }
@@ -389,6 +514,19 @@ impl Worker {
                 }
                 continue;
             }
+            if self.client.is_some() {
+                let mic = self.hub.lock().tune_req.mic.take();
+                if let Some(mic) = mic {
+                    self.tune(mic);
+                    // every fan goes back to what drives it
+                    self.sent.clear();
+                    self.engine.reset();
+                    if let (Ok(s), Some(c)) = (self.auto_controls(), self.client.as_mut()) {
+                        let _ = c.release(&s);
+                    }
+                    continue;
+                }
+            }
             if self.client.is_none() {
                 if let Err(e) = self.connect(&setup) {
                     self.set_connected(false, &e);
@@ -407,6 +545,13 @@ impl Worker {
         let mut st = self.hub.lock();
         st.done = true;
         self.hub.cv.notify_all();
+    }
+
+    /// Controls the board or the card drives itself.
+    fn auto_controls(&self) -> Result<Vec<String>, String> {
+        let st = self.hub.lock();
+        let v: Vec<String> = st.file.setup.controls.iter().filter(|c| c.mode == ml_fans::model::Mode::Auto && st.taken.contains(&c.id)).map(|c| c.id.clone()).collect();
+        if v.is_empty() { Err("none".into()) } else { Ok(v) }
     }
 
     fn wait(&mut self, d: Duration) {
@@ -435,7 +580,11 @@ impl Worker {
             Err(_) => {
                 install::start()?;
                 let mut got = None;
-                for _ in 0..40 {
+                // opening the hardware takes longer while another program (OpenRGB) scans the same bus
+                for _ in 0..140 {
+                    if self.hub.lock().quit {
+                        break;
+                    }
                     thread::sleep(Duration::from_millis(250));
                     if let Ok(c) = Client::connect() {
                         got = Some(c);
@@ -458,6 +607,7 @@ impl Worker {
             st.sensors = sensors;
             if added > 0 {
                 log(&format!("fans: {added} new controls found"));
+                st.refresh_preset();
                 let _ = st.file.save();
             }
         }
@@ -562,6 +712,7 @@ impl Worker {
         let fans: Vec<&str> = sensors.iter().filter(|s| s.kind == "fan").map(|s| s.id.as_str()).collect();
         self.hub.lock().probe.total = ctls.len();
         let rpms = |r: &ml_fans::client::Reading| -> Vec<(String, f32)> { fans.iter().filter_map(|f| r.values.get(*f).map(|v| (f.to_string(), *v))).collect() };
+        let mut turned = std::collections::BTreeSet::new();
         for (i, id) in ctls.iter().enumerate() {
             {
                 let mut st = self.hub.lock();
@@ -569,15 +720,25 @@ impl Worker {
                 st.probe.current = Some(id.clone());
                 self.hub.cv.notify_all();
             }
-            let before = rpms(&self.client.as_mut().ok_or("not connected")?.read()?);
+            // several readings before and after: some boards read 0 now and then while the fan spins
+            let mut before = vec![rpms(&self.client.as_mut().ok_or("not connected")?.read()?)];
+            for _ in 0..2 {
+                self.probe_wait()?;
+                before.push(rpms(&self.client.as_mut().ok_or("not connected")?.read()?));
+            }
             self.client.as_mut().ok_or("not connected")?.set(&[(id.clone(), 100.0)])?;
-            let mut after = before.clone();
+            let mut after = vec![];
             for _ in 0..7 {
                 self.probe_wait()?;
-                after = rpms(&self.client.as_mut().ok_or("not connected")?.read()?);
+                after.push(rpms(&self.client.as_mut().ok_or("not connected")?.read()?));
+            }
+            for (f, v) in before.iter().chain(&after).flatten() {
+                if *v > 0.0 {
+                    turned.insert(f.clone());
+                }
             }
             self.client.as_mut().ok_or("not connected")?.release(&[id.clone()])?;
-            let found = ml_fans::pair::answering_fan(&before, &after, 150.0);
+            let found = ml_fans::pair::answering_fan(&ml_fans::pair::settled(&before), &ml_fans::pair::settled(&after[after.len() - 3..]), 150.0);
             self.hub.lock().probe.results.push((id.clone(), found.as_ref().map(|f| f.0.clone()), found.map_or(0.0, |f| f.1)));
             // the fan slows down again before the next one is tried
             for _ in 0..2 {
@@ -586,8 +747,8 @@ impl Worker {
             }
         }
         let mut st = self.hub.lock();
+        ml_fans::pair::one_each(&mut st.probe.results);
         let results = st.probe.results.clone();
-        let rpm_now = st.readings.clone();
         for (id, fan, _) in results {
             let Some(c) = st.file.setup.controls.iter_mut().find(|c| c.id == id) else { continue };
             match fan {
@@ -596,12 +757,13 @@ impl Worker {
                     c.fan = Some(fan);
                     c.hidden = false;
                 }
-                // driven to 100 % and nothing moved, and its own speed sensor reads 0: an empty header (this is proof, unlike
+                // driven to 100 % and nothing moved, and its own speed sensor read 0 the whole time: an empty header (this is proof, unlike
                 // a single 0 in a list; the page lists hidden ones, and Detect shows one again when a fan is plugged in)
-                None if c.fan.as_ref().and_then(|f| rpm_now.get(f)).is_some_and(|v| *v < 1.0) => c.hidden = true,
+                None if c.fan.as_ref().is_some_and(|f| !turned.contains(f)) => c.hidden = true,
                 None => {}
             }
         }
+        st.refresh_preset();
         let _ = st.file.save();
         st.probe.running = false;
         st.probe.done = true;

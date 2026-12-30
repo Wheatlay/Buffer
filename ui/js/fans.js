@@ -1,7 +1,8 @@
 "use strict";
 /* Fans page: fan curves through a small LibreHardwareMonitor helper (installed only when the user enables it, see
    src-tauri/src/fans.rs; the recorder runs the control loop, crates/ml-recorder/src/fans.rs). FANS-SPEC.md has the plan.
-   Simple view: a Quiet–Cool dial per group (processor, card, case). Advanced views: fans-adv.js (Panel, Curves, Wiring).
+   Simple view: Quiet / Normal / Performance and what the PC does now; the microphone tuning is fans-tune.js. Advanced
+   views: fans-adv.js (Panel, Curves, Wiring).
    One setup (`setup`, the same JSON the recorder keeps in fans.json), two levels. Design: DESIGN.md. */
 
 (function () {
@@ -29,6 +30,7 @@
   const visible = () => setup.controls.filter((c) => !c.hidden);
   const hwTag = (s) => (/^Cpu/.test(s.hw_type) ? "CPU" : /^Gpu/.test(s.hw_type) ? "GPU" : s.hw_type === "SuperIO" || s.hw_type === "Motherboard" ? App.t("fans.board") : s.hw);
   const sensorName = (id) => {
+    if (id === "mix:preset") return App.t("fans.mixAuto");
     if (id && id.startsWith("mix:")) return (setup.mixes.find((m) => "mix:" + m.id === id) || { name: id }).name;
     const s = sensorOf(id);
     return (setup.names && setup.names[id]) || (s ? `${hwTag(s)} · ${s.name}` : id || "");
@@ -90,7 +92,8 @@
   /** pending changes are sent 250 ms after the last one */
   let dirty = false;
   function commit() {
-    dirty = true;
+    detach();
+    dirty = true; edits++;
     clearTimeout(saveT);
     saveT = setTimeout(() => flush().catch(toast), 250);
   }
@@ -103,7 +106,46 @@
   }
   /** a change that replaces the user's own work: one click brings the setup back as it was */
   function undoable(msg, prev) {
-    App.toast(msg, "ok", { label: App.t("ra.undo"), run: () => { setup = prev; commit(); if (S.view === "fans" && page.querySelector(".fans")) draw(); } });
+    App.toast(msg, "ok", { label: App.t("ra.undo"), run: () => { adopt(prev); commit(); if (S.view === "fans" && page.querySelector(".fans")) draw(); } });
+  }
+  /** curves of a mode are named by the recorder in English: shown in the user's language */
+  const curveName = (c) => (setup.preset && c.id.startsWith("preset:") ? App.t("fans.m." + setup.preset) + " · " + App.t("fans.g." + c.id.slice(7)) : c.name);
+
+  /* A mode's curves are the recorder's. When the user changes one of them, or what drives a fan, the whole becomes the user's
+     own setup (undo brings the mode back). `shape` is what that comparison looks at, `base` the setup as it came. */
+  let base = null, baseShape = "", edits = 0;
+  const shape = (s) => JSON.stringify([s.controls.map((c) => [c.id, c.mode, c.curve, c.mode === "manual" ? c.manual : 0]).sort((a, b) => (a[0] < b[0] ? -1 : 1)), s.curves.filter((c) => c.id.startsWith("preset:")), s.preset]);
+  function adopt(s) {
+    setup = clone(s);
+    setup.mixes ||= []; setup.curves ||= []; setup.controls ||= []; setup.layout ||= {};
+    dirty = false; edits++;
+    base = setup.preset ? clone(setup) : null; baseShape = shape(setup);
+  }
+  function detach() {
+    if (!setup.preset || !base || shape(setup) === baseShape) return;
+    const prev = base, name = App.t("fans.m." + setup.preset);
+    const names = setup.curves.filter((c) => c.id.startsWith("preset:")).map((c) => [c, curveName(c)]);
+    delete setup.preset; setup.own = {}; base = null;
+    names.forEach(([c, n]) => { c.name = n; });
+    undoable(App.t("fans.nowOwn", { name }), prev);
+    if (App.FansAdv.modeChanged) App.FansAdv.modeChanged();
+  }
+  /** what the recorder changed on its own: the shortcut switched the mode, or a mode's curves were made again */
+  function absorb(n, seen) {
+    if (!n || dirty || seen !== edits || page.querySelector(".fov")) return;
+    const pre = n.curves.filter((c) => c.id.startsWith("preset:"));
+    if (n.preset === setup.preset && JSON.stringify(n.tuned) === JSON.stringify(setup.tuned)) {
+      if (!n.preset || shape(n) === shape(setup)) return;
+      // same mode, new numbers (a fan moved to another place): written into the curves the views hold
+      if (pre.every((c) => curveOf(c.id)) && pre.length === setup.curves.filter((c) => c.id.startsWith("preset:")).length) {
+        pre.forEach((c) => Object.assign(curveOf(c.id), clone(c)));
+        n.controls.forEach((c) => { const m = control(c.id); if (m) { m.mode = c.mode; m.curve = c.curve; } });
+        base = clone(setup); baseShape = shape(setup);
+        return;
+      }
+    }
+    adopt(n);
+    if (pref().level === "simple") repaint(); else draw();
   }
   const uid = (p) => p + Math.random().toString(36).slice(2, 7);
 
@@ -210,6 +252,10 @@
   /* ───── live updates (once a second, in place) ───── */
 
   function tick() {
+    if (Date.now() - hist5.at > 900) {
+      hist5.at = Date.now();
+      for (const k of ["cpu", "gpu"]) { const v = temp(primary(k)); if (v != null) hist5[k].push(v); if (hist5[k].length > 300) hist5[k].shift(); }
+    }
     $$("[data-temp]").forEach((e) => { const v = temp(e.dataset.temp); e.textContent = v == null ? "–" : v.toFixed(0); });
     $$("[data-scan]").forEach((e) => {
       const n = +e.dataset.n, k = e.dataset.scan, id = e.dataset.id;
@@ -237,13 +283,16 @@
   function chip() {
     if (!chipEl) return;
     if (!st.connected) {
+      chipEl.hidden = false;
       chipEl.className = "chip warn"; chipEl.textContent = App.t("fans.reconnecting"); chipEl.title = st.error || "";
       if (closeEl) closeEl.hidden = true;
       return;
     }
     const cf = st.conflicts || [], all = cf.find((x) => !x.gpu_only), gpu = cf.find((x) => x.gpu_only);
-    chipEl.className = "chip " + (all ? "warn" : "on");
-    chipEl.textContent = all ? App.t("fans.paused", { name: all.name }) : gpu ? App.t("fans.pausedGpu", { name: gpu.name }) : st.failed ? App.t("fans.failsafe") : App.t("fans.ready");
+    // all is well = nothing to say
+    chipEl.hidden = !all && !gpu && !st.failed;
+    chipEl.className = "chip warn";
+    chipEl.textContent = all ? App.t("fans.paused", { name: all.name }) : gpu ? App.t("fans.pausedGpu", { name: gpu.name }) : App.t("fans.failsafe");
     chipEl.title = all || gpu ? App.t("fans.pausedTip") : App.t("fans.tip");
     // only FanControl can be closed from here (its hidden service is what keeps the conflict alive)
     if (closeEl) closeEl.hidden = !(all && all.name === "FanControl");
@@ -259,7 +308,7 @@
   async function poll() {
     if (S.view !== "fans") return stop();
     try {
-      const n = await api.invoke("fans_status");
+      const seen = edits, n = await api.invoke("fans_status");
       if (S.view !== "fans") return;
       // no answer from the recorder (restarting, or closed): keep the page for a moment, then say it is off
       if (n.recorder === false) {
@@ -270,6 +319,7 @@
       gone = 0;
       st = n;
       if (!st.enabled || !st.installed) { render(); return; }
+      absorb(n.setup, seen);
       paintProfile();
       tick();
     } catch (_) { /* the recorder may be restarting: try again next second */ }
@@ -286,7 +336,7 @@
     stop();
     const unavailable = !st.installed && !st.downloadable && !st.dev_build;
     const enable = async (andImport) => {
-      importAfter = andImport;
+      importAfter = andImport; askSetup = !andImport;
       gate(App.t("fans.installing"), true);
       try {
         if (!st.installed) await api.invoke("fans_install");
@@ -333,7 +383,7 @@
     if (st.installed && st.recorder === false) return noRecorder();
     if (!st.installed || !st.enabled) return gate();
     // the recorder starts the helper and reads the sensors; that takes a few seconds the first time
-    for (let i = 0; !st.connected && i < 20; i++) {
+    for (let i = 0; !st.connected && i < 40; i++) {
       gate(App.t("fans.starting"), true);
       await new Promise((r) => setTimeout(r, 1000));
       try { st = await api.invoke("fans_status"); } catch (_) { /* retry */ }
@@ -341,10 +391,8 @@
     }
     if (!st.connected) return gate(null, false, st.error || App.t("fans.noHelper"));
     try { importPaths = await api.invoke("fans_import_find"); } catch (_) { importPaths = []; }
-    setup = clone(st.setup);
-    dirty = false;
+    adopt(st.setup);
     App.FansAdv.bind(kit);
-    setup.mixes ||= []; setup.curves ||= []; setup.controls ||= []; setup.layout ||= {};
     if (!sel.ctl || !control(sel.ctl) || (control(sel.ctl).hidden && visible().length)) sel.ctl = (visible()[0] || setup.controls[0] || {}).id || null;
     if (!sel.curve || !curveOf(sel.curve)) sel.curve = (control(sel.ctl) || {}).curve || (setup.curves[0] || {}).id || null;
     // Laptops steer their fans through the embedded controller, which LibreHardwareMonitor cannot write: temperatures
@@ -363,18 +411,30 @@
     draw();
     start();
     if (importAfter) { importAfter = false; if (importPaths.length) openImport(); }
+    else if (askSetup && App.FansSetup.needed(kit)) openSetup();
+    askSetup = false;
   }
 
+  const openSetup = (all) => App.FansSetup.open(kit, { askCase: all === true, setMode, adopt, redraw: () => draw(), modeCard });
+  /** set when the fans were turned on just now: the few questions come by themselves, once */
+  let askSetup = false;
+
   function head() {
-    chipEl = h("span", { class: "chip on", text: App.t("fans.ready") });
+    chipEl = h("span", { class: "chip warn", hidden: true });
     closeEl = h("button", { class: "chip warn", text: App.t("fans.closeOther", { name: "FanControl" }),
       title: App.t("fans.closeOtherTip"), hidden: true, onClick: closeConflict });
-    return h("div", { class: "eqhead" }, h("h1", { text: App.t("nav.fans") }), chipEl, closeEl,
+    // everything that is done once in a while lives in one menu, so the page shows only what is used every day
+    const items = () => [
+      [App.t("fans.su.card") + "…", () => openSetup(true)],
+      [App.t("fans.detect") + "…", openDetect],
+      [App.t("fans.wiz.open") + "…", () => App.FansWizard.open(kit, () => draw(), App.FansAdv.stage())],
+      ...(importPaths.length ? [[App.t("fans.import") + "…", openImport]] : []),
+      ...(pref().level === "adv" ? ["-", [App.t("fans.copyCode"), copyCode], [App.t("fans.pasteCode") + "…", pasteCode]] : []),
+      "-", [App.t("fans.off"), turnOff]];
+    return h("div", { class: "eqhead" }, h("h1", { text: App.t("nav.fans") }),
       App.ui.segc([["simple", App.t("rgb.simple")], ["adv", App.t("rgb.advanced")]], pref().level, (v) => { pref().level = v; App.persist(); draw(); }),
-      h("span", { class: "sp" }),
-      importPaths.length ? h("button", { class: "chip", text: App.t("fans.import"), title: App.t("fans.importTip"), onClick: openImport }) : null,
-      h("button", { class: "chip", text: App.t("fans.detect"), title: App.t("fans.detectTip"), onClick: openDetect }),
-      h("button", { class: "chip", text: App.t("fans.off"), title: App.t("fans.offTip"), onClick: turnOff }));
+      chipEl, closeEl, h("span", { class: "sp" }),
+      h("button", { class: "fico fmore", text: "⋯", title: App.t("fans.more"), "aria-label": App.t("fans.more"), onClick: (e) => App.ctxMenu(e, items()) }));
   }
 
   /** Detect: new controls first (the recorder's quick scan), then each board fan is spun up in turn and paired with the speed
@@ -440,15 +500,17 @@
   function draw() {
     liveFns.length = 0;
     bodyEl = h("div", { class: "fbody" });
-    page.replaceChildren(h("div", { class: "fans" }, head(), profileBar(), bodyEl));
-    if (pref().level === "adv") App.FansAdv.render(bodyEl, kit); else simple();
+    repaint = () => {};
+    const adv = pref().level === "adv";
+    page.replaceChildren(h("div", { class: "fans" + (adv ? "" : " simple") }, head(), adv ? h("div", { class: "fadvhead" }, App.FansAdv.switcher(kit), profileBar()) : null, bodyEl));
+    if (adv) App.FansAdv.render(bodyEl, kit); else simple();
     tick();
   }
 
   /* ───── profiles and share codes ───── */
 
-  let saveEl = null;
-  const paintProfile = () => { if (saveEl) saveEl.hidden = !st.profile_changed; };
+  let savedBar = null;
+  const paintProfile = () => { if (savedBar) savedBar.setDirty(!!st.profile && !setup.preset && !!st.profile_changed); };
   /** saved copies of the whole setup; a share code carries only the curves and Mix sensors (the rest is this PC's hardware) */
   function profileBar() {
     const names = st.profiles || [], active = st.profile;
@@ -456,7 +518,7 @@
     /** another profile replaces the setup: changes that were never saved into the old one can be brought back */
     const load = async (name) => {
       try { await flush(); st = await api.invoke("fans_status"); } catch (e) { return toast(e); }
-      const lost = !active || st.profile_changed, prev = clone(setup);
+      const lost = !setup.preset && (!active || st.profile_changed), prev = clone(setup);
       if (!(await run("load", name)) || !lost) return;
       App.toast(App.t("fans.profileLoaded", { name }), "ok", { label: App.t("ra.undo"), run: async () => {
         try { if (active) await api.invoke("fans_profile", { action: "load", name: active }); await api.invoke("fans_setup_set", { setup: prev }); } catch (e) { return toast(e); }
@@ -464,41 +526,31 @@
         if (S.view === "fans") render();
       } });
     };
-    const bar = h("div", { class: "rowflex fprof" }, App.ui.cap(App.t("fans.profiles")));
-    names.forEach((n) => bar.append(h("button", { class: "chip" + (n === active ? " on" : ""), text: n, onClick: () => n !== active && load(n) })));
-    saveEl = active ? h("button", { class: "chip warn", hidden: true, text: App.t("fans.profileUpdate"), title: App.t("fans.profileUpdateTip", { name: active }),
-      onClick: () => run("save", active).then((ok) => ok && App.toast(App.t("fans.profileSaved", { name: active }), "ok")) }) : null;
-    if (saveEl) bar.append(saveEl);
+    const save = (name) => run("save", name).then((ok) => ok && App.toast(App.t("fans.profileSaved", { name }), "ok"));
+    savedBar = App.ui.saved({
+      cap: App.t("fans.profiles"), active: setup.preset ? "" : active, items: names.map((n) => ({ id: n, name: n })),
+      onPick: (n) => (n !== active || setup.preset) && load(n),
+      saveTip: active && App.t("fans.profileUpdateTip", { name: active }), onSave: active ? () => save(active) : null,
+      addTip: App.t("fans.profileNew"), placeholder: App.t("fans.profileName"), onAdd: save,
+      delTip: App.t("fans.profileDel"), onDelete: active ? () => run("delete", active) : null,
+    });
     paintProfile();
-    const add = h("button", { class: "chip", text: "+", title: App.t("fans.profileNew"), "aria-label": App.t("fans.profileNew") });
-    add.onclick = () => {
-      const inp = h("input", { class: "field fpname", placeholder: App.t("fans.profileName"), maxlength: 40, spellcheck: false });
-      inp.onkeydown = (e) => {
-        const name = inp.value.trim();
-        if (e.key === "Enter" && name) run("save", name).then((ok) => ok && App.toast(App.t("fans.profileSaved", { name }), "ok"));
-        if (e.key === "Escape") draw();
-      };
-      inp.onblur = () => { if (!inp.value.trim()) draw(); };
-      add.replaceWith(inp); inp.focus();
-    };
-    bar.append(add);
-    if (active) { const del = App.ui.sure("×", App.t("fans.profileDel"), () => run("delete", active)); del.className = "chip"; del.setAttribute("aria-label", App.t("fans.profileDel")); bar.append(del); }
-    // codes carry curves, which only the Advanced level shows
-    if (pref().level === "adv") bar.append(h("span", { class: "sp" }),
-      h("button", { class: "chip", text: App.t("fans.copyCode"), title: App.t("fans.codeTip"), onClick: async () => {
-        const code = await App.share.encode("FAN", { curves: setup.curves, mixes: setup.mixes });
-        await App.share.copy(code);
-        App.toast(App.t("fans.codeCopied"), "ok");
-      } }),
-      h("button", { class: "chip", text: App.t("fans.pasteCode"), onClick: (e) => {
-        const inp = h("input", { class: "field fpname", placeholder: "BUF-FAN1.…", spellcheck: false });
-        const go = async () => { const n = await addFromCode(inp.value); if (n) draw(); };
-        inp.onpaste = () => setTimeout(go, 0);
-        inp.onkeydown = (ev) => { if (ev.key === "Enter") go(); if (ev.key === "Escape") draw(); };
-        inp.onblur = () => { if (!inp.value.trim()) draw(); };
-        e.currentTarget.replaceWith(inp); inp.focus();
-      } }));
-    return bar;
+    return savedBar;
+  }
+
+  async function copyCode() {
+    await App.share.copy(await App.share.encode("FAN", { curves: setup.curves.map((c) => ({ ...c, name: curveName(c) })), mixes: setup.mixes }));
+    App.toast(App.t("fans.codeCopied"), "ok");
+  }
+  function pasteCode() {
+    const close = () => ov.remove();
+    const inp = h("input", { class: "field", placeholder: "BUF-FAN1.…", spellcheck: false });
+    const go = async () => { if (await addFromCode(inp.value)) { close(); pref().adv = "curves"; draw(); } };
+    inp.onkeydown = (e) => { if (e.key === "Enter") go(); if (e.key === "Escape") close(); };
+    const ov = h("div", { class: "fov", onClick: (e) => e.target === ov && close() }, h("div", { class: "card2 fpad fdlg", role: "dialog", "aria-label": App.t("fans.pasteCode") },
+      App.ui.cap(App.t("fans.pasteCode")), h("div", { class: "muted fhint", text: App.t("fans.codeTip") }), inp,
+      h("div", { class: "rowflex" }, h("span", { class: "sp" }), h("button", { class: "btn ghost", text: App.t("common.cancel"), onClick: close }), h("button", { class: "btn acc", text: App.t("fans.codeAdd"), onClick: go }))));
+    page.querySelector(".fans").append(ov); inp.focus();
   }
 
   /** A pasted code is untrusted text: only known curve types, numbers clamped to their ranges, sensors that exist here. */
@@ -553,7 +605,7 @@
       r.notes.length ? h("div", { class: "fnotes mono" }, r.notes.map((n) => h("div", { text: n }))) : null,
       h("div", { class: "rowflex" }, h("button", { class: "btn acc", text: App.t("fans.imp.do"), onClick: () => {
         const prev = clone(setup);
-        setup = r.setup; setup.mixes ||= []; setup.curves ||= []; setup.controls ||= []; setup.layout ||= {};
+        adopt({ ...r.setup, preset: undefined, own: {} });
         sel.ctl = (visible()[0] || setup.controls[0] || {}).id || null; sel.curve = (control(sel.ctl) || {}).curve || (setup.curves[0] || {}).id || null;
         commit(); close(); draw();
         undoable(App.t("fans.imp.done"), prev);
@@ -567,22 +619,13 @@
     page.querySelector(".fans").append(ov);
   }
 
-  /* ───── Simple view: the fans in groups any PC has (processor, graphics card, case), one dial each ─────
-     For someone who wants it to just work: no curves, no numbers to set. A group is Auto (the board or the card decides)
-     or follows a dial from quiet to cool; the dial writes a Buffer-owned curve per group ("simple:<group>") on the
-     temperature that matters for it (the CPU, the card, the warmer of the two for the case). A group whose fans were set
-     up on the Advanced view keeps that and says so, with "Simplify" to go back to the dial. */
+  /* ───── Simple view: how should the PC sound? ─────
+     For someone who knows nothing about fans: three modes in plain words (the recorder makes the curves, ml-fans preset.rs),
+     how warm things are now, and a guided microphone tuning (fans-tune.js). A setup made on the Advanced view is the fourth
+     choice and is never lost: the recorder keeps it while a mode is on. */
 
-  const SIMPLE = {
-    // [quietest, coolest] curves (temperature °C, speed %); the dial's 5 steps lie between them
-    cpu: [[[40, 20], [60, 30], [75, 60], [85, 100]], [[30, 40], [45, 55], [60, 80], [70, 100]]],
-    gpu: [[[40, 30], [65, 40], [78, 70], [87, 100]], [[30, 40], [50, 60], [65, 85], [75, 100]]],
-    case: [[[35, 25], [60, 35], [75, 60], [85, 100]], [[30, 40], [45, 55], [60, 80], [70, 100]]],
-  };
-  const LEVELS = 5;
-  const simplePts = (g, lv) => SIMPLE[g][0].map((p, i) => [0, 1].map((k) => Math.round(p[k] + (SIMPLE[g][1][i][k] - p[k]) * (lv / (LEVELS - 1)))));
-  /** which group a control belongs to: by its places (Advanced), else by its kind and name (the temperature a curve follows says
-      nothing: case fans often follow the CPU) */
+  const MODES = ["quiet", "normal", "performance"];
+  /** which of the page's three tiles a control belongs to: by its places, else by its kind and name */
   function groupOf(c) {
     if (c.id.startsWith("/gpu") || /^Gpu/.test((sensorOf(c.id) || {}).hw_type || "")) return "gpu";
     const places = App.FansStage ? App.FansStage.parse(setup.layout && setup.layout[c.id]) : [];
@@ -591,138 +634,134 @@
     if (/cpu|pump|aio|pompa/i.test(c.name)) return "cpu";
     return "case";
   }
-  function simpleSrc(g) {
-    const cpu = primary("cpu"), gpu = primary("gpu");
-    if (g === "cpu") return cpu || gpu;
-    if (g === "gpu") return gpu || cpu;
-    if (cpu && gpu) {
-      if (!setup.mixes.some((m) => m.id === "auto")) setup.mixes.push({ id: "auto", name: App.t("fans.mixAuto"), func: "max", inputs: [cpu, gpu] });
-      return "mix:auto";
-    }
-    return cpu || gpu || (tempSensors()[0] || {}).id || null;
-  }
-  /** "auto" | 0..4 (the dial) | "custom" (set up on the Advanced view) */
-  function levelOf(g, members) {
-    if (members.every((c) => c.mode === "auto")) return "auto";
-    const id = "simple:" + g, cv = curveOf(id);
-    if (!cv || !members.every((c) => c.mode === "curve" && c.curve === id)) return "custom";
-    for (let lv = 0; lv < LEVELS; lv++) { const p = simplePts(g, lv); if (cv.points && cv.points.length === p.length && cv.points.every((q, i) => q[0] === p[i][0] && q[1] === p[i][1])) return lv; }
-    return "custom";
-  }
-  function setLevel(g, members, lv) {
-    if (lv === "auto") { members.forEach((c) => { c.mode = "auto"; }); commit(); return; }
-    const id = "simple:" + g;
-    let cv = curveOf(id);
-    if (!cv) { cv = { id, name: App.t("fans.g." + g), type: "graph", src: simpleSrc(g), points: [], hyst: 2, resp: 3, skip_edges: true }; setup.curves.push(cv); }
-    cv.type = "graph"; cv.points = simplePts(g, lv); cv.name = App.t("fans.g." + g);
-    if (!cv.src) cv.src = simpleSrc(g);
-    if (!cv.src) { setup.curves = setup.curves.filter((x) => x !== cv); return; }   // no temperature to follow
-    members.forEach((c) => { c.curve = id; c.mode = "curve"; });
-    commit();
-  }
+  /** the user set something up by hand (or imported it): worth a button of its own */
+  const hasOwn = () => (setup.preset ? Object.values(setup.own || {}).some((d) => d.mode !== "auto") : visible().some((c) => c.mode !== "auto"));
+  const modeNow = () => setup.preset || (hasOwn() ? "own" : null);
 
-  /** the last few minutes for the Simple view's strip (kept while the app runs): CPU and card temperature, average fan speed */
-  const hist5 = { cpu: [], gpu: [], fan: [], at: 0 };
+  /** switches the mode; the recorder makes the curves and sends the setup back */
+  let modeBusy = false;
+  async function setMode(name) {
+    if (modeBusy || name === modeNow()) return;
+    modeBusy = true;
+    try { await flush(); adopt(await api.invoke("fans_preset", { name })); st.profile_changed = false; } catch (e) { toast(e); } finally { modeBusy = false; }
+    if (S.view === "fans") { repaint(); poll(); }
+  }
+  let repaint = () => {};
+
   const FAN_SVG = '<svg viewBox="-12 -12 24 24" aria-hidden="true"><circle r="11" class="ring"/><g class="bl">' + [0, 1, 2, 3, 4, 5, 6].map((i) => `<path transform="rotate(${(i * 360) / 7})" d="M0 -2 L-2.4 -9 Q0.4 -10.4 3.2 -8.4 L1.1 -1.7 Z"/>`).join("") + '</g><circle r="2.2" class="hub"/></svg>';
-
-  /** a board header's own name ("NCT6797D · Fan #2") said the way a person would ("Fan 2"); names the user gave stay */
-  const niceName = (c) => { const m = /^(?:\S+ · )?Fan #(\d+)$/.exec(c.name); return m ? App.t("fans.fanN", { n: m[1] }) : c.name; };
-  /** since when each fan has read 0 rpm: only a long run of zeros (not one reading) marks a header without a fan */
-  const zeroSince = new Map();
-
-  /** the strip on top of the Simple view: one word for how warm the PC is, and the last minutes as a calm chart */
-  function simpleHero(members) {
-    const word = h("b", { class: "fh-word" }), sub = h("span", { class: "muted fh-sub" }), hint = h("div", { class: "fh-hint", text: App.t("fans.h.auto") });
-    const NS = "http://www.w3.org/2000/svg", svg = document.createElementNS(NS, "svg");
-    svg.setAttribute("viewBox", "0 0 600 100"); svg.setAttribute("preserveAspectRatio", "none"); svg.classList.add("fh-chart"); svg.setAttribute("aria-hidden", "true");
-    const mk = (tag, cls) => { const e = document.createElementNS(NS, tag); e.setAttribute("class", cls); svg.appendChild(e); return e; };
-    const fanArea = mk("path", "fh-fan"), fanLine = mk("polyline", "fh-fanl"), gpuL = mk("polyline", "fh-gpu"), cpuL = mk("polyline", "fh-cpu");
-    const hero = h("section", { class: "card2 fhero" },
-      h("div", { class: "fh-state" }, h("i", { class: "fh-dot" }), h("div", { class: "fh-txt" }, word, sub)),
-      h("div", { class: "fh-graph" }, svg, h("div", { class: "fh-axis mono" }, h("span", { text: App.t("fans.h.ago") }), h("span", { class: "sp" }),
-        h("span", { class: "fh-k cpu", text: "CPU" }), h("span", { class: "fh-k gpu", text: "GPU" }), h("span", { class: "fh-k fan", text: App.t("fans.h.fans") }), h("span", { class: "sp" }), h("span", { text: App.t("fans.now") }))),
-      hint);
-    const upd = () => {
-      const cpu = temp(primary("cpu")), gpu = temp(primary("gpu"));
-      const fan = members.length ? members.reduce((a, c) => a + pctOf(c), 0) / members.length : 0;
-      if (Date.now() - hist5.at > 900) {
-        hist5.at = Date.now();
-        for (const [k, v] of [["cpu", cpu], ["gpu", gpu], ["fan", fan]]) { if (v != null) hist5[k].push(v); if (hist5[k].length > 300) hist5[k].shift(); }
-      }
-      const hot = Math.max(cpu ?? 0, gpu ?? 0), w = clamp((hot - 40) / 45, 0, 1);
-      hero.style.setProperty("--w", w.toFixed(2));
-      word.textContent = App.t(hot >= 78 ? "fans.h.hot" : hot >= 60 ? "fans.h.warm" : "fans.h.cool");
-      sub.textContent = [cpu != null && App.t("fans.h.cpu", { t: Math.round(cpu) }), gpu != null && App.t("fans.h.gpu", { t: Math.round(gpu) }), App.t("fans.h.fanAvg", { p: Math.round(fan) })].filter(Boolean).join(" · ");
-      // temperatures 20..90 °C and fan speed 0..100 % across the strip; the newest sample sits on the right edge
-      // a short history is stretched over the strip (at least a minute wide), so it is never a sliver at the right edge
-      const X = (i, n) => 600 - (n - 1 - i) * (600 / Math.max(59, n - 1)), Yt = (v) => 96 - ((clamp(v, 20, 90) - 20) / 70) * 90, Yp = (v) => 96 - (clamp(v, 0, 100) / 100) * 60;
-      const pts = (a, Y) => a.map((v, i) => X(i, a.length).toFixed(1) + "," + Y(v).toFixed(1)).join(" ");
-      cpuL.setAttribute("points", pts(hist5.cpu, Yt)); gpuL.setAttribute("points", pts(hist5.gpu, Yt));
-      const fp = pts(hist5.fan, Yp); fanLine.setAttribute("points", fp);
-      fanArea.setAttribute("d", hist5.fan.length > 1 ? `M${X(0, hist5.fan.length)} 100 L${fp.split(" ").join(" L")} L600 100 Z` : "");
-      // nothing set yet: the board and the card are in charge, and one line says what the dials are for
-      hint.hidden = !members.every((c) => c.mode === "auto");
-      // a board header that has read 0 rpm for 15 s has no fan on it: its row fades and says so (a card may sit at 0 rpm on purpose)
-      const now = Date.now();
-      for (const c of members) {
-        const r = rpmOf(c), board = !c.id.startsWith("/gpu");
-        if (board && c.fan && r === 0) { if (!zeroSince.has(c.id)) zeroSince.set(c.id, now); } else zeroSince.delete(c.id);
-        const empty = zeroSince.has(c.id) && now - zeroSince.get(c.id) > 15000;
-        $$(`.fsg-row[data-row="${CSS.escape(c.id)}"]`).forEach((row) => { row.classList.toggle("empty", empty); const rp = row.querySelector("[data-rpm]"); if (!rp) return; if (empty) rp.textContent = App.t("fans.noSpin"); const unit = rp.nextSibling; if (unit && unit.nodeType === 3) unit.nodeValue = empty ? "" : " rpm"; });
-      }
-      // the little fans turn at their group's speed
-      $$(".fsg [data-spin]").forEach((e) => { const g = e.dataset.spin, m = members.filter((c) => groupOf(c) === g), p = m.length ? m.reduce((a, c) => a + pctOf(c), 0) / m.length : 0; e.style.animationDuration = p > 1 ? (4.5 - 3.9 * (p / 100)).toFixed(2) + "s" : "0s"; e.classList.toggle("still", p <= 1); });
-    };
-    upd.host = hero; liveFns.push(upd); upd();
-    return hero;
+  /** how loud a mode is, in the scan-line language: more and taller bars = more sound */
+  function modeIcon(m) {
+    const hs = { quiet: [3, 5, 3], normal: [4, 8, 12, 8, 4], performance: [6, 11, 16, 20, 16, 11, 6], own: [10, 5, 14, 8, 12] }[m];
+    return h("span", { class: "fm-ic", "aria-hidden": "true" }, hs.map((x) => h("i", { style: { height: x + "px" } })));
   }
+
+  /** a control's name the way a person would say it: "NCT6797D · Fan #2" → "Fan 2", "Control 1 - NVIDIA GeForce RTX 3090 Near"
+      → "GPU · Near"; names the user gave stay */
+  const niceName = (c) => {
+    let m = /^(?:\S+ · )?Fan #(\d+)$/.exec(c.name);
+    if (m) return App.t("fans.fanN", { n: m[1] });
+    m = /^(?:Control|GPU Fan) (\d+)(?: - (?:NVIDIA|AMD|Intel)\b.*?\d{3,4}(?: ?(?:Ti|SUPER|XTX|XT|GRE))*(?:\s+(.*))?)?$/i.exec(c.name);
+    return m ? "GPU · " + (m[2] || App.t("fans.fanN", { n: m[1] })) : c.name;
+  };
+  /** since when each fan has read 0 rpm: only a long run of zeros marks a header without a fan, and never one that has turned
+      since the app started or that the user placed in the case (some boards read 0 at random while the fan spins) */
+  const zeroSince = new Map(), turned = new Set();
+  const empty = (c) => {
+    if (rpmOf(c)) turned.add(c.id);
+    if (!c.fan || c.id.startsWith("/gpu") || rpmOf(c) !== 0 || turned.has(c.id) || (setup.layout || {})[c.id]) { zeroSince.delete(c.id); return false; }
+    if (!zeroSince.has(c.id)) zeroSince.set(c.id, Date.now());
+    return Date.now() - zeroSince.get(c.id) > 15000;
+  };
+  /** the last five minutes of the two temperatures (kept while the app runs) */
+  const hist5 = { cpu: [], gpu: [], at: 0 };
+
+  const modeCard = (m, pick) => h("button", { class: "fmode", "data-mode": m, role: "radio", onClick: () => (pick ? pick() : setMode(m)) },
+    modeIcon(m), h("b", { text: App.t("fans.m." + m) }), h("span", { text: App.t("fans.m." + m + "D") }));
+  /** the user's own setup: not a fourth loudness but another kind of thing, so it stands apart and looks different */
+  function ownCard() {
+    return h("div", { class: "fown" }, h("span", { class: "cap", text: App.t("fans.orOwn") }),
+      h("div", { class: "rowflex" },
+        h("button", { class: "fmode fmode-own", "data-mode": "own", role: "radio", onClick: () => setMode("own") }, modeIcon("own"), h("b", { text: st.profile || App.t("fans.own") }), h("span", { text: App.t("fans.m.ownD") })),
+        h("button", { class: "linkbtn", text: App.t("fans.editOwn") + " →", onClick: () => { pref().level = "adv"; App.persist(); draw(); } })));
+  }
+
+  /** one part of the PC: how warm, in a word and a number, and its fans */
+  function heatTile(g, members) {
+    const src = g === "case" ? null : primary(g);
+    const word = h("span", { class: "ft-word" }), line = document.createElementNS("http://www.w3.org/2000/svg", "polyline"), svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    svg.setAttribute("viewBox", "0 0 300 40"); svg.setAttribute("preserveAspectRatio", "none"); svg.setAttribute("class", "ft-chart"); svg.setAttribute("aria-hidden", "true"); svg.append(line);
+    const spin = h("span", { class: "fsg-fan" }); spin.innerHTML = FAN_SVG;
+    const rows = members.map((c) => h("div", { class: "ft-row", "data-row": c.id }, h("span", { class: "nm", text: niceName(c), title: c.name }), scan("ctl", c.id, 12), h("span", { class: "mono" }, h("span", { "data-rpm": c.id, text: "–" }), " rpm")));
+    const none = h("div", { class: "muted fhint", text: App.t("fans.t.noFans"), hidden: true });
+    const tile = h("section", { class: "card2 ftile" },
+      h("div", { class: "ft-top" }, spin, h("b", { text: App.t("fans.g." + g) }), h("span", { class: "sp" }), src ? h("span", { class: "ft-deg mono", title: sensorName(src) }, h("span", { "data-temp": src, text: "–" }), "°") : null),
+      src ? h("div", { class: "ft-mid", title: App.t("fans.h.ago") }, word, svg) : h("div", { class: "ft-mid" }, h("span", { class: "muted ft-say", text: App.t("fans.t.caseD") })),
+      h("div", { class: "ft-rows" }, rows, none));
+    const upd = () => {
+      if (src) {
+        const v = temp(src), [warm, hot] = g === "cpu" ? [70, 88] : [70, 83];
+        const k = v == null ? "" : v >= hot ? "hot" : v >= warm ? "warm" : "cool";
+        tile.dataset.heat = k; word.textContent = k ? App.t("fans.h." + k) : "";
+        word.title = k ? App.t("fans.h." + k + "D") : "";
+        const a = hist5[g], n = Math.max(60, a.length);
+        line.setAttribute("points", a.map((t, i) => `${(300 - (a.length - 1 - i) * (300 / (n - 1))).toFixed(1)},${(38 - ((clamp(t, 25, 95) - 25) / 70) * 36).toFixed(1)}`).join(" "));
+      }
+      let p = 0, n = 0;
+      members.forEach((c, i) => { const e = empty(c); rows[i].hidden = e; if (!e) { p += pctOf(c); n++; } });
+      none.hidden = n > 0;
+      p = n ? p / n : 0;
+      spin.style.animationDuration = p > 1 ? (4.5 - 3.9 * (p / 100)).toFixed(2) + "s" : "0s"; spin.classList.toggle("still", p <= 1);
+    };
+    upd.host = tile; liveFns.push(upd);
+    return tile;
+  }
+
+  /** the measurement that fits the modes to this PC: with a microphone or without, and what the last one found */
+  function tuneCard() {
+    const tu = setup.tuned;
+    const way = (mic) => {
+      const pic = h("span", { class: "ftc-pic" }); pic.innerHTML = mic ? App.FansTune.micSvg : FAN_SVG;
+      return h("div", { class: "ftc-way" }, pic, h("div", { class: "ftc-txt" }, h("b", { text: App.t(mic ? "fans.tu.withMic" : "fans.tu.without") }), h("span", { class: "muted", text: App.t(mic ? "fans.tu.withMicD" : "fans.tu.withoutD") })),
+        h("div", { class: "ftc-go" }, (mic ? [[true, tu ? "fans.tu.again" : "fans.tu.open"]] : [["quick", "fans.tu.quick"], [false, "fans.tu.full"]]).map(([v, k]) =>
+          h("button", { class: "btn" + (mic && !tu ? " acc" : ""), text: App.t(k), title: v === true ? null : App.t(k + "D"), onClick: () => App.FansTune.open(kit, { setMode, adopt, redraw: () => draw(), mic: v }) }))));
+    };
+    return h("section", { class: "card2 ftunec" },
+      h("div", { class: "ftc-head" }, h("div", { class: "ftc-txt" }, h("b", { text: tu ? App.t("fans.tu.did", { date: App.date(tu.at) }) : App.t("fans.tu.card") }),
+        h("span", { class: "muted", text: tu ? App.FansTune.sentence(tu) : App.t("fans.tu.cardD") })),
+        tu ? h("button", { class: "btn ghost", text: App.t("fans.tu.forget"), title: App.t("fans.tu.forgetTip"), onClick: () => { const prev = clone(setup); delete setup.tuned; commit(); draw(); undoable(App.t("fans.tu.forgotten"), prev); } }) : null),
+      h("div", { class: "ftc-ways" }, way(true), way(false)));
+  }
+  /** nothing is known about this PC's fans yet: the way to the few questions, above everything else */
+  const setupCard = () => h("section", { class: "card2 fsu-card" }, h("div", { class: "ftc-txt" }, h("b", { text: App.t("fans.su.card") }), h("span", { class: "muted", text: App.t("fans.su.cardD") })), h("button", { class: "btn acc", text: App.t("fans.su.open"), onClick: openSetup }));
 
   function simple() {
     const groups = { cpu: [], gpu: [], case: [] };
     visible().forEach((c) => groups[groupOf(c)].push(c));
-    const cards = Object.entries(groups).filter(([, m]) => m.length).map(([g, members]) => {
-      const src = simpleSrc(g);
-      const word = h("b", { class: "fsg-word" });
-      const autoB = h("button", { class: "chip", text: App.t("fans.mode.auto"), title: App.t("fans.autoD") });
-      const custom = h("div", { class: "fsg-custom" }, h("span", { class: "muted", text: App.t("fans.customSet") }),
-        h("button", { class: "chip", text: App.t("fans.simplify"), title: App.t("fans.simplifyTip"), onClick: () => change(2) }));
-      /** leaving a hand-made setup of the group can be undone */
-      const change = (lv) => {
-        const prev = levelOf(g, members) === "custom" ? clone(setup) : null;
-        setLevel(g, members, lv); paint(); tick();
-        if (prev) undoable(App.t("fans.g." + g) + ": " + word.textContent, prev);
-      };
-      const dial = slider({ min: 0, max: LEVELS - 1, step: 1, value: 2, onInput: (v) => { setLevel(g, members, v); paint(); } });
-      const dialRow = h("div", { class: "fsg-dial" }, h("span", { class: "muted", text: App.t("fans.lvQuiet") }), dial, h("span", { class: "muted", text: App.t("fans.lvCool") }));
-      autoB.onclick = () => change(levelOf(g, members) === "auto" ? 2 : "auto");
-      /** shows the group's state without rebuilding the card */
-      function paint() {
-        const lv = levelOf(g, members);
-        autoB.classList.toggle("on", lv === "auto");
-        custom.hidden = lv !== "custom";
-        dialRow.hidden = lv === "custom";
-        dialRow.classList.toggle("off", lv === "auto");
-        word.textContent = lv === "auto" ? App.t("fans.autoShort") : lv === "custom" ? App.t("fans.customShort") : App.t("fans.lv." + lv);
-        if (typeof lv === "number") dial.set(lv);
-      }
-      const rows = members.map((c) => h("div", { class: "fsg-row", "data-row": c.id }, h("span", { "data-dot": c.id, class: "dot" }), h("span", { class: "nm", text: niceName(c), title: c.name }), scan("ctl", c.id, 12), h("span", { class: "mono muted" }, h("span", { "data-rpm": c.id, text: "–" }), " rpm")));
-      const card = h("section", { class: "card2 fsg" },
-        h("div", { class: "fsg-top" }, (() => { const f = h("span", { class: "fsg-fan", "data-spin": g }); f.innerHTML = FAN_SVG; return f; })(), h("div", { class: "fsg-nm" }, h("b", { text: App.t("fans.g." + g) }), h("span", { class: "muted", text: App.t("fans.gCount", { n: members.length }) })),
-          h("span", { class: "sp" }), src ? h("span", { class: "fheat", "data-heat": src, title: sensorName(src) }, h("i", { class: "hd" }), h("b", { class: "mono" }, h("span", { "data-temp": src, text: "–" }), "°")) : null),
-        h("div", { class: "fsg-mode" }, word, h("span", { class: "sp" }), autoB),
-        dialRow, custom, h("div", { class: "fsg-rows" }, ...rows));
-      paint();
-      return card;
-    });
-    bodyEl.append(h("div", { class: "fsimple2" }, simpleHero(visible()), h("div", { class: "fsgrid" }, ...(cards.length ? cards : [h("div", { class: "muted", text: App.t("fans.none") })]))));
-    tick();
+    const say = h("p", { class: "muted fs-say" });
+    const own = ownCard();
+    const cards = h("div", { class: "fstack", role: "radiogroup", "aria-label": App.t("fans.ask") }, h("div", { class: "fmodes" }, MODES.map((m) => modeCard(m))), own);
+    /** which mode is on, shown in place (a click must not rebuild the page) */
+    const paint = () => {
+      const now = modeNow();
+      own.hidden = !hasOwn();
+      cards.querySelectorAll(".fmode").forEach((b) => { const on = b.dataset.mode === now; b.classList.toggle("on", on); b.setAttribute("aria-checked", on); });
+      say.textContent = now ? App.t("fans.askD") : App.t("fans.askBios");
+    };
+    repaint = paint;
+    paint();
+    const keys = h("div", { class: "card2 sopts fs-opts" });
+    App.RecUI.ensureLoaded().then(() => keys.append(App.RecUI.shortcutRow("fans.keyAsk", "key.fansTip", App.RecUI.cfg().fans_hotkey, true))).catch(() => {});
+    const tiles = Object.entries(groups).filter(([g, m]) => m.length || (g !== "case" && primary(g))).map(([g, m]) => heatTile(g, m));
+    bodyEl.append(h("div", { class: "fsimple2" }, App.FansSetup.needed(kit) ? setupCard() : null,
+      h("div", { class: "fs-ask" }, h("h2", { text: App.t("fans.ask") }), say), cards, keys,
+      h("div", { class: "ftiles" }, tiles), tuneCard()));
   }
 
   /** what fans-adv.js needs */
   const kit = {
     h, slider, scan, graph, numRow, row: (l, v, t) => h("div", { class: "srow", title: t || "" }, h("span", { class: "lb", text: l }), h("div", { class: "fval" }, v)),
     get st() { return st; }, get setup() { return setup; }, power, sel, pref, commit, control, curveOf, sensorName, tempSensors, temp, pctOf, rpmOf, driven, value,
-    primary, uid, toast, tick, undoable, clone, redraw: () => draw(), pointsOf, interp, hwTag, curveSrc,
+    primary, uid, toast, tick, niceName, curveName, groupOf, setMode, modeNow, page: () => page, undoable, clone, redraw: () => draw(), pointsOf, interp, hwTag, curveSrc,
   };
 
   App.Fans = {

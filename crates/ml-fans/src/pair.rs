@@ -14,9 +14,52 @@ pub fn answering_fan(before: &[(String, f32)], after: &[(String, f32)], min_rise
     (best.1 >= min_rise && best.1 >= second * 2.0).then(|| best.clone())
 }
 
+/// Speeds from several readings in a row. Some boards read 0 now and then while the fan spins, so a 0 counts only when every
+/// reading was 0; otherwise it is the middle of the others.
+pub fn settled(readings: &[Vec<(String, f32)>]) -> Vec<(String, f32)> {
+    let Some(first) = readings.first() else { return vec![] };
+    first.iter().map(|(id, _)| {
+        let mut v: Vec<f32> = readings.iter().flatten().filter(|(i, r)| i == id && *r > 0.0).map(|x| x.1).collect();
+        v.sort_by(f32::total_cmp);
+        (id.clone(), v.get(v.len() / 2).copied().unwrap_or(0.0))
+    }).collect()
+}
+
+/// A speed sensor belongs to one control: the one it answered most clearly. The others lose it.
+pub fn one_each(results: &mut [(String, Option<String>, f32)]) {
+    for i in 0..results.len() {
+        let Some(fan) = results[i].1.clone() else { continue };
+        if results.iter().enumerate().any(|(j, r)| j != i && r.1.as_ref() == Some(&fan) && (r.2 > results[i].2 || (r.2 == results[i].2 && j < i))) {
+            results[i].1 = None;
+            results[i].2 = 0.0;
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_stray_zero_is_not_a_stopped_fan() {
+        // fan #6 of the dev PC's board: 0 now and then at 1200 rpm. It must not "answer" for an empty header...
+        let before = settled(&[v(&[("f5", 0.0), ("f1", 900.0)]), v(&[("f5", 1200.0), ("f1", 905.0)]), v(&[("f5", 1210.0), ("f1", 910.0)])]);
+        assert_eq!(before, v(&[("f5", 1210.0), ("f1", 905.0)]));
+        assert_eq!(answering_fan(&before, &settled(&[v(&[("f5", 1200.0), ("f1", 900.0)])]), 150.0), None);
+        // ...and its own answer must not be missed
+        let after = settled(&[v(&[("f5", 1700.0), ("f1", 900.0)]), v(&[("f5", 1720.0), ("f1", 900.0)]), v(&[("f5", 0.0), ("f1", 900.0)])]);
+        assert_eq!(answering_fan(&before, &after, 150.0).unwrap().0, "f5");
+        assert_eq!(settled(&[v(&[("f", 0.0)]), v(&[("f", 0.0)])]), v(&[("f", 0.0)]));
+        assert!(settled(&[]).is_empty());
+    }
+
+    #[test]
+    fn a_speed_sensor_belongs_to_one_control() {
+        let r = |c: &str, f: Option<&str>, d| (c.to_string(), f.map(String::from), d);
+        let mut v = vec![r("a", Some("f1"), 400.0), r("b", Some("f1"), 900.0), r("c", None, 0.0), r("d", Some("f2"), 300.0), r("e", Some("f2"), 300.0)];
+        one_each(&mut v);
+        assert_eq!(v.iter().map(|x| x.1.as_deref()).collect::<Vec<_>>(), [None, Some("f1"), None, Some("f2"), None]);
+    }
 
     fn v(a: &[(&str, f32)]) -> Vec<(String, f32)> {
         a.iter().map(|(k, x)| (k.to_string(), *x)).collect()

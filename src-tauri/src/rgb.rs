@@ -146,6 +146,12 @@ pub async fn rgb_zone(index: u32, zone: u32, leds: u32) -> Result<Value, String>
     Ok(send(format!("rgb-zone {index} {zone} {leds}")).await?["devices"].clone())
 }
 
+/// All lights off (`true`) or on again, without touching any look.
+#[tauri::command]
+pub async fn rgb_dark(on: bool) -> Result<(), String> {
+    send(format!("rgb-dark {}", if on { "on" } else { "off" })).await.map(|_| ())
+}
+
 /// When the lights go out by themselves `{lock, idle_min, schedule, from, to}`.
 #[tauri::command]
 pub async fn rgb_power(power: Value) -> Result<(), String> {

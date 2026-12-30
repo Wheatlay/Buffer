@@ -116,6 +116,28 @@ pub async fn fans_boost(id: Option<String>, pct: Option<f32>, secs: Option<f32>)
     send(format!("fans-boost {arg}")).await.map(|_| ())
 }
 
+/// Quiet, Normal, Performance (`quiet`, `normal`, `performance`) or `own`, the user's own setup. Returns the new setup.
+#[tauri::command]
+pub async fn fans_preset(name: String) -> Result<Value, String> {
+    Ok(send(format!("fans-preset {name}")).await?["setup"].clone())
+}
+
+/// Without an id: the microphones. With one: the level it hears now; the recorder stops listening 5 s after the last call.
+#[tauri::command]
+pub async fn fans_mic(id: Option<String>) -> Result<Value, String> {
+    send(format!("fans-mic {}", id.unwrap_or_default())).await
+}
+
+/// The microphone tuning: `start` (with the microphone's id, `none` or `quick`), `beat` (the page is still there; returns the progress),
+/// `skip` (end the part under load, keep the noise) or `stop`.
+#[tauri::command]
+pub async fn fans_tune(action: String, mic: Option<String>) -> Result<Value, String> {
+    if !["start", "beat", "skip", "stop"].contains(&action.as_str()) {
+        return Err("unknown action".into());
+    }
+    send(format!("fans-tune-{action} {}", mic.unwrap_or_default())).await
+}
+
 /// Where a FanControl configuration was found on this PC.
 #[tauri::command]
 pub async fn fans_import_find() -> Result<Value, String> {

@@ -131,6 +131,8 @@ fn needs_restart(old: &Config, new: &Config) -> bool {
         c.wake_display_audio = true;
         c.output_popup = true;
         c.mic_hotkey.clear();
+        c.fans_hotkey.clear();
+        c.rgb_hotkey.clear();
         c.hidden_outputs.clear();
         c.lang.clear();
         c.theme.clear();
@@ -285,6 +287,8 @@ mod tests {
         c.audio_tray = false;
         c.recording_on = false;
         c.output_hotkey = "Ctrl+PgDn".into();
+        c.fans_hotkey = "Ctrl+F9".into();
+        c.rgb_hotkey = "Ctrl+F10".into();
         assert!(!super::needs_restart(&old, &c), "mixer and shortcut options are read live");
         c.fps = 60;
         assert!(super::needs_restart(&old, &c));

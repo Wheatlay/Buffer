@@ -103,6 +103,14 @@ Idea: measure loudness per fan group and cooling under a fixed load, then give u
   never goes below the minimum.
 - `profile_changed` in the status (setup differs from the active profile) drives "Save changes" and the undo after loading another profile.
 
+## Decisions of 2026-12-30
+- Simple is for someone who knows nothing about fans: one question ("How should your PC sound?") and three modes, plus the user's own setup as a 4th button
+  when there is one. No dials. Quick switch outside the page: a keyboard shortcut only (no tray entry, no pill).
+- Advanced keeps Panel, Curves and Wiring as focused views of one thing each.
+- The microphone tuning measures noise AND cooling under load. Every step tells the user what to do, with a picture: where the microphone goes, silence, a clap test, a
+  15 s countdown (time to leave the room), a warning when something else was heard, plain words for the result.
+- The PC must be resting before it starts (processor and card under 35 %): the wizard waits and says so.
+
 ## Style rules that apply
 `DESIGN.md` (lime = now, faded = trail, set value = line + playhead, live value = scan), short UI text with tooltips,
 all strings through `App.t()` in 9 locales, lists update in place (no flash on click), 32 px hit areas, undo toasts.

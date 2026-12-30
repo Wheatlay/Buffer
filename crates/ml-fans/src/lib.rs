@@ -9,3 +9,5 @@ pub mod import;
 pub mod install;
 pub mod model;
 pub mod pair;
+pub mod loudness;
+pub mod preset;

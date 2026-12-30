@@ -45,6 +45,9 @@ struct File {
     game_profiles: BTreeMap<String, String>,
     #[serde(default)]
     power: ml_rgb::power::Power,
+    /// the user switched all lights off (page or shortcut): every look stays as it is and comes back with the switch
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    dark: bool,
     /// names the user gave to devices (key "name#n" -> name); the key stays the identity, this is only what is shown
     #[serde(default)]
     names: BTreeMap<String, String>,
@@ -143,7 +146,7 @@ struct St {
     error: String,
     /// raw colours for one device (`rgb-set`), applied once and not kept
     raw: Vec<(usize, Vec<[u8; 3]>)>,
-    /// why the lights are out right now ("lock", "idle", "schedule"), and the game profile in use
+    /// why the lights are out right now ("off" = by the user, "lock", "idle", "schedule"), and the game profile in use
     away: Option<&'static str>,
     game_profile: Option<String>,
     /// zone length changes asked for: (device index, zone index, LEDs)
@@ -212,6 +215,19 @@ pub struct Hub {
 }
 
 static HUB: OnceLock<Arc<Hub>> = OnceLock::new();
+
+/// The shortcut: all lights off, or on again. Returns whether they are on now; `None` when RGB is not running.
+pub fn toggle_dark() -> Option<bool> {
+    let h = HUB.get()?;
+    let dark = {
+        let st = h.lock();
+        if !st.connected && !keyboard_present() || !st.file.enabled {
+            return None;
+        }
+        !st.file.dark
+    };
+    (h.command("rgb-dark", if dark { "on" } else { "off" })["ok"] == true).then_some(!dark)
+}
 
 /// Starts the worker; `level` is the loudness (0..1) the Audio generator follows.
 pub fn start(level: impl Fn() -> f32 + Send + Sync + 'static, game: impl Fn() -> Option<String> + Send + Sync + 'static) -> Arc<Hub> {
@@ -303,7 +319,7 @@ impl Hub {
             "devices": st.devices.len(), "playing": st.file.scene.playing, "streaming": st.streaming,
             "fps": st.file.scene.fps(), "error": st.error,
             "keyboard_found": keyboard_present(),
-            "power": st.file.power, "away": st.away,
+            "power": st.file.power, "away": st.away, "dark": st.file.dark,
             "profiles": st.file.profiles.keys().collect::<Vec<_>>(), "profile": st.file.active_profile,
             "profile_sizes": st.file.profiles.iter().map(|(n, s)| (n.clone(), s.driven_count())).collect::<BTreeMap<_, _>>(),
             "profile_dirty": st.file.active_profile.as_ref().and_then(|n| st.file.profiles.get(n)).is_some_and(|p| Scene { mode: st.file.scene.mode, ..p.clone() } != st.file.scene),
@@ -362,6 +378,12 @@ impl Hub {
             "rgb-look" => match serde_json::from_str::<Look>(arg) {
                 Ok(look) => self.edit(|f| f.scene.set_look(look)),
                 Err(e) => err(format!("invalid look: {e}")),
+            },
+            // `rgb-dark on|off`: all lights out, or back as they were
+            "rgb-dark" => match arg.trim() {
+                "on" => self.edit(|f| f.dark = true),
+                "off" => self.edit(|f| f.dark = false),
+                _ => err("usage: rgb-dark on|off"),
             },
             "rgb-power" => match serde_json::from_str::<ml_rgb::power::Power>(arg) {
                 Ok(p) => self.edit(|f| f.power = p),
@@ -1227,7 +1249,7 @@ impl Worker {
         let (scene, away, game_profile, power_on) = {
             let st = self.hub.lock();
             let p = &st.file.power;
-            let away = if p.active() { p.away(crate::away::locked(&procs), crate::away::idle_secs(), crate::away::minutes_now()) } else { None };
+            let away = if st.file.dark { Some("off") } else if p.active() { p.away(crate::away::locked(&procs), crate::away::idle_secs(), crate::away::minutes_now()) } else { None };
             let gp = (self.hub.game)().and_then(|g| st.file.game_profiles.get(&g).cloned()).filter(|n| st.file.profiles.contains_key(n));
             let scene = gp.as_ref().and_then(|n| st.file.profiles.get(n)).unwrap_or(&st.file.scene).clone();
             (scene, away, gp, p.active())

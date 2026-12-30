@@ -142,6 +142,11 @@ settings are never rewritten by plug/unplug; the primary wins again as soon as i
 - Spectrum: the app opens its own WASAPI loopback/capture only while the EQ page is open (own radix-2 FFT, 160
   log bins as raw bytes over a `tauri::ipc::Channel`, ~30 fps).
 
+## What counts as a game
+- `tray.rs` detection: the front program is fullscreen, or on `extra_games`. `Config::ignored` says never: `ignore_apps` (Settings > Recording > "Never record", or the tray's
+  "Never record <game>"), `NEVER_GAMES`, and engine editors (Godot, Unity, Unreal; their exe name carries the version) unless added as a game. Both lists hold exe stems or whole folders.
+  A running game that gets ignored ends at once. The tray writes the file itself, so the page takes `ignore_apps` from disk before every save.
+
 ## RGB page (OpenRGB, opt-in)
 - Dark Project Midnight 87 (`342D:E40F`, `crates/ml-rgb/src/darkproject.rs`, protocol in `docs-rgb-keyboard.md`): a "Keyboard"
   chip in the RGB header (shown only when the keyboard is found; off by default; `rgb-keyboard on|off`, `rgb.json: keyboard`).
@@ -163,8 +168,16 @@ settings are never rewritten by plug/unplug; the primary wins again as soon as i
   `%ProgramFiles%\Buffer\OpenRGB` (admin-only write), register the on-demand task "Buffer OpenRGB" (highest privileges), install
   PawnIO 2.2.0 only if its service is missing (hash + Authenticode checked; never uninstalled). The elevated script is passed
   inline (`-EncodedCommand`), never as a file. The recorder starts/stops the server with `schtasks /Run` and `/End` (no prompt).
-- Page `ui/js/rgb.js` ("Simple": colour, brightness, power per device, saved via `rgb_look`). Advanced (3D placement, synced effects)
+- Page `ui/js/rgb.js`. **Simple (30.12.2026)** asks "How should your PC look?": seven looks (`LOOKS`, plain patches of the devices' own looks, so the recorder stores nothing new)
+  and "Lights off"; colour/brightness/speed of everything below; "Change one device" is a fold (`App.P.rgb.one`) with the old per-device panel. The lit card is read from
+  what most devices show (`lookNow`). Cards are painted in place, never rebuilt. A look overwrites lights set by hand, so those are kept first (`App.P.rgb.mine`, "My earlier
+  lights"; `hand` = changed by hand since), and one Undo message goes back to before the first look tried.
+  "Lights off" = `rgb.json: dark` (`rgb-dark on|off`, shortcut `rgb_hotkey`): everything dark like the lock rule, no look forgotten; changing a device or loading a profile ends it.
+  A board's light connector starts at 0 LEDs in OpenRGB, so strips stay dark: Simple offers to set it to min(120, max). Tested with a mocked device only (the dev board has none).
+  Calibration, rescan, giving all lights back and turning RGB off are in the ⋯ menu. Advanced (3D placement, synced effects)
   lives in `ui/js/rgb-adv.js` against the same scene.
+- **Advanced, same skeleton as Fans > Panel (30.12.2026):** flat device rows (`.ra-dr`, name + place + live strip) | one toolbar over one framed stage | one level of cards. Each column scrolls by itself.
+  The legend is the tooltip of "?" by the play line; "Lights go out when" is on Simple only. Shared parts (chips, `App.ui.saved`, slider handle): `DESIGN.md` "One part, one look".
 - **Advanced layout C (2026-10-16):** device list (grouped by type, live strip, Arrange) | stage (3D/2D, 2D inset of the other plane) |
   inspector (Effect / Device) + scene settings (speed, brightness, fps). The selected layer is drawn as its shape in space ("field":
   wave = planes of its peaks, radial = sphere, scan = slab and trail, noise = sampled volume) with a draggable direction arrow; the
@@ -299,22 +312,51 @@ scan bars, the animated logo, the tokens. Read it before adding a screen.
   and `ui/js/fans-adv.js` (Advanced: Curves | Wiring | Case). The helper is `helpers/fans` (C#, LibreHardwareMonitorLib 0.9.6),
   built by `scripts/build-fans-helper.ps1` into `helpers/fans/dist/buffer-fans.zip` (7.5 MB).
 - The recorder owns the loop (1 s): reads the helper over `\\.\pipe\buffer-fans`, `Engine::step`, sends changed speeds. Setup = `%APPDATA%\Buffer\fans.json`
-  (`setup` + named `profiles`); control commands `fans-status|enable|disable|setup-set|detect|probe-start|profile|import-find|import`.
+  (`setup` + named `profiles`); control commands `fans-status|enable|disable|setup-set|preset|mic|tune-start|tune-beat|tune-skip|tune-stop|detect|probe-start|profile|import-find|import`.
 - Safety lives in the HELPER: heartbeat watchdog (10 s of silence -> every control Buffer touched goes to the fail-safe speed, default 100 %),
   `quit` and normal exit call `SetDefault()`. Never stop it with `schtasks /End` or a kill: LHM keeps the board's original registers only in
   that process (`ml_fans::install::stop` asks for `quit` first). The recorder only ever stops it that way.
 - Conflicts per device: FanControl & co pause every control, the NVIDIA app only the GPU ones; MSI Afterburner too, but only while its software fan curve is on (`SwAutoFanControl=1` in its `MSIAfterburner.cfg`; merely running is no conflict) (`away::fan_conflicts`).
-- Advanced = Panel (default; layout "C, controls first", decided 2026-10-17) | Curves | Wiring. Panel (`fans-adv.js viewPanel`): heat strip (CPU/GPU/Mix glow
-  with their temperature, fail-safe speed, "Case in RGB", "Assign fans"), control cards (mini side view of the case with the control's fans lit, curve /
-  Auto / Manual select, live % and rpm; click picks in place, drag reorders `setup.controls`), curve cards (source temperature, shape), and on the right the
-  stage plus Curve | Tuning | Placement | History of the picked control. On Placement a click on a place adds it to the control or takes it away.
+- **Modes (2026-12-30):** Quiet / Normal / Performance (`ml-fans/src/preset.rs`). A mode = a noise budget (4 / 8 / 12 dB(A) over all fans at 30 %) split between the
+  groups gpu / case (front, rear) / top / cpu by how much each cools; a group's warm-zone speed is the fastest that fits its part; above it every curve climbs to 100 %.
+  The noise per speed comes from `setup.tuned` (microphone tuning), else from the dev PC's measurement with careful caps. Normal on the dev PC = the hand-tuned
+  setup of 27.12.2026 (a unit test holds it there). Curves have ids `preset:<group>` and are made again by the recorder (`St::refresh_preset`) whenever a setup is saved while
+  `setup.preset` is set; what drove the fans before is in `setup.own` and comes back with `fans-preset own` (the 4th button). The page detaches a mode when the user
+  edits its curves or a fan's drive (`detach` in `fans.js`): it becomes the own setup, with undo. Pumps (by name or place) stay with the BIOS. Shortcut `fans_hotkey`.
+- **Microphone tuning (2026-12-30):** `crates/ml-recorder/src/fans/tune.rs` (run, on the fans worker thread), `mic.rs` (raw WASAPI stream, A-weighting, 8 levels a second, no
+  sound is kept), `ui/js/fans-tune.js` (guided wizard; the load runs there: web workers + WebGL, so it ends with the window; `fans-tune-beat` keeps the run alive).
+  Phases noise (~3 min) → soak → cool → check (Normal under load). Debug builds: `BUFFER_TUNE_FAST=1` in the recorder's environment shortens it to ~3 min; its numbers
+  mean nothing, it only tests the flow.
+- Simple (`fans.js`) = the mode question, shortcut, three heat tiles, the tuning card. Everything done rarely is in the "⋯" menu (Detect, Assign, Import, codes, Turn off).
+- Advanced = Panel (fans and where they are) | Curves (one curve and its settings) | Wiring (what follows what, Mix sensors). Each has ONE job: something that belongs
+  to another view is a link to it, never a second editor (they used to edit the same things three times). Panel (`fans-adv.js viewPanel`): CPU and GPU
+  temperature, fail-safe speed, control cards (mini side view of the case with the control's fans lit, curve /
+  Auto / Manual select, live % and rpm; click picks in place, drag reorders `setup.controls`), under them name, hide and Placement | Last minutes of the picked one, on the right the stage. On Placement a click on a place adds it to the control or takes it away.
 - Stage (`ui/js/fans-stage.js`): the RGB page's case (`App.RGBAdv.geom`: `slotsOf(tpl, caseState)`, `caseXf`; templates mid, full, matx, itx, sff, dual,
   open), read from `rgb_scene_get` and never written (`rgb-scene-set` replaces the whole scene; the case is changed in RGB, "Case in RGB" opens it with the
   case picked: `App.RGBAdv.openCase()`). Places: the template's rings + `cpu2` (push-pull behind the heatsink) + `gpuf1..3` on the card + extra places shown
   only while placing (`bottom1..3`, `rear2`, `side1..2`). One control = a GROUP of fans: `fans.json` `layout` is control -> comma-separated place ids (old
   `rear`/`gpu1`/`gpu2` map to `rear1`/`gpuf1`/`gpuf2`); a place belongs to one control. `setup.flow` = place -> "in" | "out" (front/bottom default in,
   rear/top/rad out; CPU cooler and card fans move air inside, the pump none). RGB devices standing in a place show as a ring in their look's colour.
-- Airflow (`ui/js/fans-air.js`, pure, no DOM; `node scripts/check-air.js` times it and checks it): velocity field on a 14³ grid around the case rebuilt
+- Airflow simulation (`ui/js/fans-cfd.js`, WebGL2, real units): incompressible flow on a staggered grid (1.5 to 0.45 cm cells), fans as pressure curves, SOR projection,
+  buoyancy. Heat is moved by finite volumes in 32-bit textures: a MacCormack step made heat out of nothing at fins, and half floats lost nearly half of it. "Auto" times a few
+  steps and picks the level; over 45 ms a step on the medium grid (or no WebGL2 float targets) the stage uses `fans-air.js`. It runs only while the stage is drawn, 1/5 of real speed.
+  Checked 30.12.2026: air in = air out (dual chamber within 9 %), about 97 % of the watts go into the air and leave with it; six case templates, all cooler types.
+  `sim.energy()` reads the exact balance back (checks only). Not modelled: RAM, drives, cables, the power supply, radiation.
+- First setup (`ui/js/fans-setup.js`): opens by itself right after the fans are turned on, and from a card on Simple while nothing is known. Case (only if none was ever
+  picked: `scene.tpl` missing), cooler, how many fans the card has (NVIDIA lists two channels for many 3-fan cards), find, which is which, mode. "I don't know" is always
+  possible; with water cooling an unknown fan stays with the motherboard, because it may be the pump. The case is one for both pages (`RGBAdv.pickCase` moves the lights along).
+- Detect judges a fan by several readings (`pair::settled`): the dev board's Fan #6 reads 0 at random, which made two empty headers "answer" and hid the real one.
+  A speed sensor belongs to one control (`pair::one_each`); a header counts as empty only if its sensor read 0 the whole time.
+- Tuning without a microphone (`fans-tune-start none|quick`): the fans' rpm at 30-100 % gives their loudness (`ml-fans/loudness.rs`, sixth power of rpm, constants from the dev PC;
+  within 0.6 dB of the microphone for case, top, CPU, up to 1.8 dB too loud for the card), then cooling under load. Quick = 5 min, half weight, no check; full = 15 min.
+  A microphone result is never overwritten by an estimate (`Tuned.estimated`). Load: workers + OffscreenCanvas; draws of ~1 ms leave the card at 90 W, ~5 ms give 340 W.
+- Profiles do not carry where the fans are (`preset::differs`): layout and flow belong to the PC.
+- Curve types remember their own fields (`App.P.fans.kinds`), so Graph -> Linear -> Graph gives the points back. Wiring: drag a box onto another to connect.
+- What the parts are made of: `buildSlots().parts` in `fans-stage.js` (fins = drag per axis: free along the plates, blocked across; solid = metal). The cooler type is the user's
+  (`App.P.fans.cooler`: one, two, down, waterTop, waterFront); "auto" goes by placed fans (cpu2 = two towers, a guess; pump = water). Only placed card fans get a hole in the shroud.
+  `partsSig()` rebuilds the model when any of that changes. No card is drawn when the PC reports none.
+- Airflow estimate, the fallback (`ui/js/fans-air.js`, pure, no DOM; `node scripts/check-air.js` times it and checks it): velocity field on a 14³ grid around the case rebuilt
   every 0.15 s (intakes = sources, exhausts = sinks, only felt inside the case; a jet along each fan's axis with suction behind it; curl-noise turbulence
   scaled by the local speed), up to 2400 particles with a little inertia, wall bounces, leaks through gaps when over-pressured. Particles carry a
   temperature: they heat inside the CPU heatsink and graphics card volumes towards that part's temperature (faster the hotter it is), cool slowly

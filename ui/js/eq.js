@@ -497,26 +497,52 @@
   const header = h("div", { class: "eqhead" });
   const below = h("div", { class: "eqbelow" });
 
-  /** Presets are the one-click path, so they sit in plain sight (no dropdown). */
-  function presetChips() {
+  /** Presets are the one-click path, so they sit in plain sight (no dropdown): the same row as the profiles of RGB and Fans. */
+  function presetRow() {
     const ch = channel();
     // "Footsteps" and "Music" shape game and music sound: the microphone only gets the ones that make sense for a voice
     const builtin = isMic() ? PRESETS.filter((id) => MIC_PRESETS.includes(id)) : PRESETS;
-    const all = [...builtin.map((id) => [id, presetLabel(id)]), ...customPresets().map((p) => [p.name, p.name])];
-    const pick = async (id) => {
-      ensureOn();
-      if (PRESETS.includes(id)) {
-        await push(true);
-        await api.invoke("recorder_cmd", { cmd: `eq-preset ${curDevice()} ${id}` }).catch(() => {});
-        reload();
-      } else {
-        ch.bands = presetBands(id); ch.preset = id; push(true); paintAll();
-      }
-    };
-    const seg = U.segc(all, ch.preset, pick);
-    seg.title = App.t("eq.presetTip");
-    seg.classList.add("eqpresets");
-    return seg;
+    const tip = App.t("eq.presetTip"), mine = customPresets();
+    const icon = (text, label, run) => h("button", { class: "rpbtn", text, title: label, "aria-label": label, onClick: run });
+    const edited = PRESETS.includes(ch.preset) && st.user_presets.some((p) => p.name === ch.preset);
+    const row = U.saved({
+      cap: App.t("eq.presets"), active: ch.preset,
+      items: [...builtin.map((id) => ({ id, name: presetLabel(id), title: tip })), ...mine.map((p) => ({ id: p.name, name: p.name, title: tip }))],
+      onPick: async (id) => {
+        ensureOn();
+        if (PRESETS.includes(id)) {
+          await push(true);
+          await api.invoke("recorder_cmd", { cmd: `eq-preset ${curDevice()} ${id}` }).catch(() => {});
+          reload();
+        } else {
+          ch.bands = presetBands(id); ch.preset = id; push(true); paintAll();
+        }
+      },
+      addTip: App.t("eq.savePreset"), placeholder: App.t("eq.presetName"),
+      onAdd: (name) => {
+        if (!PRESETS.includes(name)) {
+          st.user_presets = st.user_presets.filter((p) => p.name !== name);
+          st.user_presets.push({ name, bands: structuredClone(channel().bands) });
+          channel().preset = name;
+          push(true);
+        }
+        paintAll();
+      },
+      delTip: App.t("eq.delPreset"),
+      onDelete: mine.some((p) => p.name === ch.preset) ? () => {
+        st.user_presets = st.user_presets.filter((p) => p.name !== ch.preset); ch.preset = ""; push(true); paintAll();
+      } : null,
+      more: [
+        edited ? icon("↺", App.t("eq.presetRestore"), async () => {
+          await push(true);
+          await api.invoke("recorder_cmd", { cmd: "eq-preset-reset " + ch.preset }).catch(() => {});
+          reload();
+        }) : null,
+        icon("⇄", App.t("share.eqTip"), () => { row.replaceChildren(...shareRow()); row.querySelector("input").focus(); })].filter(Boolean),
+    });
+    // while a game preset plays the presets here would change my own EQ, which is not heard: locked with the dots
+    if (viewingGame()) row.classList.add("locked");
+    return row;
   }
 
   /** A/B: held = this device without the EQ, released = back. A toggle could be forgotten in the "off" side. */
@@ -550,26 +576,6 @@
     return b;
   }
 
-  function savePreset() {
-    const input = h("input", { class: "field", placeholder: App.t("eq.presetName"), maxLength: 32 });
-    let finished = false;
-    const done = (ok) => {
-      if (finished) return;                      // Enter, Escape and blur can all arrive for one input
-      finished = true;
-      const name = input.value.trim();
-      if (ok && name && !PRESETS.includes(name)) {
-        st.user_presets = st.user_presets.filter((p) => p.name !== name);
-        st.user_presets.push({ name, bands: structuredClone(channel().bands) });
-        channel().preset = name;
-        push(true);
-      }
-      paintHeader();
-    };
-    input.addEventListener("keydown", (e) => { if (e.key === "Enter") done(true); if (e.key === "Escape") done(false); });
-    input.addEventListener("blur", () => done(true));
-    return input;
-  }
-
   /** Share codes (App.share): copy this EQ as a line of text, or paste someone's: it becomes one of my presets. */
   function shareRow() {
     const ch = channel();
@@ -584,10 +590,10 @@
       for (let i = 2, base = name; PRESETS.includes(name) || st.user_presets.some((p) => p.name === name); i++) name = base + " " + i;
       st.user_presets.push({ name, bands: structuredClone(bands) });
       const c = channel(); c.bands = structuredClone(bands); c.preset = name;
-      push(true); paintAll();
+      field.disabled = true; push(true); paintAll();
       App.toast(App.t("share.added", { name }));
     };
-    field.addEventListener("keydown", (e) => { if (e.key === "Enter") apply(); if (e.key === "Escape") paintHeader(); });
+    field.addEventListener("keydown", (e) => { if (e.key === "Enter") apply(); if (e.key === "Escape") { field.disabled = true; paintNow(); } });
     field.addEventListener("paste", () => setTimeout(apply));
     return [
       h("button", { class: "btn ghost sm", text: App.t("share.copy"), title: App.t("share.copyTip"), onClick: async () => {
@@ -595,7 +601,7 @@
         App.toast(App.t((await App.share.copy(code, field)) ? "share.copied" : "share.selected"));
       } }),
       field,
-      h("button", { class: "btn ghost sm", text: "✕", title: App.t("share.close"), onClick: () => paintHeader() }),
+      h("button", { class: "btn ghost sm", text: "✕", title: App.t("share.close"), onClick: () => { field.disabled = true; paintNow(); } }),
     ];
   }
 
@@ -604,28 +610,13 @@
     const list = isMic() ? devs.capture : devs.render;
     const dev = curDevice();
     const attached = apo && apo.devices && dev && apo.devices.includes((dev.split("}.").pop() || "").toLowerCase());
-    const userPreset = customPresets().some((p) => p.name === ch.preset);
-    const edited_ = PRESETS.includes(ch.preset) && st.user_presets.some((p) => p.name === ch.preset);
-    const presetBox = h("div", { class: "pathrow" }, presetChips(),
-      h("button", { class: "btn ghost sm", text: "+", title: App.t("eq.savePreset"), onClick: (e) => e.currentTarget.parentNode.replaceChildren(savePreset()) }),
-      h("button", { class: "btn ghost sm", text: "⇄", title: App.t("share.eqTip"), "aria-label": App.t("share.eqTip"), onClick: (e) => e.currentTarget.parentNode.replaceChildren(...shareRow()) }),
-      userPreset ? h("button", { class: "btn ghost sm", text: "✕", title: App.t("eq.delPreset"), onClick: () => {
-        st.user_presets = st.user_presets.filter((p) => p.name !== ch.preset); ch.preset = ""; push(true); paintAll();
-      } }) : null,
-      edited_ ? h("button", { class: "btn ghost sm", text: "↺", title: App.t("eq.presetRestore"), onClick: async () => {
-        await push(true);
-        await api.invoke("recorder_cmd", { cmd: "eq-preset-reset " + ch.preset }).catch(() => {});
-        reload();
-      } }) : null);
-    // while a game preset plays the presets here would change my own EQ, which is not heard: locked with the dots
-    if (viewingGame()) presetBox.classList.add("locked");
-    setTimeout(() => presetBox.querySelector("input")?.focus());
     // DOM replaceChildren/append turn null into the text "null": wrap in a fragment built by App.h
     header.replaceChildren(...h("div", null,
       h("h1", { text: App.t("nav.eq") }),
-      U.segc([["sys", App.t("eq.system")], ["mic", App.t("eq.mic")]], tab, (v) => { tab = v; sel = 0; paintAll(); startSpectrum(); }),
+      U.segc([["sys", App.t("eq.system")], ["mic", App.t("eq.mic")]], tab, (v) => { tab = v; sel = 0; nowBar.replaceChildren(); paintAll(); startSpectrum(); }),
       h("select", { class: "field dev", title: App.t(isMic() ? "eq.micTip" : "eq.deviceTip"), onChange: (e) => {
         if (isMic()) { st.mic_device = e.target.value; push(true); refreshListen(); } else device = e.target.value;
+        nowBar.replaceChildren();
         paintAll(); startSpectrum();
       } },
       isMic() && !st.mic_device ? h("option", { value: "", text: "—", selected: true }) : null,
@@ -634,7 +625,6 @@
       dev && apo && attached && !isMic() ? probeChip(dev) : null,
       apo && apo.restart_pending ? h("span", { class: "chip warn", text: App.t("eq.restartChip"), title: App.t("eq.restart") }) : null,
       h("span", { class: "sp" }),
-      presetBox,
       compareButton(ch),
       h("label", { class: "eqmaster", title: App.t("eq.masterTip") }, h("span", { text: App.t("eq.on") }),
         h("span", { class: "toggle" + (st.enabled ? " on" : ""), onClick: () => { st.enabled = !st.enabled; push(true); paintAll(); } }))).childNodes);
@@ -715,28 +705,26 @@
     below.replaceChildren(...(isMic() ? [micBox()] : [autoeqBox(), gamesBox()]));
   }
 
-  /** One line that says what is heard right now and why: device, game preset or my EQ, headphone correction. */
-  const nowBar = h("div", { class: "eqnow" });
+  /** The second line: the presets, and on the right why something else than the picked one is heard (a game's preset, the
+   *  headphone correction, EQ off). Nothing special = nothing said. */
+  const nowBar = h("div", { class: "phead2" });
   function paintNow() {
     const ch = channel();
-    const list = isMic() ? devs.capture : devs.render;
-    const devName = (list.find((d) => d.id === curDevice()) || {}).name || "";
-    const bits = [h("b", { text: devName })];
+    // a refresh that arrives while a name or a code is being typed leaves that field alone (who is done with it disables it)
+    const typing = nowBar.querySelector(".saved input:not(:disabled)");
+    const bits = [typing ? typing.closest(".saved") : presetRow(), h("span", { class: "sp" })];
+    if (typing) { while (nowBar.lastChild && nowBar.lastChild !== bits[0]) nowBar.lastChild.remove(); }
     if (!st.enabled || !ch.enabled) bits.push(h("span", { class: "chip warn", text: App.t("eq.nowOff") }));
     else if (gameActive() && !viewOwn) {
       bits.push(h("span", { class: "chip on", text: App.t("eq.nowGame", { game: gameTitle(games.stem), preset: presetLabel(st.game_presets[games.stem] || "") }) }));
-    } else if (gameActive()) {
-      bits.push(h("span", { class: "chip warn", text: App.t("eq.ownNotPlaying") }));
-    } else {
-      bits.push(h("span", { class: "chip", text: ch.preset ? presetLabel(ch.preset) : App.t("eq.ownEq") }));
-    }
+    } else if (gameActive()) bits.push(h("span", { class: "chip warn", text: App.t("eq.ownNotPlaying") }));
     if (ch.autoeq && !isMic()) bits.push(h("span", { class: "chip", text: "+ " + ch.autoeq.name, title: App.t("eq.headphonesTip") }));
-    bits.push(h("span", { class: "sp" }));
     if (gameActive()) {
       bits.push(h("button", { class: "btn sm", text: App.t(viewOwn ? "eq.backToGame" : "eq.editOwn"),
         onClick: () => { viewOwn = !viewOwn; paintAll(); } }));
     }
-    nowBar.replaceChildren(...h("div", null, ...bits).childNodes);
+    if (typing) nowBar.append(...h("div", null, ...bits.slice(1)).childNodes);
+    else nowBar.replaceChildren(...h("div", null, ...bits).childNodes);
   }
 
   function paintAll() { paintHeader(); paintNow(); paintSide(); paintBelow(); redraw(); }

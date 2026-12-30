@@ -146,7 +146,7 @@ enum State {
     LongRec,
 }
 
-/// Programs that are never treated as games even when they cover the whole screen.
+/// Programs that are never treated as games even when they cover the whole screen (see also `Config::ignored`).
 pub const NEVER_GAMES: &[&str] = &[
     "explorer", "searchhost", "shellexperiencehost", "applicationframehost", "startmenuexperiencehost",
     "lockapp", "chrome", "msedge", "firefox", "opera", "brave", "vivaldi", "vlc", "mpv", "potplayer",
@@ -553,19 +553,22 @@ fn announce_game(shared: &session::Shared, game: &str) {
 /// Never returns while the recorder runs.
 /// Registers the save, record-everything and output-switch shortcuts, replacing the previous ones when the
 /// settings changed.
-fn apply_hotkeys(shared: &session::Shared, current: &mut (String, String, String, String)) {
-    let (save, rec, out, mic) = {
+fn apply_hotkeys(shared: &session::Shared, current: &mut [String; 6]) {
+    let next = {
         let c = shared.cfg.lock().unwrap();
-        (c.hotkey.trim().to_string(), c.record_hotkey.trim().to_string(), c.output_hotkey.trim().to_string(), c.mic_hotkey.trim().to_string())
+        [&c.hotkey, &c.record_hotkey, &c.output_hotkey, &c.mic_hotkey, &c.fans_hotkey, &c.rgb_hotkey].map(|s| s.trim().to_string())
     };
-    if *current == (save.clone(), rec.clone(), out.clone(), mic.clone()) {
+    if *current == next {
         return;
     }
+    let [save, rec, out, mic, fans, rgb] = next.clone();
     win::unregister_hotkey_id(1);
     win::unregister_hotkey_id(crate::input::RECORD as i32);
     win::unregister_hotkey_id(crate::input::OUTPUT as i32);
     win::unregister_hotkey_id(crate::input::MIC as i32);
-    for (spec, id) in [(&out, crate::input::OUTPUT), (&mic, crate::input::MIC)] {
+    win::unregister_hotkey_id(crate::input::FANS as i32);
+    win::unregister_hotkey_id(crate::input::RGB as i32);
+    for (spec, id) in [(&out, crate::input::OUTPUT), (&mic, crate::input::MIC), (&fans, crate::input::FANS), (&rgb, crate::input::RGB)] {
         if !spec.is_empty() {
             if let Err(e) = win::register_hotkey_id(spec, id as i32) {
                 session::log(&e);
@@ -587,7 +590,7 @@ fn apply_hotkeys(shared: &session::Shared, current: &mut (String, String, String
             session::log(&e);
         }
     }
-    *current = (save, rec, out, mic);
+    *current = next;
 }
 
 /// The output-switch shortcut: next playback device (the popup, the EQ and a kept volume follow through
@@ -604,6 +607,36 @@ fn switch_output(shared: &session::Shared) {
         Err(Some(e)) => session::log(&format!("output switch: {e}")),
     }
     check_output(shared);
+}
+
+/// The lights shortcut: everything off, or back as it was.
+fn switch_lights(shared: &session::Shared) {
+    match crate::rgb::toggle_dark() {
+        Some(on) => shared.popup_with_sound(Event::Game, crate::win::Sound::Game, crate::lang::t("pop.lights"), crate::lang::t(if on { "lights.on" } else { "lights.off" })),
+        None => shared.popup(Event::GameWarn, crate::lang::t("pop.rgb_off"), crate::lang::t("pop.rgb_off_sub")),
+    }
+}
+
+/// Tray menu "Never record <game>": the running game joins the ignore list (Settings → Recording → Games takes it off again).
+/// The detection loop then ends it.
+fn skip_game(shared: &session::Shared) {
+    let Some(g) = shared.active_game.lock().unwrap().clone() else { return };
+    match crate::config::Config::ignore_more(&g.stem) {
+        Ok(list) => {
+            shared.cfg.lock().unwrap().ignore_apps = list;
+            shared.popup_with_sound(Event::Game, crate::win::Sound::Game, crate::lang::f("pop.skip", &[("game", &g.name)]), crate::lang::t("pop.skip_sub"));
+        }
+        Err(e) => session::log(&format!("ignore list: {e}")),
+    }
+}
+
+/// The fan shortcut: next mode, named in a popup.
+fn switch_fans(shared: &session::Shared) {
+    match crate::fans::next_preset() {
+        Some(p) => shared.popup_with_sound(Event::Game, crate::win::Sound::Game, crate::lang::t("pop.fans"), crate::lang::t(&format!("fans.{}", p.key()))),
+        // a shortcut that does nothing looks broken: say why
+        None => shared.popup(Event::GameWarn, crate::lang::t("pop.fans_off"), crate::lang::t("pop.fans_off_sub")),
+    }
 }
 
 /// The microphone shortcut: next capture device, named in a popup.
@@ -763,6 +796,9 @@ pub fn run(shared: Arc<session::Shared>, _hotkey: String, popups: Receiver<Popup
     let save_i = MenuItem::new(crate::lang::t("menu.save"), true, None);
     let rec_i = MenuItem::new(crate::lang::t("menu.record"), true, None);
     let open_i = MenuItem::new(crate::lang::t("menu.open"), true, None);
+    // only usable while a game runs: puts it on the "never record" list
+    let skip_i = MenuItem::new(crate::lang::t("menu.skip_none"), false, None);
+    let mut skip_shown = String::new();
     let quit_i = MenuItem::new(crate::lang::t("menu.quit"), true, None);
     let mut audio = AudioMenu::new();
     audio.refresh(&shared);
@@ -776,7 +812,7 @@ pub fn run(shared: Arc<session::Shared>, _hotkey: String, popups: Receiver<Popup
         audio_items.push(&audio.preset);
     }
     audio_items.push(&audio.listen);
-    let rec_items: [&dyn tray_icon::menu::IsMenuItem; 5] = [&save_i, &rec_i, &open_i, &sep2, &quit_i];
+    let rec_items: [&dyn tray_icon::menu::IsMenuItem; 6] = [&save_i, &rec_i, &skip_i, &open_i, &sep2, &quit_i];
     // The audio items live in the audio icon's menu; with that icon switched off they join the recorder's menu
     // (a menu item may sit in several menus at once).
     let sound_menu = Menu::new();
@@ -845,7 +881,7 @@ pub fn run(shared: Arc<session::Shared>, _hotkey: String, popups: Receiver<Popup
     }));
 
     // keyboard shortcuts are (re)registered whenever the settings change; an empty one means "none"
-    let mut registered = (String::new(), String::new(), String::new(), String::new());
+    let mut registered: [String; 6] = Default::default();
     apply_hotkeys(&shared, &mut registered);
     crate::input::spawn(shared.clone(), unsafe { windows_sys::Win32::System::Threading::GetCurrentThreadId() });
 
@@ -870,6 +906,10 @@ pub fn run(shared: Arc<session::Shared>, _hotkey: String, popups: Receiver<Popup
                 switch_output(&hk_shared);
             } else if id == crate::input::MIC {
                 switch_mic(&hk_shared);
+            } else if id == crate::input::FANS {
+                switch_fans(&hk_shared);
+            } else if id == crate::input::RGB {
+                switch_lights(&hk_shared);
             } else {
                 hk_shared.hotkey_hits.fetch_add(1, Ordering::Relaxed);
                 hotkey_save(&hk_shared);
@@ -939,6 +979,8 @@ pub fn run(shared: Arc<session::Shared>, _hotkey: String, popups: Receiver<Popup
                     save_async(&tick_shared, false);
                 } else if ev.id == *rec_i.id() {
                     crate::longrec::toggle(&tick_shared);
+                } else if ev.id == *skip_i.id() {
+                    skip_game(&tick_shared);
                 } else if ev.id == *open_i.id() {
                     open_editor();
                 } else if ev.id == *quit_i.id() {
@@ -954,6 +996,12 @@ pub fn run(shared: Arc<session::Shared>, _hotkey: String, popups: Receiver<Popup
                     });
                     close_editor();
                 }
+            }
+            let playing = tick_shared.active_game.lock().unwrap().as_ref().map(|g| g.name.clone()).unwrap_or_default();
+            if playing != skip_shown {
+                skip_i.set_enabled(!playing.is_empty());
+                skip_i.set_text(if playing.is_empty() { crate::lang::t("menu.skip_none").to_string() } else { crate::lang::f("menu.skip", &[("game", &playing)]) });
+                skip_shown = playing;
             }
             if let Some(tray) = &tray {
                 let (state, tip) = state_of(&tick_shared);
@@ -974,14 +1022,20 @@ pub fn run(shared: Arc<session::Shared>, _hotkey: String, popups: Receiver<Popup
             }
             // Game detection: twice a second is plenty and costs next to nothing.
             let cfg = tick_shared.cfg.lock().unwrap().clone();
-            // 1) the game we know about has exited
+            // 1) the game we know about has exited, or was put on the ignore list while it runs
             let gone = {
                 let g = tick_shared.active_game.lock().unwrap();
-                g.as_ref().is_some_and(|g| !win::pid_alive(g.pid))
+                g.as_ref().and_then(|g| {
+                    if !win::pid_alive(g.pid) {
+                        Some("exited")
+                    } else {
+                        cfg.ignored(&g.stem, &g.exe).then_some("is ignored now")
+                    }
+                })
             };
-            if gone {
+            if let Some(why) = gone {
                 if let Some(g) = tick_shared.active_game.lock().unwrap().as_ref() {
-                    session::log(&format!("game ended: {} (pid {}) exited", g.name, g.pid));
+                    session::log(&format!("game ended: {} (pid {}) {why}", g.name, g.pid));
                 }
                 windowed_since = None;
                 *tick_shared.active_game.lock().unwrap() = None;
@@ -991,8 +1045,8 @@ pub fn run(shared: Arc<session::Shared>, _hotkey: String, popups: Receiver<Popup
             // 2) a new game came to the foreground / the known one moved to another monitor
             if let Some(fg) = win::foreground() {
                 if fg.pid != my_pid {
-                    let ignored = NEVER_GAMES.contains(&fg.stem.as_str()) || cfg.ignore_apps.iter().any(|a| a == &fg.stem);
-                    let forced = cfg.extra_games.iter().any(|a| a == &fg.stem);
+                    let ignored = cfg.ignored(&fg.stem, &fg.exe);
+                    let forced = cfg.forced(&fg.stem, &fg.exe);
                     // A detected game whose own window is in front but no longer fullscreen (a chat app that showed a
                     // photo fullscreen once) stops being a game after a while. Alt-tab away does not count: then the
                     // game is not in front at all.
@@ -1039,7 +1093,7 @@ pub fn run(shared: Arc<session::Shared>, _hotkey: String, popups: Receiver<Popup
                                 ));
                                 windowed_since = None;
                                 *tick_shared.active_game.lock().unwrap() =
-                                    Some(ActiveGame { pid: fg.pid, name: name.clone(), monitor: fg.monitor });
+                                    Some(ActiveGame { pid: fg.pid, name: name.clone(), monitor: fg.monitor, stem: fg.stem.clone(), exe: fg.exe.clone() });
                                 apply_app_sources(&tick_shared);
                                 crate::eq::on_game(&tick_shared, Some(&fg.stem), Some(&name));
                                 if cfg.follow_game_monitor

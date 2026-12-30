@@ -18,7 +18,7 @@ App.RecUI = (function () {
     recording_on: true,
     output_dir: "", per_game_folders: true, post_roll_seconds: 15, game_only: false, follow_game_monitor: true, chat_app: "",
     buffer_seconds: 120, fps: 30, width: 1920, video_kbps: 14000, quality: "std", monitor: 0,
-    encoder: "auto", audio_offset_ms: 0, hotkey: "Alt+Q", record_hotkey: "Alt+R", output_hotkey: "", output_cycle: [], audio_tray: true, keep_volume: false, wake_display_audio: true, output_popup: true, mic_hotkey: "", hidden_outputs: [], popup: true, sounds: true, game_sound: true, sound_level: "normal", extra_games: [], ignore_apps: [],
+    encoder: "auto", audio_offset_ms: 0, hotkey: "Alt+Q", record_hotkey: "Alt+R", output_hotkey: "", output_cycle: [], audio_tray: true, keep_volume: false, wake_display_audio: true, output_popup: true, mic_hotkey: "", fans_hotkey: "", rgb_hotkey: "", hidden_outputs: [], popup: true, sounds: true, game_sound: true, sound_level: "normal", extra_games: [], ignore_apps: [],
     game: { primary: null, secondary: null }, chat: { primary: null, secondary: null }, mic: { primary: null, secondary: null },
   };
   const RES = () => [[1280, "720p"], [1920, "1080p"], [2560, "1440p"], [0, App.t("res.native")]];
@@ -68,6 +68,11 @@ App.RecUI = (function () {
 
   async function save(patch, hint = "") {
     cfg = { ...cfg, ...patch };
+    // the tray menu can add to this list while the window is open: the file knows better than this copy
+    if (!("ignore_apps" in patch)) {
+      const disk = await api.invoke("recorder_config").catch(() => null);
+      if (disk && Array.isArray(disk.ignore_apps)) cfg.ignore_apps = disk.ignore_apps;
+    }
     // an empty "backup" placeholder (shown but never filled in) must not be persisted
     const clean = JSON.parse(JSON.stringify(cfg));
     for (const [k] of SRC) if (clean[k].secondary && !clean[k].secondary.id) clean[k].secondary = null;
@@ -165,6 +170,16 @@ App.RecUI = (function () {
       onMouseup: (e) => { if (e.button >= 1) e.preventDefault(); },
       onAuxclick: (e) => e.preventDefault() });
     return input;
+  };
+
+  /** A shortcut as the pages show it: what it does, the keys, and (`link`) the way to Settings → Shortcuts, the one place
+      where shortcuts are edited. */
+  const shortcutRow = (label, tip, value, link) => {
+    const row = App.ui.srow(App.t(label), h("div", { class: "pathrow" },
+      h("span", { class: "mono keyshow" + (value ? "" : " dim"), text: value ? String(value).replaceAll(",", "   ·   ").replaceAll("+", " + ") : "—" }),
+      link ? h("button", { class: "linkbtn", text: App.t("set.tab.keys") + " →", onClick: () => { App.Settings.tab = "keys"; App.go("set"); } }) : null));
+    row.title = App.t(tip);
+    return row;
   };
 
   /** Amber line "Shortcut taken by another program — Change", hidden until the recorder reports `hotkey_ok: false`
@@ -431,6 +446,26 @@ App.RecUI = (function () {
     return { el, update };
   }
 
+  /** A row with a list of programs and folders (config `field`): a chip each, × takes it off, "Add" offers the games seen
+   *  lately, a program or a whole folder. */
+  function appList(label, tip, field, recent, redraw) {
+    const list = cfg[field] || [], isDir = (x) => /[\\/]/.test(x);
+    const set = (v) => { save({ [field]: v }); redraw(); };
+    const add = (x) => { if (x && !list.some((y) => y.toLowerCase() === x.toLowerCase())) set([...list, x]); };
+    const menu = (e) => {
+      const seen = recent.filter((g) => !list.includes(g));
+      App.ctxMenu(e, [...seen.map((g) => [g, () => add(g)]), ...(seen.length ? ["-"] : []),
+        [App.t("rec.addApp"), async () => { const f = await api.pickFile("Program", ["exe"]).catch(() => null); if (f) add(App.baseName(f).replace(/\.exe$/i, "").toLowerCase()); }],
+        [App.t("rec.addDir"), async () => { const d = await api.pickFolder().catch(() => null); if (d) add(d); }]]);
+    };
+    const row = U.srow(App.t(label), h("div", { class: "applist" },
+      list.map((x) => h("span", { class: "chip", title: isDir(x) ? App.t("rec.dirTip", { dir: x }) : x + ".exe" }, isDir(x) ? "▸ " + (App.baseName(x.replace(/[\\/]+$/, "")) || x) : x,
+        h("button", { class: "x", text: "×", "aria-label": App.t("rec.takeOff", { name: x }), title: App.t("rec.takeOff", { name: x }), onClick: () => set(list.filter((y) => y !== x)) }))),
+      h("button", { class: "rpbtn add", text: "+", title: App.t("rec.addTip"), "aria-label": App.t("rec.addTip"), onClick: menu })));
+    row.title = App.t(tip);
+    return row;
+  }
+
   /* ───────────── Settings → Nagrywanie · Dźwięk · Skróty ───────────── */
 
   /** `which`: "rec" (clip, picture, games), "aud" (tracks, sync) or "keys" (shortcuts). All three share the status bar. */
@@ -490,10 +525,11 @@ App.RecUI = (function () {
       const gamesBox = h("div", { class: "card2 tgl" });
       const drawGames = () => put(gamesBox,
         U.trow(App.t("beh.gameOnly"), App.t("beh.gameOnlyD"), cfg.game_only, (v) => { save({ game_only: v }); drawGames(); }),
-        U.srow(App.t("adv.games"), h("input", { class: "field", placeholder: App.t("adv.gamesPh"),
-          title: App.t("adv.gamesTip"),
-          value: (cfg.extra_games || []).join(", "),
-          onChange: (e) => save({ extra_games: e.target.value.split(",").map((x) => x.trim().toLowerCase().replace(/\.exe$/, "")).filter(Boolean) }) })));
+        appList("rec.never", "rec.neverTip", "ignore_apps", recent, drawGames),
+        appList("adv.games", "adv.gamesTip", "extra_games", recent, drawGames));
+      // the games Buffer saw lately, offered under "Add"
+      let recent = [];
+      api.invoke("recorder_cmd", { cmd: "eq-get" }).then((r) => { const st = (r && r.state) || {}; recent.push(...(st.recent_games || []).slice(0, 8)); }).catch(() => {});
       drawGames();
 
       pane.append(bar, h("div", { class: "setgrid" },
@@ -567,6 +603,7 @@ App.RecUI = (function () {
       };
       const recBox = h("div", { class: "card2" });
       const devBox = h("div", { class: "card2" });
+      const pcBox = h("div", { class: "card2" });
       const drawKeys = () => {
         put(recBox,
           keyRow(App.t("key.save"), "hotkey", cfg.hotkey, drawKeys, "key.saveTip"),
@@ -575,9 +612,12 @@ App.RecUI = (function () {
         put(devBox,
           keyRow(App.t("key.output"), "output_hotkey", cfg.output_hotkey || "", drawKeys, "key.outputTip"),
           keyRow(App.t("key.mic"), "mic_hotkey", cfg.mic_hotkey || "", drawKeys, "key.micTip"));
+        put(pcBox,
+          keyRow(App.t("key.fans"), "fans_hotkey", cfg.fans_hotkey || "", drawKeys, "key.fansTip"),
+          keyRow(App.t("key.rgb"), "rgb_hotkey", cfg.rgb_hotkey || "", drawKeys, "key.rgbTip"));
       };
       drawKeys();
-      pane.append(bar, h("div", { class: "setcol" }, group("cap.recKeys", recBox), group("cap.devKeys", devBox)));
+      pane.append(bar, h("div", { class: "setcol" }, group("cap.recKeys", recBox), group("cap.devKeys", devBox), group("cap.pcKeys", pcBox)));
     }
     paint();
   }
@@ -1118,7 +1158,7 @@ App.RecUI = (function () {
   }
 
   return {
-    renderTab, generalBlocks, paint, wizard, syncLang, hotkeyField,
+    renderTab, generalBlocks, paint, wizard, syncLang, hotkeyField, shortcutRow,
     ensureLoaded: load,
     cfg: () => cfg,
     save,
