@@ -386,6 +386,21 @@ fn run(h: &Hub) {
         // the monitor's own buttons may have changed it while the page is open
         if asked && fresh.elapsed() > Duration::from_secs(5) {
             fresh = Instant::now();
+            // what did not answer when the monitors were found gets another chance
+            let missing: Vec<(String, Setting)> = h.st.lock().unwrap().mons.iter().flat_map(|m| m.settings.iter().filter(|s| s.now.is_none() && common(s)).map(|s| (m.key.clone(), s.clone()))).collect();
+            for (key, mut s) in missing {
+                let Some(d) = all.iter_mut().find(|d| d.key == key) else { continue };
+                read(d, &mut s);
+                let mut st = h.st.lock().unwrap();
+                if let Some(m) = st.mons.iter_mut().find(|m| m.key == key) {
+                    if s.now.is_some() {
+                        m.error.clear();
+                    }
+                    if let Some(o) = m.settings.iter_mut().find(|o| o.code == s.code && o.now.is_none()) {
+                        *o = s;
+                    }
+                }
+            }
             for d in &mut all {
                 let Ok((now, max)) = d.get(model::BRIGHTNESS) else { continue };
                 let mut st = h.st.lock().unwrap();

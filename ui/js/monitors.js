@@ -231,9 +231,12 @@ App.Mon = (function () {
 
   /* ───── page ───── */
 
+  /** what the page is built from: monitors, where they stand, and whether each answers */
+  const shape = () => (st.monitors || []).map((m) => m.key + m.rect + m.error + (of(m.key, "10")?.now != null)).join() + st.ready;
+
   function draw() {
     const adv = pref().level === "adv", list = st.monitors || [];
-    lastKey = list.map((m) => m.key + m.rect + m.error).join() + st.ready;
+    lastKey = shape();
     const menu = () => [[App.t("mon.again"), () => send("mon-again")], st.can_share && [App.t(st.share ? "mon.shareStop" : "mon.shareStart"), () => (st.share ? send("mon-share", { on: false }) : share())], "-", [App.t("fans.off"), turnOff]].filter(Boolean);
     const head = h("div", { class: "eqhead" }, h("h1", { text: App.t("nav.mon") }), App.ui.segc([["simple", App.t("rgb.simple")], ["adv", App.t("rgb.advanced")]], pref().level, (v) => { pref().level = v; App.persist(); draw(); }), h("span", { class: "sp" }),
       h("button", { class: "fico fmore", text: "⋯", title: App.t("fans.more"), "aria-label": App.t("fans.more"), onClick: (e) => App.ctxMenu(e, menu()) }));
@@ -248,7 +251,7 @@ App.Mon = (function () {
     }
     page.replaceChildren(h("div", { class: "fans simple" }, head, h("div", { class: "fbody" }, h("div", { class: "fsimple2" + (adv ? " fpsadv" : "") }, body))));
     repaint = () => {
-      const now = (st.monitors || []).map((m) => m.key + m.rect + m.error).join() + st.ready;
+      const now = shape();
       if (now !== lastKey) return draw();                    // a monitor came or went
       parts.forEach((p) => p.paint());
       const no = st.refused ? st.refused.key + st.refused.code : "";

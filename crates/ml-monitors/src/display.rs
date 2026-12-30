@@ -156,6 +156,10 @@ impl Display {
             }
             std::thread::sleep(std::time::Duration::from_millis(60));
         }
+        // Windows' way gives up now and then (right after a start, or beside another program that asks): the direct one may get through
+        if let Ok(raw) = self.raw() {
+            return ddc::get(raw, c);
+        }
         Err(format!("no answer ({last:#x})"))
     }
 

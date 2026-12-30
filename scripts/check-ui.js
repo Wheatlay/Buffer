@@ -103,6 +103,11 @@ const TESTS = {
     await T.keeps("#v-mon .chip", "the modes", (c) => c.find((x) => x.textContent === "Movie").click()); await T.until(() => __mock.mon.monitors[0].settings[3].now === 3, "the mode");
   }],
 
+  "Monitors: a monitor that answers late gets its slider": [async () => {
+    const s = __mock.mon.monitors[1].settings[0]; s.now = null; await T.go("mon"); T.eq(T.all("#v-mon .monbr").length, 1, "sliders");
+    s.now = 50; await T.until(() => T.all("#v-mon .monbr").length === 2, "the second slider");
+  }],
+
   "Monitors: another input goes back unless it is kept": [async () => {
     await T.go("mon"); T.btn("#v-mon .moncard", "HDMI-1").click(); await T.until(() => !T.q("#v-mon .montrial").hidden, "the question");
     T.btn("#v-mon .montrial", App.t("mon.back")).click(); await T.until(() => T.q("#v-mon .montrial").hidden, "answered"); T.eq(__mock.mon.monitors[0].settings[2].now, 15, "input");
