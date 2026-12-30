@@ -83,8 +83,8 @@ const TESTS = {
     T.btn("#v-rgb", "Advanced").click(); await T.until(() => T.all("#v-rgb #devp [data-id]").length > 3, "devices in Advanced");
     await T.keeps("#v-rgb #devp [data-id]", "the Advanced list", (d) => d[1].click());
     // moving with the arrow keys and Ctrl+Z must not throw; the stage must have drawn something
-    const cv = T.q("#v-rgb #cv"), px = cv.getContext("2d").getImageData(0, 0, cv.width, cv.height).data;
-    T.ok(px.some((v, i) => i % 4 === 1 && v > 60), "the stage is empty");
+    const drawn = () => { const cv = T.q("#v-rgb #cv"); return cv.width > 1 && cv.getContext("2d").getImageData(0, 0, cv.width, cv.height).data.some((v, i) => i % 4 === 1 && v > 60); };
+    await T.until(drawn, "something drawn on the stage");
   }],
 
   "Settings: Check automatically also reaches the recorder": [async () => {
