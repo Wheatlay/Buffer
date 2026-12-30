@@ -12,6 +12,8 @@ App.Mon = (function () {
   // names of the standard's codes in the user's language; the makers' own keep the names of their menus
   const OWN = { 10: "bright", 12: "contrast", 14: "colour", 60: "input", 62: "volume", 72: "gamma", 87: "sharp", "8D": "mute", DC: "mode" };
   const KEYS = { bright_up_hotkey: "Ctrl+Alt+PgUp", bright_down_hotkey: "Ctrl+Alt+PgDn", mon_mode_hotkey: "Ctrl+Alt+Home", mon_off_hotkey: "Ctrl+Alt+End" };
+  /** its shortcuts: [text, setting] (also a group in Settings → Shortcuts) */
+  const HOT = [["mon.keyUp", "bright_up_hotkey"], ["mon.keyDown", "bright_down_hotkey"], ["mon.keyMode", "mon_mode_hotkey"], ["mon.keyOff", "mon_off_hotkey"]];
   let page = null, st = {}, timer = 0, repaint = () => {}, asked = 0, waiting = 0, told = "", lastKey = "";
   const probing = {};                       // "key/code": an untested setting was just used, its row asks whether it worked
 
@@ -64,8 +66,7 @@ App.Mon = (function () {
   /* ───── parts ───── */
 
   const range = (get, max, on, name) => {
-    const el = h("input", { type: "range", class: "rline", min: 0, max, step: 1, "aria-label": name, onInput: () => on(+el.value),
-      onWheel: (e) => { e.preventDefault(); const step = max / 20, v = Math.max(0, Math.min(max, (Math.round(+el.value / step) + (e.deltaY < 0 ? 1 : -1)) * step)); on(Math.round(v)); } });
+    const el = h("input", { type: "range", class: "rline", min: 0, max, step: 1, "aria-label": name, onInput: () => on(+el.value) });
     el.paint = () => { const v = get(); if (document.activeElement !== el || !el.matches(":active")) el.value = v; el.style.setProperty("--p", v * 100 / (max || 1) + "%"); };
     return el;
   };
@@ -80,18 +81,36 @@ App.Mon = (function () {
 
   const off = (key, cls) => h("button", { class: "btn " + (cls || ""), text: "⏻ " + App.t("mon.off"), title: App.t("mon.offTip"), onClick: () => send("mon-off", { key }) });
 
-  /** A monitor as it stands on the desk, as bright as it is set. */
+  /** A monitor as it stands on the desk. */
   function screen(m) {
     const [l, t, r, b] = m.rect, tall = b - t > r - l, wide = (r - l) / (b - t) > 2;
-    const glass = h("i"), el = h("div", { class: "monpic" + (tall ? " tall" : wide ? " wide" : ""), "aria-hidden": "true" }, glass, h("s"));
-    el.paint = () => { glass.style.setProperty("--b", (0.08 + 0.92 * pct(of(m.key, "10")) / 100).toFixed(2)); };
+    return h("div", { class: "monpic" + (tall ? " tall" : wide ? " wide" : ""), "aria-hidden": "true" }, h("i"), h("s"));
+  }
+
+  /** Refresh rate and HDR: Windows' settings, here because they belong to the same monitor. */
+  function rate(key) {
+    const list = mon(key).rates, name = (hz) => App.t("mon.hz", { n: hz });
+    if (list.length > 6) {
+      const el = h("select", { class: "field", "aria-label": App.t("mon.s.hz"), onChange: () => go(+el.value) }, list.map((hz) => h("option", { value: hz, text: name(hz) })));
+      el.paint = () => { if (document.activeElement !== el || st.trial == null) el.value = String(mon(key)?.hz); };
+      return el;
+    }
+    const el = h("div", { class: "monchips", role: "radiogroup", "aria-label": App.t("mon.s.hz") }, list.map((hz) => h("button", { class: "chip", role: "radio", text: name(hz), onClick: () => go(hz) })));
+    el.paint = () => [...el.children].forEach((b, i) => { const on = mon(key)?.hz === list[i]; b.classList.toggle("on", on); b.setAttribute("aria-checked", on); });
+    return el;
+    function go(hz) { if (mon(key).hz !== hz) send("mon-rate", { key, value: hz }); }
+  }
+  function hdr(key) {
+    const el = h("button", { class: "toggle lg", role: "switch", title: App.t("mon.hdrTip"), "aria-label": "HDR", onClick: () => send("mon-hdr", { key, on: !mon(key).hdr }) });
+    el.paint = () => { const on = !!mon(key)?.hdr; el.classList.toggle("on", on); el.setAttribute("aria-checked", on); };
     return el;
   }
+  const line = (name, ctl) => h("div", { class: "monrow" }, h("span", { class: "lb", text: App.t("mon.s." + name) }), ctl);
 
   function card(m) {
     const paints = [], put = (x) => { if (x) paints.push(x); return x; };
     const s = of(m.key, "10");
-    const num = h("b", { class: "mono monnum" }), pic = put(screen(m));
+    const num = h("b", { class: "mono monnum" }), pic = screen(m);
     num.paint = () => { num.textContent = pct(of(m.key, "10")) + "%"; };
     const mode = m.mode && of(m.key, m.mode), inp = of(m.key, "60");
     const known = mode ? mode.choices.filter((c) => c.name).length : 0;
@@ -101,24 +120,23 @@ App.Mon = (function () {
     const el = h("section", { class: "card2 moncard", "aria-label": m.name },
       h("div", { class: "monhd" }, pic, h("div", null, h("b", { text: m.name }), h("span", { class: "muted", text: m.main ? App.t("mon.main") : "" })), h("span", { class: "sp" }), m.off ? off(m.key) : null),
       s && s.now != null
-        ? h("div", { class: "monbr" }, put(range(() => pct(of(m.key, "10")), 100, (v) => bright(m.key, v), App.t("mon.s.bright"))), put(num))
+        ? line("bright", h("div", { class: "monbr" }, put(range(() => pct(of(m.key, "10")), 100, (v) => bright(m.key, v), App.t("mon.s.bright"))), put(num)))
         : h("p", { class: "muted monno", text: App.t("mon.silent"), title: App.t("mon.silentTip") }),
-      modes ? h("div", { class: "monrow" }, h("span", { class: "lb", text: App.t("mon.s.mode") }), modes) : null,
-      inputs ? h("div", { class: "monrow" }, h("span", { class: "lb", text: App.t("mon.s.input") }), inputs) : null);
+      modes ? line("mode", modes) : null,
+      inputs ? line("input", inputs) : null,
+      m.rates.length > 1 ? line("hz", put(rate(m.key))) : null,
+      m.hdr != null ? line("hdr", put(hdr(m.key))) : null);
     el.paint = () => paints.forEach((p) => p.paint());
     return el;
   }
 
   /** what belongs to all monitors: moving together, the shortcuts */
   function options(adv) {
-    const link = st.monitors.length > 1 ? h("div", { class: "trow", title: App.t("mon.linkTip"), onClick: () => send("mon-config", { link: !st.link }) }, h("div", null, h("div", { class: "tt", text: App.t("mon.link") })), h("span", { class: "toggle lg" })) : null;
+    const link = st.monitors.length > 1 ? h("div", { class: "trow", title: App.t("mon.linkTip"), onClick: () => send("mon-config", { link: !st.link }) }, h("div", null, h("div", { class: "tt", text: App.t("mon.link") }), h("div", { class: "ds", text: App.t("mon.linkD") })), h("span", { class: "toggle lg" })) : null;
     const step = adv ? App.ui.segc([[5, "5%"], [10, "10%"], [20, "20%"]], st.step, (v) => send("mon-config", { step: v })) : null;
     const stay = adv && st.monitors.length > 1 ? h("div", { class: "monchips" }, st.monitors.map((m) => h("button", { class: "chip", text: m.name, onClick: () => send("mon-stay", { key: m.key, on: !mon(m.key).stays }) }))) : null;
     const keys = h("div");
-    App.RecUI.ensureLoaded().then(() => {
-      const c = App.RecUI.cfg();
-      keys.append(...[["mon.keyUp", "bright_up_hotkey"], ["mon.keyDown", "bright_down_hotkey"], ["mon.keyMode", "mon_mode_hotkey"], ["mon.keyOff", "mon_off_hotkey"]].map(([t, k], i) => App.RecUI.shortcutRow(t, t + "Tip", c[k], i === 0)));
-    }).catch(() => {});
+    App.RecUI.ensureLoaded().then(() => keys.append(...HOT.map(([t, k]) => App.RecUI.shortcutRow(t, t + "Tip", k)))).catch(() => {});
     const el = h("div", { class: "card2 sopts fpsopts monopts" }, link, step ? App.ui.srow(App.t("mon.step"), step) : null, stay ? App.ui.srow(App.t("mon.stay"), stay) : null, keys);
     el.paint = () => {
       if (link) link.lastChild.classList.toggle("on", !!st.link);
@@ -133,7 +151,7 @@ App.Mon = (function () {
     const text = h("span"), el = h("div", { class: "montrial", role: "alert", hidden: true }, text, h("span", { class: "sp" }),
       h("button", { class: "btn acc", text: App.t("mon.keep"), onClick: () => send("mon-keep", { keep: true }) }),
       h("button", { class: "btn", text: App.t("mon.back"), onClick: () => send("mon-keep", { keep: false }) }));
-    el.paint = () => { el.hidden = !st.trial; if (st.trial) text.textContent = App.t("mon.keepQ", { n: st.trial.left }); };
+    el.paint = () => { el.hidden = !st.trial; if (st.trial) text.textContent = App.t(st.trial.what === "hz" ? "mon.keepHz" : "mon.keepQ", { n: st.trial.left }); };
     return el;
   }
 
@@ -192,7 +210,7 @@ App.Mon = (function () {
       tag.classList.toggle("on", n.tried === true); tag.title = App.t(n.tried == null ? "mon.untestedTip" : "mon.triedTip");
       ask.hidden = !probing[m.key + "/" + code];
       if (pen) pen.disabled = !blank();
-      if (cyc) [...cyc.lastChild.children].forEach((b, i) => { const c = n.choices[i], on = mon(m.key).cycle.includes(c.v); b.textContent = named(n, c); b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); });
+      if (cyc) [...cyc.lastChild.children].forEach((b, i) => { const c = n.choices[i], on = mon(m.key).cycle.includes(c.v); b.hidden = !c.name && !on; b.textContent = named(n, c); b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); });
     };
     return el;
   }
@@ -232,7 +250,7 @@ App.Mon = (function () {
   /* ───── page ───── */
 
   /** what the page is built from: monitors, where they stand, and whether each answers */
-  const shape = () => (st.monitors || []).map((m) => m.key + m.rect + m.error + (of(m.key, "10")?.now != null)).join() + st.ready;
+  const shape = () => (st.monitors || []).map((m) => m.key + m.rect + m.error + (of(m.key, "10")?.now != null) + m.rates + (m.hdr != null)).join() + st.ready;
 
   function draw() {
     const adv = pref().level === "adv", list = st.monitors || [];
@@ -255,7 +273,7 @@ App.Mon = (function () {
       if (now !== lastKey) return draw();                    // a monitor came or went
       parts.forEach((p) => p.paint());
       const no = st.refused ? st.refused.key + st.refused.code : "";
-      if (no && no !== told) { const s = of(st.refused.key, st.refused.code); App.toast(App.t("mon.refused", { name: s ? label(s) : "" }), "err"); }
+      if (no && no !== told) { const s = of(st.refused.key, st.refused.code); App.toast(st.refused.code === "hz" || st.refused.code === "hdr" ? App.t("mon.refusedWin", { name: App.t("mon.s." + st.refused.code) }) : App.t("mon.refused", { name: s ? label(s) : "" }), "err"); }
       told = no;
     };
     repaint();
@@ -307,5 +325,5 @@ App.Mon = (function () {
     start();
   }
 
-  return { render, leave: stop };
+  return { render, leave: stop, KEYS: HOT };
 })();

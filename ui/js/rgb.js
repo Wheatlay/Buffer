@@ -353,7 +353,7 @@
     const tune = h("section", { class: "card2 rtune" }, colour, h("div", { class: "rt-sl" }, br.el, spd.el));
 
     const keys = h("div", { class: "card2 sopts fs-opts" });
-    App.RecUI.ensureLoaded().then(() => keys.append(App.RecUI.shortcutRow("key.rgb", "key.rgbTip", App.RecUI.cfg().rgb_hotkey, true))).catch(() => {});
+    App.RecUI.ensureLoaded().then(() => keys.append(App.RecUI.shortcutRow("key.rgb", "key.rgbTip", "rgb_hotkey"))).catch(() => {});
 
     // something on the board's light connector that nobody told OpenRGB about
     const zones = h("section", { class: "card2 fsu-card", hidden: true }, h("div", { class: "ftc-txt" }, h("b", { text: App.t("rgb.zone0") }), h("span", { class: "muted", text: App.t("rgb.zone0D") })),

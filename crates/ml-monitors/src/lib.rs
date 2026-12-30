@@ -8,6 +8,7 @@
 pub mod caps;
 pub mod db;
 pub mod ddc;
+pub mod desktop;
 pub mod display;
 pub mod model;
 mod nvapi;

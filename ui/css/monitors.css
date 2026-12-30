@@ -2,13 +2,13 @@
 .moncards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 16px; }
 .fans .moncard { margin: 0; padding: 18px 20px 20px; display: flex; flex-direction: column; gap: 16px; }
 .monhd { display: flex; align-items: center; gap: 14px; min-height: 64px; } .monhd > div:nth-child(2) { display: flex; flex-direction: column; gap: 2px; min-width: 0; } .monhd b { font-size: 16px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; } .monhd .sp { flex: 1; } .monhd .btn { flex: none; }
-/* the monitor as it stands: its glass is as bright as it is set */
-.monpic { position: relative; flex: none; width: 74px; height: 58px; } .monpic i { position: absolute; left: 0; right: 0; top: 0; height: 44px; border: 2px solid var(--muted); border-radius: 4px; background: color-mix(in srgb, var(--text) calc(var(--b, .5) * 100%), #000); transition: background var(--t) ease; }
+/* the monitor as it stands */
+.monpic { position: relative; flex: none; width: 74px; height: 58px; } .monpic i { position: absolute; left: 0; right: 0; top: 0; height: 44px; border: 2px solid var(--muted); border-radius: 4px; }
 .monpic s { position: absolute; left: 50%; bottom: 0; width: 26px; height: 12px; margin-left: -13px; border-bottom: 2px solid var(--muted); } .monpic s::before { content: ""; position: absolute; left: 12px; top: 0; width: 2px; height: 12px; background: var(--muted); }
 .monpic.wide { width: 96px; } .monpic.tall { width: 36px; height: 64px; } .monpic.tall i { height: 54px; } .monpic.tall s { height: 8px; } .monpic.tall s::before { height: 8px; }
 .monbr { display: flex; align-items: center; gap: 16px; min-height: 36px; } .monbr .rline { flex: 1; height: 6px; border-radius: 3px; } .monbr .rline::-webkit-slider-thumb { width: 5px; height: 24px; border-radius: 3px; } .monbr .rline:hover::-webkit-slider-thumb, .monbr .rline:active::-webkit-slider-thumb { width: 6px; }
 .monnum { font-size: 24px; font-weight: 600; min-width: 72px; text-align: right; } .monno { margin: 0; }
-.monrow { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 12px; align-items: baseline; } .monrow .lb { color: var(--text2); } .monchips { display: flex; flex-wrap: wrap; gap: 7px; } .monchips .chip { min-height: 30px; }
+.monrow { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 12px; align-items: center; min-height: 30px; } .monrow > select { justify-self: start; } .monrow > .monbr { min-height: 30px; } .monrow .lb { color: var(--text2); } .monchips { display: flex; flex-wrap: wrap; gap: 7px; } .monchips .chip { min-height: 30px; }
 .monopts .monchips { justify-content: flex-end; } .fans .monopts { margin: 0; } .monopts > div:last-child > .srow:last-child { border-bottom: 0; }
 .montrial { display: flex; align-items: center; gap: 10px; padding: 10px 12px 10px 18px; border: 1px solid var(--acc); border-radius: 14px; background: var(--acc-dim); position: sticky; top: 0; z-index: 5; backdrop-filter: blur(12px); } .montrial .sp { flex: 1; }
 .monadv { display: flex; flex-direction: column; gap: 16px; } .monadv > p { margin: 0; } .moncols { columns: 2 420px; column-gap: 16px; } .moncols > * { break-inside: avoid; margin: 0 0 16px !important; }
@@ -17,3 +17,4 @@
 .montag { min-height: 22px; padding: 1px 9px; } .montag[hidden] { display: none; } .monask { display: flex; align-items: center; gap: 8px; } .monask[hidden] { display: none; } .monask .btn { padding: 5px 14px; }
 .monsharebody { padding: 30px 32px 26px; display: flex; flex-direction: column; gap: 18px; } .monsharebody h2 { font: 600 24px "Instrument Sans"; margin: 0; } .monsharebody p { margin: 0; font-size: 15px; line-height: 1.5; color: var(--text2); }
 .monwhat { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; } .monwhat > div { display: flex; flex-direction: column; gap: 4px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 12px; line-height: 1.45; }
+.navmon { display: block; margin: 0 auto; }

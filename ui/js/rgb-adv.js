@@ -420,12 +420,6 @@
         const vl = inp.parentElement.querySelector(".ra-val"); if (vl) vl.textContent = b.fmt(v);
         b.fn(v);
       });
-      // DESIGN.md: wheel on a set value = 5 % per notch
-      inp.addEventListener("wheel", (e) => {
-        e.preventDefault();
-        const st = (b.max - b.min) * 0.05, v = clamp(Math.round((+inp.value - Math.sign(e.deltaY) * st) / (+inp.step || 1)) * (+inp.step || 1), b.min, b.max);
-        inp.value = v; inp.dispatchEvent(new Event("input"));
-      }, { passive: false });
       // values snap to round steps (15°, 5 %, 50 ms...: nobody sets a rotation to the degree); Shift while dragging = fine
       const fine = +inp.step || 1, suf = String(b.fmt(+inp.value)).replace(/[-\d.\s]/g, ""), coarse = r2(fine * ({ "°": 15, "%": 5, ms: 5, fps: 5, "×": 5, cm: 2 }[suf] || 1));
       inp.step = coarse;

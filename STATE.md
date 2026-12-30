@@ -390,6 +390,7 @@ An "Undo" that puts a whole snapshot back must go away with the next change. Del
 - **Recorder** (`monitors.rs`, thread "monitors"; `mon-*` commands, each answers with the whole state): newest wish per setting wins, a value is read back 250 ms later
   (`refused` when the monitor kept its own, common in HDR). A picture mode has its own brightness and colours: all are read again after a switch. Another input goes back
   after 15 s unless kept. Shortcuts: brighter, darker, next mode, off.
+- **From Windows** (`desktop.rs`): refresh rate (temporary until kept, then written to the registry; back after 15 s) and HDR (types 15/16 from Windows 11 24H2, else 9/10).
 - **Off** = 05 ("as its power button"), else 04. 04 is a sleep: the Dell U2312HM left the desktop, came back and woke by itself within seconds.
 - **Untested settings**: the makers' codes say "untested" until somebody saw them work on that model; after the first use the row asks. Answers and names for
   unnamed modes stay in `monitors.json`. Sharing them is one full-window question; it is not asked while `SHARE_URL` is empty (no receiver yet).

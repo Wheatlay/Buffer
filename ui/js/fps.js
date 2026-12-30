@@ -284,9 +284,9 @@ App.Fps = (function () {
     if (every) everyRow.title = App.t("fps.everyTip");
     const keys = h("div");
     App.RecUI.ensureLoaded().then(() => {
-      const k = App.RecUI.cfg().fps_hotkey;
-      keys.append(App.RecUI.shortcutRow("fps.key", "key.fpsTip", k, true));
-      say.textContent = k ? App.t("fps.askD", { key: k.replaceAll("+", " + ") }) : App.t("fps.askNoKey");
+      const tell = (k) => { say.textContent = k ? App.t("fps.askD", { key: k.replaceAll("+", " + ") }) : App.t("fps.askNoKey"); };
+      keys.append(App.RecUI.shortcutRow("fps.key", "key.fpsTip", "fps_hotkey", tell));
+      tell(App.RecUI.cfg().fps_hotkey);
     }).catch(() => {});
 
     repaint = () => {

@@ -140,6 +140,14 @@
     }, 400);
   }
 
+  /** no font has a plain monitor that fits the other signs */
+  function monIcon() {
+    const NS = "http://www.w3.org/2000/svg", svg = document.createElementNS(NS, "svg"), p = document.createElementNS(NS, "path");
+    for (const [k, v] of Object.entries({ viewBox: "0 0 24 22", width: 24, height: 22, class: "navmon", fill: "none", stroke: "currentColor", "stroke-width": 2, "stroke-linecap": "round", "stroke-linejoin": "round" })) svg.setAttribute(k, v);
+    p.setAttribute("d", "M3 3h18v12H3zM12 15v4M8 19h8"); svg.append(p);
+    return svg;
+  }
+
   /** The icon rail is built once; later calls only move the "on" state (rebuilding it flashed the Library button). */
   let railItems = null;
   function renderRail() {
@@ -151,12 +159,12 @@
       ["rgb", "◈", "nav.rgb", S.view === "rgb"],
       ["fans", "✲", "nav.fans", S.view === "fans"],
       ["fps", "60", "nav.fps", S.view === "fps"],
-      ["mon", "☀", "nav.mon", S.view === "mon"],
+      ["mon", "", "nav.mon", S.view === "mon"],
       ["set", "⚙", "nav.settings", S.view === "set"],
     ];
     if (!railItems || !railItems.every((el) => el.isConnected)) {
       railItems = defs.map(([view, icon]) => h("button", { class: "item", onClick: () => App.go(view), onContextmenu: (e) => navMenu(e, view) },
-        h("span", { class: "ic" + (view === "fps" ? " num" : ""), text: icon }), h("span", { class: "lb" })));
+        h("span", { class: "ic" + (view === "fps" ? " num" : "") }, view === "mon" ? monIcon() : icon), h("span", { class: "lb" })));
       // everything but the last item sits at the top; settings stays pinned to the bottom
       nav.replaceChildren(...railItems.slice(0, -1), h("div", { class: "grow" }), railItems[railItems.length - 1]);
     }

@@ -108,6 +108,32 @@ const TESTS = {
     s.now = 50; await T.until(() => T.all("#v-mon .monbr").length === 2, "the second slider");
   }],
 
+  "Monitors: refresh rate goes back unless kept, HDR": [async () => {
+    await T.go("mon"); const m = __mock.mon.monitors[1];
+    T.btn("#v-mon .moncard", "120 Hz").click(); await T.until(() => !T.q("#v-mon .montrial").hidden, "the question"); T.eq(m.hz, 120, "rate");
+    T.btn("#v-mon .montrial", App.t("mon.keep")).click(); await T.until(() => T.q("#v-mon .montrial").hidden, "answered"); T.eq(m.hz, 120, "kept");
+    T.q("#v-mon .monrow .toggle").click(); await T.until(() => m.hdr === true, "HDR");
+  }],
+
+  "scrolling never moves a slider": [async () => {
+    App.P.fans = { level: "adv" };
+    const spin = (e) => { const ev = new WheelEvent("wheel", { deltaY: 120, bubbles: true, cancelable: true }); e.dispatchEvent(ev); return ev.defaultPrevented; };
+    for (const v of ["mon", "snd", "fps", "fans", "rgb"]) {
+      await T.go(v); await T.sleep(300);
+      if (v === "rgb") { T.btn("#v-rgb", App.t("rgb.advanced")).click(); await T.sleep(500); }
+      const all = T.all(`#v-${v} input[type=range], #v-${v} [role=slider], #v-${v} .fsl`); T.ok(all.length || ["fans", "fps"].includes(v), "no sliders on " + v);
+      T.ok(!all.some(spin), "the wheel is taken by a slider on " + v);
+    }
+  }],
+
+  "Shortcuts: change and remove one on its page": [async () => {
+    __mock.pc.recorder_config.bright_up_hotkey = "Ctrl+Alt+PgUp"; await T.go("mon");
+    const row = await T.until(() => T.q("#v-mon .keyrow"), "the shortcuts"), saved = () => __mock.pc.recorder_config.bright_up_hotkey;
+    row.querySelector(".rpbtn").click(); await T.until(() => saved() === "", "removed"); T.ok(!row.querySelector(".rpbtn"), "nothing left to remove");
+    row.querySelector("input").dispatchEvent(new KeyboardEvent("keydown", { code: "KeyU", key: "u", ctrlKey: true, altKey: true })); await T.until(() => saved() === "Ctrl+Alt+U", "the new one");
+    for (const v of ["fps", "snd"]) { await T.go(v); await T.until(() => T.q("#v-" + v + " .keyrow"), "shortcuts on " + v); }
+  }],
+
   "Monitors: another input goes back unless it is kept": [async () => {
     await T.go("mon"); T.btn("#v-mon .moncard", "HDMI-1").click(); await T.until(() => !T.q("#v-mon .montrial").hidden, "the question");
     T.btn("#v-mon .montrial", App.t("mon.back")).click(); await T.until(() => T.q("#v-mon .montrial").hidden, "answered"); T.eq(__mock.mon.monitors[0].settings[2].now, 15, "input");

@@ -109,11 +109,6 @@
     line.addEventListener("pointerup", release);
     line.addEventListener("pointercancel", release);
     line.addEventListener("click", (e) => e.stopPropagation());
-    // 5 % per wheel notch, snapped to the grid (as the tray icon)
-    line.addEventListener("wheel", (e) => {
-      e.preventDefault();
-      setV(Math.min(1, Math.max(0, (Math.round(r.v * 20) + (e.deltaY < 0 ? 1 : -1)) * 0.05)));
-    }, { passive: false });
     line.addEventListener("keydown", (e) => {
       const d = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[e.key];
       if (!d) return;
@@ -385,13 +380,11 @@
       h("span", { class: "toggle" + (cfg.audio_tray !== false ? " on" : ""), onClick: async () => {
         await App.RecUI.save({ audio_tray: cfg.audio_tray === false }); drawOpts();
       } })));
-    // the shortcuts are edited in Settings → Shortcuts only (one place); here they are shown, with the way there
-    const keyRow = (label, tip, field, first) => App.RecUI.shortcutRow(label, tip, cfg[field], first);
     const toggle = (label, desc, field, def) => U.trow(App.t(label), App.t(desc), cfg[field] ?? def,
       async (v) => { await App.RecUI.save({ [field]: v }); drawOpts(); });
     opts.replaceChildren(
-      keyRow("key.output", "key.outputTip", "output_hotkey", true),
-      keyRow("key.mic", "key.micTip", "mic_hotkey", false),
+      App.RecUI.shortcutRow("key.output", "key.outputTip", "output_hotkey"),
+      App.RecUI.shortcutRow("key.mic", "key.micTip", "mic_hotkey"),
       h("div", { class: "tgl" },
         toggle("snd.notify", "snd.notifyD", "output_popup", true),
         toggle("snd.keepVol", "snd.keepVolD", "keep_volume", false),

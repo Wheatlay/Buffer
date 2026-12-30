@@ -7,7 +7,7 @@
 //! Off = what the monitor's own power button does. It is switched on again by hand, or by Windows when it wakes.
 
 use crate::{overlay::{Event, Popup}, session::{log, Shared}};
-use ml_monitors::{caps, ddc::Code, display::{self, Display, Rect}, model::{self, Setting}};
+use ml_monitors::{caps, ddc::Code, desktop, display::{self, Display, Rect}, model::{self, Setting}};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use std::{
@@ -17,7 +17,7 @@ use std::{
     time::{Duration, Instant},
 };
 
-/// An input nobody confirmed is left again after this time: the picture may be gone and the page with it.
+/// An input or a refresh rate nobody confirmed is left again after this time: the picture may be gone and the page with it.
 const KEEP: Duration = Duration::from_secs(15);
 
 /// Where confirmed settings go when the user shares them; empty = there is no such place yet, and nobody is asked.
@@ -66,6 +66,10 @@ struct Mon {
     deep: bool,
     /// the value that turns it off, if it can be
     off: Option<u16>,
+    /// Windows' side of it: refresh rate now and all it can do, HDR (None = it has none)
+    hz: u32,
+    rates: Vec<u32>,
+    hdr: Option<bool>,
     settings: Vec<Setting>,
     /// every setting was read, not only the common ones
     full: bool,
@@ -76,6 +80,16 @@ struct Mon {
 enum Job {
     Set { key: String, code: Code, value: u16 },
     Full(String),
+    /// refresh rate; `keep` = also after a restart
+    Rate { key: String, hz: u32, keep: bool },
+    Hdr { key: String, on: bool },
+}
+
+/// What a trial goes back to.
+#[derive(Clone, PartialEq, Debug)]
+enum Old {
+    Input(u16),
+    Rate(u32),
 }
 
 #[derive(Default)]
@@ -93,8 +107,8 @@ struct St {
     asked: Option<Instant>,
     /// look for monitors again although nothing seems to have changed
     again: bool,
-    /// an input that goes back unless somebody keeps it
-    trial: Option<(String, u16, Instant)>,
+    /// what goes back unless somebody keeps it
+    trial: Option<(String, Old, Instant)>,
 }
 
 struct Hub {
@@ -246,12 +260,26 @@ fn look(h: &Hub, old: &mut Vec<Display>) {
         settings.iter_mut().filter(|s| common(s)).for_each(|s| read(d, s));
         let error = if settings.iter().any(|s| s.now.is_some()) { "" } else { "silent" };
         log(&format!("monitor {} \"{}\": {} settings{}", d.key, d.name, settings.len(), if error.is_empty() { "" } else { ", does not answer" }));
-        mons.push(Mon { key: d.key.clone(), pnp: d.pnp.clone(), name: ml_monitors::db::name(&d.pnp).unwrap_or_else(|| d.name.clone()), rect: d.rect, main: d.main, deep, off, settings, full: false, error: error.into() });
+        mons.push(Mon { key: d.key.clone(), pnp: d.pnp.clone(), name: ml_monitors::db::name(&d.pnp).unwrap_or_else(|| d.name.clone()), rect: d.rect, main: d.main, deep, off, hz: 0, rates: vec![], hdr: None, settings, full: false, error: error.into() });
     }
     *old = all;
     let mut st = h.st.lock().unwrap();
     st.mons = mons;
+    drop(st);
+    windows(h, old);
+    let mut st = h.st.lock().unwrap();
     st.ready = true;
+}
+
+/// Reads what Windows says about each; quick, the monitors are not asked.
+fn windows(h: &Hub, all: &[Display]) {
+    for d in all {
+        let (rates, hdr) = (desktop::rates(&d.gdi), desktop::hdr(&d.gdi));
+        if let Some(m) = h.st.lock().unwrap().mons.iter_mut().find(|m| m.key == d.key) {
+            (m.hz, m.rates) = rates.unwrap_or_default();
+            m.hdr = hdr;
+        }
+    }
 }
 
 /// Writes one value and looks whether the monitor took it.
@@ -346,13 +374,37 @@ fn run(h: &Hub) {
             let mut st = h.st.lock().unwrap();
             st.trial.take_if(|t| t.2.elapsed() > KEEP)
         };
-        if let Some((key, value, _)) = back {
-            apply(h, &mut all, &key, model::INPUT, value);
-            continue;
+        match back {
+            Some((key, Old::Input(value), _)) => {
+                apply(h, &mut all, &key, model::INPUT, value);
+                continue;
+            }
+            Some((key, Old::Rate(hz), _)) => h.st.lock().unwrap().jobs.push(Job::Rate { key, hz, keep: false }),
+            None => {}
         }
         match job {
             Some(Job::Set { key, code, value }) => {
                 apply(h, &mut all, &key, code, value);
+                continue;
+            }
+            Some(Job::Rate { key, hz, keep }) => {
+                if let Some(Err(e)) = all.iter().find(|d| d.key == key).map(|d| desktop::set_rate(&d.gdi, hz, keep)) {
+                    log(&format!("monitor {key}: {e}"));
+                    let mut st = h.st.lock().unwrap();
+                    st.refused = Some((key, "hz".into()));
+                    st.trial = None;
+                }
+                windows(h, &all);
+                continue;
+            }
+            Some(Job::Hdr { key, on }) => {
+                if let Some(Err(e)) = all.iter().find(|d| d.key == key).map(|d| desktop::set_hdr(&d.gdi, on)) {
+                    log(&format!("monitor {key}: {e}"));
+                    h.st.lock().unwrap().refused = Some((key, "hdr".into()));
+                }
+                // the monitor takes a moment to change over, and has other values in HDR
+                thread::sleep(Duration::from_millis(1500));
+                look(h, &mut all);
                 continue;
             }
             Some(Job::Full(key)) => {
@@ -386,6 +438,7 @@ fn run(h: &Hub) {
         // the monitor's own buttons may have changed it while the page is open
         if asked && fresh.elapsed() > Duration::from_secs(5) {
             fresh = Instant::now();
+            windows(h, &all);
             // what did not answer when the monitors were found gets another chance
             let missing: Vec<(String, Setting)> = h.st.lock().unwrap().mons.iter().flat_map(|m| m.settings.iter().filter(|s| s.now.is_none() && common(s)).map(|s| (m.key.clone(), s.clone()))).collect();
             for (key, mut s) in missing {
@@ -590,11 +643,11 @@ fn view(st: &St) -> Value {
             v
         }).collect();
         json!({ "key": m.key, "pnp": m.pnp, "name": m.name, "rect": [m.rect.0, m.rect.1, m.rect.2, m.rect.3], "main": m.main, "deep": m.deep, "full": m.full, "error": m.error,
-            "off": m.off.is_some(), "stays": f.stay_on.contains(&m.pnp), "mode": mode_code(&m.settings).map(|s| &s.code), "cycle": cycle(f, m), "settings": settings })
+            "off": m.off.is_some(), "hz": m.hz, "rates": m.rates, "hdr": m.hdr, "stays": f.stay_on.contains(&m.pnp), "mode": mode_code(&m.settings).map(|s| &s.code), "cycle": cycle(f, m), "settings": settings })
     }).collect();
     json!({ "ok": true, "enabled": f.enabled, "link": f.link, "step": f.step, "ready": st.ready, "monitors": mons, "can_share": !SHARE_URL.is_empty(), "share": f.share,
         "refused": st.refused.as_ref().map(|r| json!({ "key": r.0, "code": r.1 })),
-        "trial": st.trial.as_ref().map(|t| json!({ "key": t.0, "left": KEEP.saturating_sub(t.2.elapsed()).as_secs() })) })
+        "trial": st.trial.as_ref().map(|t| json!({ "key": t.0, "what": if matches!(t.1, Old::Rate(_)) { "hz" } else { "input" }, "left": KEEP.saturating_sub(t.2.elapsed()).as_secs() })) })
 }
 
 pub fn command(cmd: &str, arg: &str) -> Value {
@@ -629,14 +682,40 @@ pub fn command(cmd: &str, arg: &str) -> Value {
             }
             if c == model::INPUT {
                 if let Some(old) = s.now.filter(|n| *n != v) {
-                    st.trial = Some((key.clone(), old, Instant::now()));
+                    st.trial = Some((key.clone(), Old::Input(old), Instant::now()));
                 }
             }
             want(&mut st, &key, c, v);
         }
+        "mon-rate" => {
+            let Some((m, hz)) = mon.as_ref().zip(value).map(|(m, v)| (m, v as u32)).filter(|(m, hz)| m.rates.contains(hz)) else { return err("this monitor has no such refresh rate") };
+            if m.hz != hz {
+                // several tries in a row go back to the rate before the first one
+                let old = match &st.trial { Some((k, Old::Rate(o), _)) if *k == key => *o, _ => m.hz };
+                st.trial = if old == hz { None } else { Some((key.clone(), Old::Rate(old), Instant::now())) };
+                st.mons.iter_mut().filter(|m| m.key == key).for_each(|m| m.hz = hz);
+                st.jobs.retain(|j| !matches!(j, Job::Rate { key: k, .. } if *k == key));
+                st.jobs.push(Job::Rate { key: key.clone(), hz, keep: false });
+            }
+        }
+        "mon-hdr" => {
+            let on = q["on"] == json!(true);
+            if mon.as_ref().is_none_or(|m| m.hdr.is_none()) {
+                return err("this monitor has no HDR");
+            }
+            st.mons.iter_mut().filter(|m| m.key == key).for_each(|m| m.hdr = Some(on));
+            st.jobs.push(Job::Hdr { key: key.clone(), on });
+        }
         "mon-keep" => {
-            if let Some((k, old, _)) = st.trial.take().filter(|_| q["keep"] == json!(false)) {
-                want(&mut st, &k, model::INPUT, old);
+            match (st.trial.take(), q["keep"] == json!(true)) {
+                (Some((k, Old::Input(old), _)), false) => want(&mut st, &k, model::INPUT, old),
+                (Some((key, Old::Rate(hz), _)), false) => st.jobs.push(Job::Rate { key, hz, keep: false }),
+                (Some((key, Old::Rate(_), _)), true) => {
+                    if let Some(hz) = st.mons.iter().find(|m| m.key == key).map(|m| m.hz) {
+                        st.jobs.push(Job::Rate { key, hz, keep: true });
+                    }
+                }
+                _ => {}
             }
         }
         "mon-full" if mon.is_some() => {
@@ -713,7 +792,7 @@ mod tests {
         let list = caps::parse("vcp(10 12 14(05 06) 60(0F 11) D6(01 04) DC(00 03 05 21))");
         let mut settings = model::settings("XXX0001", &list);
         settings.iter_mut().filter(|s| s.code == "10").for_each(|s| (s.now, s.max) = (Some(now), 100));
-        Mon { key: key.into(), pnp: "XXX0001".into(), name: key.into(), rect: (0, 0, 100, 100), main: true, deep: false, off: None, settings, full: false, error: String::new() }
+        Mon { key: key.into(), pnp: "XXX0001".into(), name: key.into(), rect: (0, 0, 100, 100), main: true, deep: false, off: None, hz: 60, rates: vec![60], hdr: None, settings, full: false, error: String::new() }
     }
 
     fn at(st: &St, i: usize) -> u16 {

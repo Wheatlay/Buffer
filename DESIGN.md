@@ -29,7 +29,8 @@ copy them by hand, so a token changed here must be changed there too.
   2 px ring of the surface colour. Its live level, if any, is a thin scan just under the line. (A set value
   drawn as segments at trail opacity was tried in 2026-10: it stepped while dragging and the faded lime read
   as a darker green. The user rejected it.)
-- Mouse wheel on such a value: 5 % per notch, snapped to the grid.
+- The mouse wheel never changes such a value in the window: it scrolls the page (30.12.2026, asked for by the user). Only the tray icon and its flyout,
+  where nothing scrolls, take it as volume (5 % per notch).
 - Icons that are ours (tray speaker) are drawn as scan-lines too: 3 px bars with 1 px gaps on a 32 px grid
   (`flyout.rs: speaker_bars`). Inactive parts fade like tails instead of disappearing.
 

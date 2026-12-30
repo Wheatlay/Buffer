@@ -156,12 +156,10 @@
 
   /* ───── small widgets ───── */
 
-  /** a value the user sets: smooth line + playhead (DESIGN.md), 5 % per wheel notch, Shift = fine */
+  /** a value the user sets: smooth line + playhead (DESIGN.md), Shift = fine */
   function slider({ min = 0, max = 100, step = 5, value: v0 = 0, live = null, onInput }) {
     const el = h("div", { class: "fsl", tabindex: 0 }, h("i", { class: "fl" }), live ? h("i", { class: "lv", "data-lv": live }) : null, h("b", { class: "ph" }));
     let v = v0;
-    // 5 % per wheel notch on a percent; short ranges (the dial's 5 steps, degrees, seconds) move by their own step
-    const notch = Math.max(step, Math.round((max - min) / 20 / step) * step);
     const draw = () => { const p = ((v - min) / (max - min)) * 100; el.querySelector(".fl").style.width = p + "%"; el.querySelector(".ph").style.left = p + "%"; };
     const from = (x, fine) => {
       const r = el.getBoundingClientRect(), s = fine ? 1 : step;
@@ -169,7 +167,6 @@
     };
     el.addEventListener("pointerdown", (e) => { el.setPointerCapture(e.pointerId); from(e.clientX, e.shiftKey); el.onpointermove = (ev) => from(ev.clientX, ev.shiftKey); });
     for (const ev of ["pointerup", "pointercancel"]) el.addEventListener(ev, () => { el.onpointermove = null; });
-    el.addEventListener("wheel", (e) => { e.preventDefault(); v = clamp(v + (e.deltaY < 0 ? notch : -notch), min, max); draw(); onInput && onInput(v); }, { passive: false });
     el.addEventListener("keydown", (e) => {
       const d = e.key === "ArrowRight" || e.key === "ArrowUp" ? step : e.key === "ArrowLeft" || e.key === "ArrowDown" ? -step : 0;
       if (d) { e.preventDefault(); v = clamp(v + d, min, max); draw(); onInput && onInput(v); }
@@ -755,7 +752,7 @@
     repaint = paint;
     paint();
     const keys = h("div", { class: "card2 sopts fs-opts" });
-    App.RecUI.ensureLoaded().then(() => keys.append(App.RecUI.shortcutRow("fans.keyAsk", "key.fansTip", App.RecUI.cfg().fans_hotkey, true))).catch(() => {});
+    App.RecUI.ensureLoaded().then(() => keys.append(App.RecUI.shortcutRow("fans.keyAsk", "key.fansTip", "fans_hotkey"))).catch(() => {});
     const tiles = Object.entries(groups).filter(([g, m]) => m.length || (g !== "case" && primary(g))).map(([g, m]) => heatTile(g, m));
     bodyEl.append(h("div", { class: "fsimple2" }, App.FansSetup.needed(kit) ? setupCard() : null,
       h("div", { class: "fs-ask" }, h("h2", { text: App.t("fans.ask") }), say), cards, keys,

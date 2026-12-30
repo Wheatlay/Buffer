@@ -172,13 +172,21 @@ App.RecUI = (function () {
     return input;
   };
 
-  /** A shortcut as the pages show it: what it does, the keys, and (`link`) the way to Settings → Shortcuts, the one place
-      where shortcuts are edited. */
-  const shortcutRow = (label, tip, value, link) => {
-    const row = App.ui.srow(App.t(label), h("div", { class: "pathrow" },
-      h("span", { class: "mono keyshow" + (value ? "" : " dim"), text: value ? String(value).replaceAll(",", "   ·   ").replaceAll("+", " + ") : "—" }),
-      link ? h("button", { class: "linkbtn", text: App.t("set.tab.keys") + " →", onClick: () => { App.Settings.tab = "keys"; App.go("set"); } }) : null));
-    row.title = App.t(tip);
+  /** One shortcut: what it does, the field that takes a new one, and × once something is set. The same row on every page and
+      in Settings → Shortcuts; it saves by itself, `then` runs after a change. */
+  const shortcutRow = (label, tip, key, then) => {
+    const ctl = h("div", { class: "pathrow" });
+    const draw = () => {
+      const value = String(cfg[key] || "");
+      const put = (c) => { save({ [key]: c }); draw(); if (then) then(c); };      // the recorder applies shortcuts live
+      const field = hotkeyField(value, put);
+      if (key === "hotkey") field.id = "hkSave";
+      ctl.replaceChildren(field, ...(value ? [h("button", { class: "rpbtn", text: "×", title: App.t("hk.clear"), "aria-label": App.t("hk.clear"), onClick: () => put("") })] : []));
+    };
+    draw();
+    const row = App.ui.srow(App.t(label), ctl);
+    row.classList.add("keyrow");
+    if (tip) row.title = App.t(tip);
     return row;
   };
 
@@ -591,35 +599,13 @@ App.RecUI = (function () {
       pane.append(bar, h("div", { class: "setcol" }, group("cap.audio", audioBox, bleed.el), group("cap.sync", syncBox)));
     } else {
       // SKRÓTY: every global shortcut of the recorder in one place
-      /** One shortcut row: the capture field plus a clear button once something is set ("no shortcut" is allowed). */
-      const keyRow = (label, key, value, redraw, tip) => {
-        const field = hotkeyField(value, (c) => { save({ [key]: c }); redraw(); });   // the recorder applies shortcuts live
-        if (key === "hotkey") field.id = "hkSave";
-        const clear = value ? h("button", { class: "linkbtn", text: "✕", title: App.t("hk.clear"),
-          onClick: () => { save({ [key]: "" }); redraw(); } }) : null;
-        const row = U.srow(label, h("div", { class: "pathrow" }, field, clear));
-        if (tip) row.title = App.t(tip);
-        return row;
-      };
       const recBox = h("div", { class: "card2" });
       const devBox = h("div", { class: "card2" });
       const pcBox = h("div", { class: "card2" }), monBox = h("div", { class: "card2" });
-      const drawKeys = () => {
-        put(recBox,
-          keyRow(App.t("key.save"), "hotkey", cfg.hotkey, drawKeys, "key.saveTip"),
-          takenWarn("hkTaken", () => App.$("#hkSave")?.focus()),
-          keyRow(App.t("key.record"), "record_hotkey", cfg.record_hotkey, drawKeys, "long.tip"));
-        put(devBox,
-          keyRow(App.t("key.output"), "output_hotkey", cfg.output_hotkey || "", drawKeys, "key.outputTip"),
-          keyRow(App.t("key.mic"), "mic_hotkey", cfg.mic_hotkey || "", drawKeys, "key.micTip"));
-        put(pcBox,
-          keyRow(App.t("key.fans"), "fans_hotkey", cfg.fans_hotkey || "", drawKeys, "key.fansTip"),
-          keyRow(App.t("key.rgb"), "rgb_hotkey", cfg.rgb_hotkey || "", drawKeys, "key.rgbTip"),
-          keyRow(App.t("key.fps"), "fps_hotkey", cfg.fps_hotkey || "", drawKeys, "key.fpsTip"));
-        put(monBox, ...[["mon.keyUp", "bright_up_hotkey"], ["mon.keyDown", "bright_down_hotkey"], ["mon.keyMode", "mon_mode_hotkey"], ["mon.keyOff", "mon_off_hotkey"]]
-          .map(([t, k]) => keyRow(App.t(t), k, cfg[k] || "", drawKeys, t + "Tip")));
-      };
-      drawKeys();
+      put(recBox, shortcutRow("key.save", "key.saveTip", "hotkey"), takenWarn("hkTaken", () => App.$("#hkSave")?.focus()), shortcutRow("key.record", "long.tip", "record_hotkey"));
+      put(devBox, shortcutRow("key.output", "key.outputTip", "output_hotkey"), shortcutRow("key.mic", "key.micTip", "mic_hotkey"));
+      put(pcBox, shortcutRow("key.fans", "key.fansTip", "fans_hotkey"), shortcutRow("key.rgb", "key.rgbTip", "rgb_hotkey"), shortcutRow("key.fps", "key.fpsTip", "fps_hotkey"));
+      put(monBox, ...App.Mon.KEYS.map(([t, k]) => shortcutRow(t, t + "Tip", k)));
       pane.append(bar, h("div", { class: "setcol" }, group("cap.recKeys", recBox), group("cap.devKeys", devBox), group("cap.pcKeys", pcBox), group("nav.mon", monBox)));
     }
     paint();
