@@ -107,6 +107,8 @@ Idea: measure loudness per fan group and cooling under a fixed load, then give u
 - Simple is for someone who knows nothing about fans: one question ("How should your PC sound?") and three modes, plus the user's own setup as a 4th button
   when there is one. No dials. Quick switch outside the page: a keyboard shortcut only (no tray entry, no pill).
 - Advanced keeps Panel, Curves and Wiring as focused views of one thing each.
+- Quiet speeds fans up by at most 2 % per second and Normal by 4 % (Performance: at once), so a short processor spike is not heard; from the hot end of the curve on (about 80 degrees) there is no limit. Only
+  in the modes' own curves (`preset::gentle`), the ramp settings of a fan are the user's and stay untouched.
 - The microphone tuning measures noise AND cooling under load. Every step tells the user what to do, with a picture: where the microphone goes, silence, a clap test, a
   15 s countdown (time to leave the room), a warning when something else was heard, plain words for the result.
 - The PC must be resting before it starts (processor and card under 35 %): the wizard waits and says so.

@@ -193,6 +193,25 @@ fn fastest_within(points: &[[f32; 2]], db: f32) -> f32 {
     p0
 }
 
+/// How fast a mode lets the fans speed up, % per second: a processor jumps by 20 degrees for a second when a program opens,
+/// and fans that follow it are heard more than fans that are steadily faster. None = at once.
+fn rise(p: Preset) -> Option<f32> {
+    match p {
+        Preset::Quiet => Some(2.0),
+        Preset::Normal => Some(4.0),
+        Preset::Performance => None,
+    }
+}
+
+/// The limit for a fan on this curve now: (% per second, the speed it starts from). Only for the curves of a mode, and not
+/// from the hot end on (the point before the last): there the fans go to where they are needed at once.
+pub fn gentle(setup: &Setup, c: &Curve, temp: impl Fn(&str) -> Option<f32>) -> Option<(f32, f32)> {
+    let rate = rise(setup.preset.filter(|_| c.id.starts_with(PREFIX))?)?;
+    let Kind::Graph { src, points } = &c.kind else { return None };
+    let hot = points.get(points.len().checked_sub(2)?)?[0];
+    (temp(src)? < hot).then_some((rate, points[0][1]))
+}
+
 /// Warm-zone speed of a group in a mode.
 pub fn warm_speed(setup: &Setup, g: Group, p: Preset) -> f32 {
     let tuned = setup.tuned.as_ref();

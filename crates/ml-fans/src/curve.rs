@@ -132,14 +132,17 @@ impl Engine {
         for ctl in &setup.controls {
             let o = match ctl.mode {
                 Mode::Auto => Out::Release,
-                Mode::Manual => Out::Set(self.shape(ctl, now, dt, ctl.manual)),
+                Mode::Manual => Out::Set(self.shape(ctl, now, dt, ctl.manual, None)),
                 Mode::Curve => {
                     let cv = ctl.curve.as_ref().and_then(|id| setup.curves.iter().find(|c| c.id == *id));
                     // a fan that follows itself would creep to 0 or 100 %: no usable curve
                     let own = cv.is_some_and(|c| matches!(&c.kind, Kind::Sync { control, .. } if *control == ctl.id));
                     let target = cv.filter(|_| !own).and_then(|c| value.get(&c.id).copied().flatten());
                     match target {
-                        Some(t) => Out::Set(self.shape(ctl, now, dt, t)),
+                        Some(t) => {
+                            let gentle = cv.and_then(|c| crate::preset::gentle(setup, c, |id| sensor(setup, r, id, 0)));
+                            Out::Set(self.shape(ctl, now, dt, t, gentle))
+                        }
                         None => {
                             // sensor lost or no curve: the fail-safe, immediately and without any step limit
                             let s = self.ctls.entry(ctl.id.clone()).or_default();
@@ -161,7 +164,7 @@ impl Engine {
     }
 
     /// offset, stop, minimum, kick, steps, avoid ranges
-    fn shape(&mut self, ctl: &Control, now: f64, dt: f32, target: f32) -> f32 {
+    fn shape(&mut self, ctl: &Control, now: f64, dt: f32, target: f32, gentle: Option<(f32, f32)>) -> f32 {
         let tu = &ctl.tuning;
         let s = self.ctls.entry(ctl.id.clone()).or_default();
         let mut want = (target + tu.offset).clamp(0.0, 100.0);
@@ -189,7 +192,11 @@ impl Engine {
         if now < s.kick_until {
             want = want.max(tu.start);
         }
-        let next = if want > s.out { (s.out + tu.step_up.max(0.1) * dt).min(want) } else { (s.out - tu.step_down.max(0.1) * dt).max(want) };
+        let mut up = s.out + tu.step_up.max(0.1) * dt;
+        if let Some((rate, from)) = gentle {
+            up = up.min(s.out.max(from) + rate * dt);
+        }
+        let next = if want > s.out { up.min(want) } else { (s.out - tu.step_down.max(0.1) * dt).max(want) };
         s.out = next;
         next
     }
@@ -350,6 +357,32 @@ mod tests {
         assert_eq!(run(&mut e, &s, 7.0, 50.0), interp(&PTS, 55.0));
         // held for resp seconds: accepted
         assert_eq!(run(&mut e, &s, 8.5, 50.0), interp(&PTS, 50.0));
+    }
+
+    #[test]
+    fn a_quiet_mode_ignores_a_short_spike_but_not_heat() {
+        let pts = [[43.0, 30.0], [58.0, 40.0], [68.0, 48.0], [78.0, 55.0], [83.0, 72.0], [88.0, 100.0]];
+        let mut s = setup_with(Curve::graph("preset:cpu", "CPU", "t", &pts));
+        s.preset = Some(Preset::Quiet);
+        let mut e = Engine::new();
+        assert_eq!(run(&mut e, &s, 0.0, 40.0), 30.0);
+        // two seconds at 78 degrees: 4 % more instead of 25
+        run(&mut e, &s, 1.0, 78.0);
+        assert_eq!(run(&mut e, &s, 2.0, 78.0), 34.0);
+        // it stays hot: the full speed for it comes, only slower
+        let after = (3..=20).map(|i| run(&mut e, &s, i as f64, 78.0)).last().unwrap();
+        assert_eq!(after, 55.0);
+        // really hot, also from cold: at once
+        let mut e = Engine::new();
+        run(&mut e, &s, 0.0, 40.0);
+        assert_eq!(run(&mut e, &s, 1.0, 88.0), 100.0);
+        // Performance and the user's own curves are not slowed down
+        for (id, preset) in [("preset:cpu", Some(Preset::Performance)), ("own", Some(Preset::Quiet)), ("preset:cpu", None)] {
+            (s.curves[0].id, s.controls[0].curve, s.preset) = (id.into(), Some(id.into()), preset);
+            let mut e = Engine::new();
+            run(&mut e, &s, 0.0, 40.0);
+            assert_eq!(run(&mut e, &s, 1.0, 78.0), 55.0);
+        }
     }
 
     #[test]

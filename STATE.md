@@ -386,7 +386,7 @@ An "Undo" that puts a whole snapshot back must go away with the next change. Del
   access, so far only NVIDIA (`nvapi.rs`, matched to the monitor by its EDID; two identical EDIDs = none, never a guess). AMD (ADL) and Intel (IGCL) are written
   in the Python tool of the old monitor-vcp-codes repository but untested, so not here. A value takes ~50 ms, a list of codes 1-6 s (kept in `monitors.json`, per model).
 - **No scanning**: only codes the monitor lists itself AND `data/db.json` names are offered. The database is `monitors-db/` (CC0; it was the
-  repository monitor-vcp-codes): after a change run `node scripts/build-monitor-db.js`. Factory resets, read-only and packed codes are left out there; a test checks it.
+  repository monitor-vcp-codes, archived 30.12.2026): after a change run `node scripts/build-monitor-db.js`. Factory resets, read-only and packed codes are left out there; a test checks it.
 - **Recorder** (`monitors.rs`, thread "monitors"; `mon-*` commands, each answers with the whole state): newest wish per setting wins, a value is read back 250 ms later
   (`refused` when the monitor kept its own, common in HDR). A picture mode has its own brightness and colours: all are read again after a switch. Another input goes back
   after 15 s unless kept. Shortcuts: brighter, darker, next mode, off.
