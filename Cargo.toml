@@ -3,7 +3,7 @@ resolver = "2"
 members = ["crates/ml-core", "crates/ml-cli", "crates/ml-eq", "crates/ml-rgb", "crates/ml-fans", "crates/ml-fps", "crates/ml-monitors", "crates/ml-recorder", "src-tauri"]
 
 [workspace.package]
-version = "0.5.0"
+version = "0.6.0"
 edition = "2021"
 license = "MIT"
 
