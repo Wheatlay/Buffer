@@ -2342,12 +2342,22 @@ dependencies = [
 ]
 
 [[package]]
+name = "ml-fps"
+version = "0.4.17"
+dependencies = [
+ "ml-fans",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "ml-recorder"
 version = "0.4.17"
 dependencies = [
  "ml-core",
  "ml-eq",
  "ml-fans",
+ "ml-fps",
  "ml-rgb",
  "serde",
  "serde_json",

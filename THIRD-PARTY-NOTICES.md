@@ -37,7 +37,7 @@ https://gitlab.com/CalcProgrammer1/OpenRGB
 ## LibreHardwareMonitor and PawnIO (fan control; not shipped, installed on request)
 The Fans page reads sensors and sets fan speeds through **LibreHardwareMonitorLib** (Mozilla Public License 2.0), used unmodified inside
 a small helper program, `buffer-fans.exe`, that is built from `helpers/fans` in this repository (C#, .NET 8, published self-contained) and
-installed into `%ProgramFiles%\Buffer\Fans` only when you click "Enable fans". The helper runs as a separate process that Buffer talks to
+installed into `%ProgramFiles%\Buffer\Fans` only when you turn on Fans or the FPS overlay. The helper runs as a separate process that Buffer talks to
 over a named pipe only you can open. Hardware access on the motherboard goes through the **PawnIO** driver (GPL-2.0, by namazso), which
 Buffer installs from its official signed installer (SHA-256 checked) only when it is missing and never removes. LibreHardwareMonitor and the
 .NET runtime files are included in the helper's zip with their licences; project and source: https://github.com/LibreHardwareMonitor/LibreHardwareMonitor,

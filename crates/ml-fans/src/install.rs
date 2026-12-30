@@ -36,6 +36,20 @@ pub fn installed() -> bool {
     exe().is_file() && TASK_OK.get(std::time::Duration::from_secs(30), task_exists)
 }
 
+/// The version of the installed helper (`version.txt` is part of the zip since 0.2.0).
+pub fn version() -> String {
+    std::fs::read_to_string(install_dir().join("version.txt")).map(|s| s.trim().to_string()).unwrap_or_else(|_| "0.1.0".into())
+}
+
+/// The version this Buffer brings along (the same file the zip is built with).
+pub const OURS: &str = include_str!("../../../helpers/fans/version.txt");
+
+/// Installed, and at least this version.
+pub fn has(version_wanted: &str) -> bool {
+    let n = |v: &str| v.split('.').map(|p| p.parse::<u32>().unwrap_or(0)).collect::<Vec<_>>();
+    installed() && n(&version()) >= n(version_wanted)
+}
+
 /// A release can fetch the helper itself.
 pub fn downloadable() -> bool {
     !RELEASE_URL.is_empty() && !RELEASE_SHA256.is_empty()
@@ -48,9 +62,10 @@ pub fn bundled_zip() -> Option<PathBuf> {
     z.is_file().then_some(z)
 }
 
-/// The zip to install from: the installer's own copy, else a development build (`scripts/build-fans-helper.ps1`).
+/// The zip to install from: the installer's own copy, else a development build (`scripts/build-fans-helper.ps1`). A debug
+/// build looks the other way round: `tauri dev` leaves an old copy next to its exe, which once "updated" the helper backwards.
 pub fn local_zip() -> Option<PathBuf> {
-    bundled_zip().or_else(dev_zip)
+    if cfg!(debug_assertions) { dev_zip().or_else(bundled_zip) } else { bundled_zip().or_else(dev_zip) }
 }
 
 /// Where a development build of the helper zip lives (`scripts/build-fans-helper.ps1`), if it was built.
@@ -72,6 +87,14 @@ pub fn start() -> Result<(), String> {
         Ok(())
     } else {
         Err(format!("cannot start the fan helper: {}", String::from_utf8_lossy(&o.stderr).trim()))
+    }
+}
+
+/// The fans are done with the helper: every control goes back, and it ends unless the FPS overlay still needs it.
+pub fn leave(mut client: crate::client::Client) {
+    match client.leave() {
+        Ok(true) => {}
+        _ => stop(Some(client)),
     }
 }
 
@@ -167,7 +190,9 @@ Stop-ScheduledTask -TaskName 'Buffer Fans'
 Get-Process buffer-fans | Where-Object { $_.Path -like "$dest*" } | Stop-Process -Force
 Unregister-ScheduledTask -TaskName 'Buffer Fans' -Confirm:$false
 Remove-Item -LiteralPath $dest -Recurse -Force
-Remove-Item -LiteralPath (Split-Path $dest) -Force
+# only when nothing else of ours is left in it: on a folder with content this would wait for an answer in a hidden window
+$up = Split-Path $dest
+if (-not (Get-ChildItem -LiteralPath $up -Force)) { Remove-Item -LiteralPath $up -Force }
 exit 0
 "#;
 
@@ -212,7 +237,7 @@ pub fn install_zip(zip: &Path, expected: Option<&str>, work: &Path) -> Result<()
             return Err(e.clone());
         }
         match elevated(&script(zip, &sha, &pawn, &user_sid()?))? {
-            0 if installed() => Ok(()),
+            0 if has(OURS.trim()) => Ok(()),
             0 => Err("not_in_place".into()),
             c => Err(reason(c)),
         }
@@ -274,6 +299,11 @@ mod tests {
 
     #[test]
     fn the_task_starts_the_helper_through_the_script_that_clears_the_profiler_variables() {
+        let v = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../../helpers/fans/version.txt")).unwrap();
+        for f in ["Program.cs", "BufferFans.csproj"] {
+            let s = std::fs::read_to_string(format!("{}/../../helpers/fans/{f}", env!("CARGO_MANIFEST_DIR"))).unwrap();
+            assert!(s.contains(&format!("\"{}\"", v.trim())) || s.contains(&format!("<Version>{}<", v.trim())), "{f} has another version");
+        }
         assert!(INSTALL_PS.contains("start.cmd"));
         let cmd = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../../helpers/fans/start.cmd")).unwrap();
         for v in ["CORECLR_ENABLE_PROFILING=", "COR_ENABLE_PROFILING=", "DOTNET_STARTUP_HOOKS=", "DOTNET_EnableDiagnostics=0"] {

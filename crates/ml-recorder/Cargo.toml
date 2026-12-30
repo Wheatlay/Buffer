@@ -13,6 +13,7 @@ ml-core = { path = "../ml-core" }
 ml-eq = { path = "../ml-eq" }
 ml-rgb = { path = "../ml-rgb" }
 ml-fans = { path = "../ml-fans" }
+ml-fps = { path = "../ml-fps" }
 wasapi = "0.26"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"

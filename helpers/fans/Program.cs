@@ -1,7 +1,8 @@
 // buffer-fans: reads sensors and sets fan controls through LibreHardwareMonitorLib (MPL-2.0, unmodified).
 // Protocol: line-delimited JSON over a named pipe that only the interactive user may open.
 //   {"cmd":"hello"} {"cmd":"list"} {"cmd":"read"} {"cmd":"set","items":[["<id>",42.0],...]}
-//   {"cmd":"release","ids":["<id>"]} {"cmd":"failsafe","pct":100,"grace":10} {"cmd":"quit"}
+//   {"cmd":"release","ids":["<id>"]} {"cmd":"failsafe","pct":100,"grace":10} {"cmd":"quit"} {"cmd":"leave"}
+// "leave" is a "quit" that keeps the helper running while the FPS overlay is connected to its own pipe (Fps.cs).
 // Safety: every control Buffer sets is remembered. If no command arrives for `grace` seconds (the recorder died) they all
 // go to the fail-safe speed. `quit` and a normal process exit hand them back with SetDefault(). A hard kill cannot do that,
 // which is why Buffer always asks for `quit` first. Keys are LibreHardwareMonitor identifiers, never list positions.
@@ -13,8 +14,11 @@ using LibreHardwareMonitor.Hardware;
 
 namespace BufferFans;
 
-static class Program
+static partial class Program
 {
+    /// Also in version.txt (install.rs reads that to know whether an installed helper is recent enough).
+    const string Version = "0.2.0";
+
     static readonly object Gate = new();
     static Computer? Pc;
     static readonly Dictionary<string, ISensor> Controls = new();
@@ -24,7 +28,7 @@ static class Program
     static float FailPct = 100;
     static double Grace = 10;
     static bool Failed;
-    static volatile bool Quit;
+    static volatile bool Quit, Ready;
 
     static int Main(string[] args)
     {
@@ -34,9 +38,11 @@ static class Program
             if (args[i] == "--pipe") pipe = args[i + 1];
             if (args[i] == "--sid") sid = args[i + 1];
         }
+        // frames can be measured before the hardware is opened (that takes a few seconds)
+        new Thread(() => FpsPipe(pipe + "-fps", sid)) { IsBackground = true, Name = "fps" }.Start();
         Pc = new Computer { IsCpuEnabled = true, IsGpuEnabled = true, IsMotherboardEnabled = true, IsControllerEnabled = true };
         try { Pc.Open(); } catch (Exception e) { Console.Error.WriteLine("open: " + e.Message); return 2; }
-        Rescan();
+        lock (Gate) { Rescan(); Ready = true; }
         AppDomain.CurrentDomain.ProcessExit += (_, _) => ReleaseAll();
         Console.CancelKeyPress += (_, e) => { e.Cancel = true; Quit = true; };
         new Thread(Watchdog) { IsBackground = true, Name = "watchdog" }.Start();
@@ -49,11 +55,14 @@ static class Program
                 var wait = server.WaitForConnectionAsync();
                 while (!wait.IsCompleted && !Quit) Thread.Sleep(100);
                 if (Quit) break;
-                Serve(server);
+                FansOn = true;
+                Serve(server, Handle);
             }
             catch (Exception e) { Console.Error.WriteLine("pipe: " + e.Message); Thread.Sleep(500); }
+            finally { FansOn = false; LastClient = Environment.TickCount64; }
         }
         ReleaseAll();
+        Meter.Stop();
         try { Pc.Close(); } catch { }
         return 0;
     }
@@ -68,7 +77,7 @@ static class Program
         return NamedPipeServerStreamAcl.Create(name, PipeDirection.InOut, 1, PipeTransmissionMode.Byte, PipeOptions.Asynchronous, 65536, 65536, sec);
     }
 
-    static void Serve(NamedPipeServerStream s)
+    static void Serve(NamedPipeServerStream s, Func<JsonObject, string> handle)
     {
         using var r = new StreamReader(s);
         using var w = new StreamWriter(s) { AutoFlush = true };
@@ -77,7 +86,7 @@ static class Program
             var line = r.ReadLine();
             if (line == null) break;
             string reply;
-            try { reply = Handle(JsonNode.Parse(line)!.AsObject()); }
+            try { reply = handle(JsonNode.Parse(line)!.AsObject()); }
             catch (Exception e) { reply = new JsonObject { ["ok"] = false, ["error"] = e.Message }.ToJsonString(); }
             w.WriteLine(reply);
         }
@@ -93,7 +102,7 @@ static class Program
             switch (cmd)
             {
                 case "hello":
-                    o["version"] = "0.1.0";
+                    o["version"] = Version;
                     o["admin"] = new WindowsPrincipal(WindowsIdentity.GetCurrent()).IsInRole(WindowsBuiltInRole.Administrator);
                     break;
                 case "list": Rescan(); o["sensors"] = ListJson(); break;
@@ -121,6 +130,7 @@ static class Program
                     Grace = Math.Clamp((double)(q["grace"] ?? 10)!, 3, 120);
                     break;
                 case "quit": ReleaseAllLocked(); Quit = true; break;
+                case "leave": ReleaseAllLocked(); o["stays"] = FpsOn; if (!FpsOn) Quit = true; break;
                 default: o["ok"] = false; o["error"] = "unknown command"; break;
             }
             return o.ToJsonString();
@@ -144,13 +154,21 @@ static class Program
         foreach (var h in Walk(Pc!.Hardware)) h.Update();
         foreach (var h in Walk(Pc!.Hardware))
             foreach (var s in h.Sensors)
-                // Power (watts) is read only: the Fans page uses it for how much heat the air picks up in the case
-                if (s.SensorType is SensorType.Temperature or SensorType.Fan or SensorType.Control or SensorType.Load or SensorType.Power)
+                if (Wanted(s))
                 {
                     All[s.Identifier.ToString()] = s;
                     if (s.SensorType == SensorType.Control && s.Control != null) Controls[s.Identifier.ToString()] = s;
                 }
     }
+
+    // Power (watts) is read only: the Fans page uses it for how much heat the air picks up in the case
+    static bool Wanted(ISensor s) => s.SensorType is SensorType.Temperature or SensorType.Fan or SensorType.Control or SensorType.Load or SensorType.Power;
+
+    static JsonObject Describe(IHardware h, ISensor s) => new()
+    {
+        ["id"] = s.Identifier.ToString(), ["name"] = s.Name, ["hw"] = h.Name, ["hwType"] = h.HardwareType.ToString(),
+        ["type"] = s.SensorType.ToString().ToLowerInvariant(), ["value"] = s.Value, ["control"] = s.Control != null,
+    };
 
     static JsonArray ListJson()
     {
@@ -161,11 +179,7 @@ static class Program
             foreach (var s in h.Sensors)
             {
                 if (!All.ContainsKey(s.Identifier.ToString())) continue;
-                a.Add(new JsonObject
-                {
-                    ["id"] = s.Identifier.ToString(), ["name"] = s.Name, ["hw"] = h.Name, ["hwType"] = h.HardwareType.ToString(),
-                    ["type"] = s.SensorType.ToString().ToLowerInvariant(), ["value"] = s.Value, ["control"] = s.Control != null,
-                });
+                a.Add(Describe(h, s));
             }
         }
         return a;
@@ -174,7 +188,7 @@ static class Program
     static JsonObject ReadJson()
     {
         var o = new JsonObject();
-        foreach (var h in Walk(Pc!.Hardware)) h.Update();
+        UpdateAll();
         foreach (var (id, s) in All) o[id] = s.Value;
         return o;
     }
@@ -195,6 +209,8 @@ static class Program
             Thread.Sleep(1000);
             lock (Gate)
             {
+                // nobody has been connected for a minute and no fan is held: nothing left to do
+                if (Taken.Count == 0 && !FansOn && !FpsOn && Environment.TickCount64 - LastClient > 60_000) { Quit = true; break; }
                 if (Taken.Count == 0 || Failed || (DateTime.UtcNow - LastCmd).TotalSeconds < Grace) continue;
                 foreach (var id in Taken) { try { Controls[id].Control!.SetSoftware(FailPct); } catch { } }
                 Failed = true;

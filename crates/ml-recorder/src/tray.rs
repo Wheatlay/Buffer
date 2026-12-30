@@ -553,22 +553,23 @@ fn announce_game(shared: &session::Shared, game: &str) {
 /// Never returns while the recorder runs.
 /// Registers the save, record-everything and output-switch shortcuts, replacing the previous ones when the
 /// settings changed.
-fn apply_hotkeys(shared: &session::Shared, current: &mut [String; 6]) {
+fn apply_hotkeys(shared: &session::Shared, current: &mut [String; 7]) {
     let next = {
         let c = shared.cfg.lock().unwrap();
-        [&c.hotkey, &c.record_hotkey, &c.output_hotkey, &c.mic_hotkey, &c.fans_hotkey, &c.rgb_hotkey].map(|s| s.trim().to_string())
+        [&c.hotkey, &c.record_hotkey, &c.output_hotkey, &c.mic_hotkey, &c.fans_hotkey, &c.rgb_hotkey, &c.fps_hotkey].map(|s| s.trim().to_string())
     };
     if *current == next {
         return;
     }
-    let [save, rec, out, mic, fans, rgb] = next.clone();
+    let [save, rec, out, mic, fans, rgb, fps] = next.clone();
     win::unregister_hotkey_id(1);
     win::unregister_hotkey_id(crate::input::RECORD as i32);
     win::unregister_hotkey_id(crate::input::OUTPUT as i32);
     win::unregister_hotkey_id(crate::input::MIC as i32);
     win::unregister_hotkey_id(crate::input::FANS as i32);
     win::unregister_hotkey_id(crate::input::RGB as i32);
-    for (spec, id) in [(&out, crate::input::OUTPUT), (&mic, crate::input::MIC), (&fans, crate::input::FANS), (&rgb, crate::input::RGB)] {
+    win::unregister_hotkey_id(crate::input::FPS as i32);
+    for (spec, id) in [(&out, crate::input::OUTPUT), (&mic, crate::input::MIC), (&fans, crate::input::FANS), (&rgb, crate::input::RGB), (&fps, crate::input::FPS)] {
         if !spec.is_empty() {
             if let Err(e) = win::register_hotkey_id(spec, id as i32) {
                 session::log(&e);
@@ -636,6 +637,16 @@ fn switch_fans(shared: &session::Shared) {
         Some(p) => shared.popup_with_sound(Event::Game, crate::win::Sound::Game, crate::lang::t("pop.fans"), crate::lang::t(&format!("fans.{}", p.key()))),
         // a shortcut that does nothing looks broken: say why
         None => shared.popup(Event::GameWarn, crate::lang::t("pop.fans_off"), crate::lang::t("pop.fans_off_sub")),
+    }
+}
+
+/// The FPS shortcut: one preset after the other, then off. In a game the overlay itself is the answer.
+fn switch_fps(shared: &session::Shared) {
+    use crate::fps::Pressed;
+    match crate::fps::next_preset(shared) {
+        Pressed::Shown => {}
+        Pressed::Preset(p) => shared.popup_with_sound(Event::Game, crate::win::Sound::Game, crate::lang::f("pop.fps", &[("level", &p.unwrap_or_else(|| crate::lang::t("fps.off")))]), crate::lang::t("pop.fps_sub")),
+        Pressed::Unavailable => shared.popup(Event::GameWarn, crate::lang::t("pop.fps_off"), crate::lang::t("pop.fps_off_sub")),
     }
 }
 
@@ -881,7 +892,7 @@ pub fn run(shared: Arc<session::Shared>, _hotkey: String, popups: Receiver<Popup
     }));
 
     // keyboard shortcuts are (re)registered whenever the settings change; an empty one means "none"
-    let mut registered: [String; 6] = Default::default();
+    let mut registered: [String; 7] = Default::default();
     apply_hotkeys(&shared, &mut registered);
     crate::input::spawn(shared.clone(), unsafe { windows_sys::Win32::System::Threading::GetCurrentThreadId() });
 
@@ -910,6 +921,8 @@ pub fn run(shared: Arc<session::Shared>, _hotkey: String, popups: Receiver<Popup
                 switch_fans(&hk_shared);
             } else if id == crate::input::RGB {
                 switch_lights(&hk_shared);
+            } else if id == crate::input::FPS {
+                switch_fps(&hk_shared);
             } else {
                 hk_shared.hotkey_hits.fetch_add(1, Ordering::Relaxed);
                 hotkey_save(&hk_shared);

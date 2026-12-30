@@ -9,6 +9,8 @@ copy them by hand, so a token changed here must be changed there too.
   what is playing right now. It is the only brand colour; nothing else is lime.
 - **The past is the same lime, faded** (15-35 % opacity, `--trail: #c6f43233`) and offset to the left, like
   the tails of the logo's bars.
+- One exception: the FPS overlay names its parts in colour (GPU `#5fdda4`, CPU `#74c4ff`, memory `#cba6ff`), because it is read in a
+  glance while playing. Only the names; numbers stay text colour, amber when warm, red when hot. Nowhere else.
 - Errors are `--rec: #ff4d4d` (native: `#ff5d5d`), warnings amber `#ffb454`. Never a second accent colour.
 
 ## The logo and the scan-line motif

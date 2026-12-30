@@ -21,6 +21,7 @@ mod overlay;
 mod perf;
 mod pick;
 mod fans;
+mod fps;
 mod rgb;
 mod session;
 mod tray;
@@ -223,6 +224,7 @@ fn run() {
     eq::init(&shared);
     rgb::init(&shared);
     fans::init();
+    fps::init(shared.clone());
     keepawake::start(shared.clone());
     {
         let cfg = cfg.clone();
@@ -259,6 +261,7 @@ fn run() {
     // closing the recorder must not lose a long recording in progress
     let _ = longrec::stop(&shared);
     rgb::shutdown();
+    fps::shutdown();
     fans::shutdown();
     stop_capture.store(true, Ordering::Relaxed);
     let _ = handle.join();

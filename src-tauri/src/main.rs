@@ -968,6 +968,7 @@ fn main() {
             fans::fans_status,
             fans::fans_install,
             fans::fans_uninstall,
+            fans::helper_install,
             fans::fans_enable,
             fans::fans_disable,
             fans::fans_setup_set,

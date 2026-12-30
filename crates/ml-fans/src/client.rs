@@ -37,7 +37,11 @@ pub struct Reading {
 
 impl Client {
     pub fn connect() -> Result<Client, String> {
-        let f = OpenOptions::new().read(true).write(true).open(PIPE).map_err(|e| e.to_string())?;
+        Client::open(PIPE)
+    }
+
+    pub fn open(pipe: &str) -> Result<Client, String> {
+        let f = OpenOptions::new().read(true).write(true).open(pipe).map_err(|e| e.to_string())?;
         let w = f.try_clone().map_err(|e| e.to_string())?;
         Ok(Client { r: BufReader::new(f), w })
     }
@@ -89,7 +93,13 @@ impl Client {
         self.call(json!({ "cmd": "failsafe", "pct": pct, "grace": grace })).map(|_| ())
     }
 
-    /// Hands every control back (SetDefault) and ends the helper.
+    /// Hands every control back; the helper ends too unless the FPS overlay is using it. Returns whether it stays.
+    /// (A helper from before 0.2.0 does not know this and says so with an error.)
+    pub fn leave(&mut self) -> Result<bool, String> {
+        self.call(json!({ "cmd": "leave" })).map(|v| v["stays"] == true)
+    }
+
+    /// Hands every control back (SetDefault) and ends the helper, whoever else is using it.
     pub fn quit(&mut self) -> Result<(), String> {
         let _ = self.call(json!({ "cmd": "quit" }));
         Ok(())

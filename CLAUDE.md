@@ -49,6 +49,9 @@ Windows clip recorder/editor, live EQ, sound switcher and RGB control. Rust work
   `scripts\dev.ps1 -Inspect`. Hardware tests: stop `FanControl.Service` first (Buffer pauses while it runs), start it again afterwards.
 - Never put a single 0 rpm reading to use (Fan #6 read 0 once while spinning). IDs are LibreHardwareMonitor identifiers, never list positions.
 
+- The FPS overlay shares the helper through a second pipe. After a change in `helpers/fans`: raise the version in `Program.cs`, the csproj and
+  `version.txt` (a test compares them), run `scripts/build-fans-helper.ps1`, then `App.api.invoke("helper_install")` in the dev window.
+
 ## RGB (OpenRGB) in short
 - OpenRGB (GPL-2.0) is never bundled or linked: installed on request by one elevated, all-or-nothing step into
   `%ProgramFiles%\Buffer\OpenRGB` (admin-only write; an elevated task must never run a user-writable exe), plus an on-demand

@@ -41,11 +41,32 @@ pub async fn fans_install() -> Result<Value, String> {
     Ok(fans_status().await)
 }
 
+/// Installs the helper, or replaces an older one (one prompt). The recorder lets go of it meanwhile: the fans go back to the
+/// BIOS for those seconds, then their curves carry on.
+#[tauri::command]
+pub async fn helper_install() -> Result<(), String> {
+    let _ = send("fans-hold".into()).await;
+    let r = tauri::async_runtime::spawn_blocking(|| {
+        if ml_fans::client::running() {
+            ml_fans::install::stop(None);
+        }
+        ml_fans::install::install(&crate::local_dir().join("fans"))
+    })
+    .await
+    .map_err(|e| e.to_string());
+    let _ = send("fans-resume".into()).await;
+    r?
+}
+
 /// Hands every fan back, stops the helper and removes it (one prompt). The PawnIO driver stays.
 #[tauri::command]
 pub async fn fans_uninstall() -> Result<Value, String> {
     let _ = send("fans-disable".into()).await;
-    tauri::async_runtime::spawn_blocking(ml_fans::install::uninstall).await.map_err(|e| e.to_string())??;
+    // the FPS overlay uses the same helper: it must not start it again halfway
+    let _ = send("fans-hold".into()).await;
+    let r = tauri::async_runtime::spawn_blocking(ml_fans::install::uninstall).await.map_err(|e| e.to_string());
+    let _ = send("fans-resume".into()).await;
+    r??;
     Ok(fans_status().await)
 }
 

@@ -121,7 +121,9 @@ Stop-ScheduledTask -TaskName 'Buffer OpenRGB'
 Get-Process OpenRGB | Where-Object { $_.Path -like "$dest*" } | Stop-Process -Force
 Unregister-ScheduledTask -TaskName 'Buffer OpenRGB' -Confirm:$false
 Remove-Item -LiteralPath $dest -Recurse -Force
-Remove-Item -LiteralPath (Split-Path $dest) -Force
+# only when nothing else of ours is left in it: on a folder with content this would wait for an answer in a hidden window
+$up = Split-Path $dest
+if (-not (Get-ChildItem -LiteralPath $up -Force)) { Remove-Item -LiteralPath $up -Force }
 exit 0
 "#;
 

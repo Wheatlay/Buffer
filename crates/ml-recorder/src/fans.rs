@@ -81,6 +81,8 @@ struct St {
     failed: bool,
     /// other fan programs that are running: (name, they only touch the graphics card)
     conflicts: Vec<(&'static str, bool)>,
+    /// `fans-hold`: the helper is being replaced or removed; nobody connects or starts it until then
+    hold: Option<Instant>,
     /// the worker resets the curve engine at its next cycle
     reset_engine: bool,
     /// `fans-probe-start`: the worker spins each control up in turn and pairs it with the fan that answered
@@ -138,6 +140,11 @@ pub fn next_preset() -> Option<Preset> {
     let h = HUB.get()?;
     let next = Preset::next(h.lock().file.setup.preset);
     (h.command("fans-preset", next.key())["ok"] == true).then_some(next)
+}
+
+/// The helper is being replaced or removed: the FPS overlay keeps away from it too.
+pub fn held() -> bool {
+    HUB.get().is_some_and(|h| h.lock().held())
 }
 
 pub fn command(cmd: &str, arg: &str) -> Value {
@@ -211,6 +218,16 @@ impl Hub {
                 self.poke(&mut st);
                 // the worker hands the controls back and stops the helper; wait for that (the caller may uninstall next)
                 let _ = self.cv.wait_timeout_while(st, Duration::from_secs(10), |s| s.connected);
+                json!({ "ok": true })
+            }
+            // while the app installs or removes the helper (at most 2 minutes, should the app disappear meanwhile)
+            "fans-hold" | "fans-resume" => {
+                let mut st = self.lock();
+                st.hold = (cmd == "fans-hold").then(|| Instant::now() + Duration::from_secs(120));
+                self.poke(&mut st);
+                if cmd == "fans-hold" {
+                    let _ = self.cv.wait_timeout_while(st, Duration::from_secs(10), |s| s.connected);
+                }
                 json!({ "ok": true })
             }
             "fans-setup-set" => match serde_json::from_str::<Setup>(arg) {
@@ -444,6 +461,10 @@ impl Hub {
 }
 
 impl St {
+    fn held(&self) -> bool {
+        self.hold.is_some_and(|t| t > Instant::now())
+    }
+
     /// A mode's curves depend on which fans there are, where they sit and what was measured: made again after a change.
     fn refresh_preset(&mut self) {
         if let Some(p) = self.file.setup.preset {
@@ -481,7 +502,7 @@ impl Worker {
                     self.engine.reset();
                     self.sent.clear();
                 }
-                (st.quit, st.file.enabled, st.file.setup.clone())
+                (st.quit, st.file.enabled && !st.held(), st.file.setup.clone())
             };
             if quit {
                 self.hand_back();
@@ -772,10 +793,11 @@ impl Worker {
         Ok(())
     }
 
-    /// Hands every control back and stops the helper (it releases them with SetDefault before it exits).
+    /// Hands every control back and stops the helper (it releases them with SetDefault before it exits); with the FPS overlay
+    /// still on it only lets go of the fans.
     fn hand_back(&mut self) {
         if let Some(c) = self.client.take() {
-            install::stop(Some(c));
+            install::leave(c);
         }
         self.sent.clear();
         self.engine.reset();

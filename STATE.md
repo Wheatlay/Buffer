@@ -42,7 +42,7 @@ Favourites/exports/settings persist in `%APPDATA%\moments-lite\app-state.json`.
   clip size, the rest under "Customize", its button starts recording; Shortcut = press the save shortcut, the clip the
   recorder really saved (`status.last_saved`) appears with "Open". "Skip, use detected" jumps to Shortcut. Every step
   change saves the recorder config and, while unfinished, `settings.wizStep`: a closed window resumes there.
-- Sidebar: a right click hides EQ / Sound Switcher / RGB / Fans (`settings.navHidden`; Library and Settings stay) and
+- Sidebar: a right click hides EQ / Sound Switcher / RGB / Fans / FPS (`settings.navHidden`; Library and Settings stay) and
   shows hidden ones again, as does Settings → General → Sidebar. A module never opened has a lime dot
   (`settings.navSeen`; installs from before it start with all seen).
 - Fans / RGB gates propose taking over: FanControl config found -> "Import from FanControl" (enable + import dialog,
@@ -375,6 +375,40 @@ scan bars, the animated logo, the tokens. Read it before adding a screen.
   `/gpu-nvidia/0/control/1`). Calibration tables, time-average / file / offset sensors are not imported.
 - Share code `BUF-FAN1.` carries curves and Mix sensors only (control ids are hardware); a pasted code is clamped and its sensors checked.
 - Measured on the dev PC (NCT6797D + RTX 3090): see FANS-SPEC.md "Verified". Not verified: AMD/Intel GPUs, other boards, AIO coolers.
+
+## FPS page (overlay, opt-in; 30.12.2026)
+Live overlay only, on purpose: no reports, no recording of numbers.
+- **Measuring** (`helpers/fans/Etw.cs`): nothing goes into the game. The elevated helper opens one real-time ETW session
+  (`BufferFps`) with an event-id filter and counts the watched pid's presents: DXGI 42 (Present) / 55 (MPO), D3D9 1, and DxgKrnl 184
+  (Present, keyword 0x8000000) for programs that send neither (Vulkan, OpenGL). Same events as PresentMon (its source was
+  compared). DXGI_PRESENT_TEST is skipped, 32-bit programs write 4-byte pointers, the busiest swap chain is the game.
+  Checked against programs with a known rate: D3D11 144, D3D9 60, OpenGL 100, 32-bit D3D11 90, Godot 75 on Vulkan / D3D12 /
+  OpenGL: exact to 0.01 FPS, 0.1-0.3 s behind.
+- **Helper 0.2.0**: second pipe `buffer-fans-fps` (`Fps.cs`), independent of the fans' pipe and watchdog. `leave` = quit unless the
+  other side is connected; it also ends after 60 s without anyone and without a held fan. `version.txt` in the zip tells which
+  version is installed (`install::has`); an older one is replaced from the page (`helper_install`: `fans-hold`, install, `fans-resume`).
+- **Recorder** (`fps.rs`, thread "fps"; `crates/ml-fps` = settings, statistics, sensor choice, client): asks for frames every 100 ms, draws
+  the numbers twice a second. Shown over the detected game, over programs on the user's "never record" list (own game builds) and over
+  any program the shortcut was pressed in (until it closes). Lets go of the helper 60 s after the last game. `fps.json`, `fps_hotkey`.
+  1% low = rate of the slowest 1% of the last 30 s, red under half the FPS. The graph covers 10 / 30 / 90 s, as frame time (each bar its
+  slowest frame) or FPS (average, a hitch marks how low it fell). Works with recording off (`recording_on`), not with the recorder closed.
+- **Presets** (`ml-fps/src/model.rs`): `presets: [{id, name, shape, lines}]`, `active` (0 = off). A line = `kind` + the numbers it shows + how it is drawn
+  (numbers / meter / graph `of` load, temp, clock or power). Buffer's own four have an empty name and are named by id in the user's language; `fps-set {"reset":true}`
+  brings them back. The shortcut goes through all of them. `sane()` tidies whatever comes in, so the page may send rough lines.
+- **Calculated**: 0.1% low (90 s), average (since the game was first watched, without pauses), stutters per minute (a frame over 1.8x the ones before it, runs count once),
+  pacing (mean difference of neighbouring frames, 10 s), limit (GPU >= 94%, else busiest core >= 90%, else none; mean of 4 s, an estimate), FPS per watt and total watts
+  (GPU + CPU package). NOT done: Gamers Nexus' animation error and GPU Busy (need PresentMon's display and queue tracking).
+- **On the desktop too**: lines that need no frames (`Kind::of_game`), main screen, work area, twice a second; keeps the helper running all the time.
+- **Page** (`ui/js/fps.js`): Simple = preset cards, position, size, desktop, clips; Advanced = chips (`App.ui.saved`) + line editor + background. Preference `App.P.fps.level`.
+- **Sensors**: GPU load = the larger of the driver's and Windows' number; VRAM includes what spilled into system memory (so it can pass the
+  total). Power limit of the processor: `helpers/fans/CpuLimit.cs` asks LibreHardwareMonitor's non-public readers (Ryzen power table, checked against the
+  measured package power; Intel MSR 0x610, NOT tested on hardware). Unknown = no percentage. 5800X3D: 142 W.
+- **Window** (`fps/card.rs`): click-through layered window, `WDA_EXCLUDEFROMCAPTURE` unless "Show it in clips" (checked with the
+  recorder's own capture, gfxcapture: not one pixel of it). The page gets its pictures from the same code (`fps-picture`).
+  Letters are drawn four times as large and averaged down; one test lays out every choice of numbers and 4000 mixed presets in both shapes and checks that nothing overlaps.
+  Cost: about 2% of one core in a debug build with everything on.
+- Limits: not above *exclusive* fullscreen; DLSS / FSR generated frames are counted as frames (Steam tells them apart from
+  inside the game); a window over a borderless game can cost it the direct path to the screen (independent flip).
 
 ## Not verified by hand / known gaps
 - The installer itself was built but not run end-to-end on a clean machine (no sandbox available here).
