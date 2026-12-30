@@ -10,7 +10,6 @@ App.Fps = (function () {
   const FIELDS = { fps: ["low", "low01", "avg", "ms"], gpu: ["load", "temp", "clock", "power", "pct"], cpu: ["load", "core", "temp", "clock", "power", "pct"] };
   const DRAWS = ["none", "meter", "graph"], GRAPHED = ["load", "temp", "clock", "power"];
   const OWN = { fps: 1, low: 2, graph: 3, all: 4 };           // Buffer's own presets have no name of their own
-  const COMBO = "Ctrl+F11";                    // given to the shortcut when the module is turned on and it has none
   let page = null, st = {}, timer = 0, repaint = () => {}, edit = 0, asked = 0, waiting = 0;
 
   const call = async (cmd) => {
@@ -344,10 +343,6 @@ App.Fps = (function () {
       try {
         if (!st.current) await api.invoke("helper_install");
         await call('fps-set {"enabled":true}');
-        await App.RecUI.ensureLoaded();
-        const c = App.RecUI.cfg();
-        const taken = Object.entries(c).some(([k, v]) => k.endsWith("hotkey") && String(v).split(",").some((x) => x.trim().toLowerCase() === COMBO.toLowerCase()));
-        if (!c.fps_hotkey && !taken) await App.RecUI.save({ fps_hotkey: COMBO });
         await render();
       } catch (e) { gate(null, false, App.installError(e) || null); }      // a declined Windows prompt: back here, no error
     }));

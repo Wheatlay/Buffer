@@ -10,6 +10,7 @@ Windows clip recorder/editor, live EQ, sound switcher, RGB, fan control and FPS 
   strip all descriptions either. Every string through `App.t()` in all 9 locales, `node scripts/check-i18n.js` must pass.
 - **No needless toggles:** a behaviour that should always be on gets no Settings toggle; check that each toggle is read
   somewhere (grep) and delete dead ones.
+- **No shortcuts by default:** turning a section on never binds a key; the user sets each one (only saving a clip and recording come with one).
 - **Lists and cards must not refresh when clicked.** Selecting or toggling an item must not rebuild the whole list or replay
   its entrance animation (it flashes and loses scroll). Update in place (classes, the detail pane); if a rebuild is
   unavoidable, keep scroll position and suppress the entrance animation (`.rlist.still` in `rgb.js` is the pattern). This

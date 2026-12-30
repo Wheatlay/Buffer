@@ -11,7 +11,6 @@ App.Mon = (function () {
   const MAIN = ["10"];
   // names of the standard's codes in the user's language; the makers' own keep the names of their menus
   const OWN = { 10: "bright", 12: "contrast", 14: "colour", 60: "input", 62: "volume", 72: "gamma", 87: "sharp", "8D": "mute", DC: "mode" };
-  const KEYS = { bright_up_hotkey: "Ctrl+Alt+PgUp", bright_down_hotkey: "Ctrl+Alt+PgDn", mon_mode_hotkey: "Ctrl+Alt+Home", mon_off_hotkey: "Ctrl+Alt+End" };
   /** its shortcuts: [text, setting] (also a group in Settings → Shortcuts) */
   const HOT = [["mon.keyUp", "bright_up_hotkey"], ["mon.keyDown", "bright_down_hotkey"], ["mon.keyMode", "mon_mode_hotkey"], ["mon.keyOff", "mon_off_hotkey"]];
   let page = null, st = {}, timer = 0, lost = 0, askInput = null, fullAt = 0, repaint = () => {}, asked = 0, waiting = 0, told = 0, lastKey = "";
@@ -350,14 +349,6 @@ App.Mon = (function () {
   function stop() { clearInterval(timer); timer = 0; }
 
   async function turnOff() { await send("mon-config", { enabled: false }); App.toast(App.t("mon.offDone"), "ok"); if (S.view === "mon") render(); }
-  async function turnOn() {
-    await call("mon-config", { enabled: true });
-    await App.RecUI.ensureLoaded();
-    const c = App.RecUI.cfg(), used = Object.entries(c).filter(([k]) => k.endsWith("hotkey")).flatMap(([, v]) => String(v).toLowerCase().split(",").map((x) => x.trim()));
-    // only when the module has none yet, and none that something else in Buffer uses
-    if (Object.keys(KEYS).every((k) => !c[k])) await App.RecUI.save(Object.fromEntries(Object.entries(KEYS).filter(([, v]) => !used.includes(v.toLowerCase()))));
-  }
-
   async function render() {
     page = App.$("#v-mon");
     try { st = await call("mon-get"); } catch {
@@ -376,7 +367,7 @@ App.Mon = (function () {
     told = st.refused?.n || 0; askInput = null; fullAt = 0;
     if (!st.enabled) {
       stop();
-      page.replaceChildren(App.emptyState(App.t("mon.gate"), App.t("mon.gateD"), App.t("fps.on"), async (e) => { e.currentTarget.disabled = true; try { await turnOn(); } catch (err) { toast(err); } render(); }));
+      page.replaceChildren(App.emptyState(App.t("mon.gate"), App.t("mon.gateD"), App.t("fps.on"), async (e) => { e.currentTarget.disabled = true; try { await call("mon-config", { enabled: true }); } catch (err) { toast(err); } render(); }));
       return;
     }
     draw();

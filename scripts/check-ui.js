@@ -87,9 +87,9 @@ const TESTS = {
     await T.until(drawn, "something drawn on the stage");
   }],
 
-  "Monitors: turning it on gives it shortcuts": [async () => {
+  "Turning a section on binds no shortcuts": [async () => {
     __mock.mon.enabled = false; await T.go("mon"); T.q("#v-mon .empty button").click(); await T.until(() => T.q("#v-mon .moncard"), "the cards");
-    T.eq(__mock.pc.recorder_config.bright_up_hotkey, "Ctrl+Alt+PgUp", "shortcut");
+    const c = __mock.pc.recorder_config; T.eq(["bright_up_hotkey", "bright_down_hotkey", "mon_mode_hotkey", "mon_off_hotkey"].map((k) => c[k] || ""), ["", "", "", ""], "shortcuts");
   }],
 
   "Monitors: brightness together and alone, nothing is rebuilt": [async () => {
