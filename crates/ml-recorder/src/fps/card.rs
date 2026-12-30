@@ -3,7 +3,7 @@
 //! shapes of the letters. Look: DESIGN.md: lime = now, the graph's past fades like the logo's tails.
 
 use ml_fps::{
-    model::{Corner, Draw, Field, Kind, Line, Preset, Settings, Shape},
+    model::{Corner, Draw, Field, Graphs, Kind, Line, Preset, Settings, Shape},
     sensors::{Hardware, Limit},
     stats::is_hitch,
 };
@@ -43,7 +43,7 @@ pub struct View {
     pub hw: Hardware,
     /// for each of `lines`: slowest and average frame time of every bar, where it is a graph of the frames
     pub frames: Vec<Vec<(f64, f64)>>,
-    /// one reading a second, oldest first
+    /// one reading a second (fewer when the numbers change more slowly), oldest first
     pub hist: Vec<Hardware>,
 }
 
@@ -551,7 +551,7 @@ pub fn picture(v: &View, set: &Settings, scale: f64, fit: (f64, f64)) -> Option<
     }
     let scale = scale.min(fit.0 / w).min(fit.1 / h);
     let mut p = base(v, set, scale)?;
-    graph(&mut p, v, scale);
+    graph(&mut p, v, set.graphs, scale);
     let px = p.v.iter().flat_map(|c| {
         let a = c >> 24;
         let f = |sh: u32| if a == 0 { 0 } else { ((c >> sh & 0xff) * 255 / a).min(255) as u8 };
@@ -695,7 +695,7 @@ impl Drop for Dib {
 #[cfg(test)]
 fn paint(v: &View, set: &Settings, s: f64) -> Option<Pixels> {
     let mut p = base(v, set, s)?;
-    graph(&mut p, v, s);
+    graph(&mut p, v, set.graphs, s);
     Some(p)
 }
 
@@ -725,8 +725,33 @@ fn history(l: &Line, hist: &[Hardware]) -> Vec<(f64, Rgb)> {
     hist.iter().map(|h| of(h).map_or((0.0, MUTED), bar)).map(|(h, c)| (h.clamp(0.0, 1.0) as f64, c)).collect()
 }
 
-/// The graphs' bars; nothing else is drawn where they stand.
-fn graph(p: &mut Pixels, v: &View, s: f64) {
+/// A graph as a plain line through the middle of where its bars would be, with a light shade under it. None = not measured.
+fn line(p: &mut Pixels, g: &Strip, s: f64, dots: &[Option<(f64, Rgb)>]) {
+    let (bottom, thick) = ((g.y + g.h) * s, (1.4 * s).max(1.2));
+    let at = |i: usize| (g.x + i as f64 * BAR + (BAR - 1.0) / 2.0) * s;
+    // the whole line stays inside the strip
+    let y = |h: f64| bottom - thick / 2.0 - h * (g.h * s - thick);
+    let base = bottom.round() as i32;
+    p.rect((g.x * s).round() as i32, base - 1, ((g.x + g.n as f64 * BAR - 1.0) * s).round() as i32, base, TEXT, 0.16);
+    for (i, two) in dots.windows(2).enumerate() {
+        let (Some(a), Some(b)) = (two[0], two[1]) else { continue };
+        let (xa, xb, ya, yb) = (at(i), at(i + 1), y(a.0), y(b.0));
+        // the way up to a hitch and down again has its colour
+        let c = if a.1 == WARN { WARN } else { b.1 };
+        let on = |x: f64| ya + (yb - ya) * ((x - xa) / (xb - xa)).clamp(0.0, 1.0);
+        for x in xa.round() as i32..xb.round() as i32 {
+            let (l, r) = (on(x as f64), on(x as f64 + 1.0));
+            let (top, low) = (l.min(r) - thick / 2.0, l.max(r) + thick / 2.0);
+            for row in top.floor() as i32..low.ceil() as i32 {
+                p.over(x, row, c, (low.min(row as f64 + 1.0) - top.max(row as f64)).clamp(0.0, 1.0));
+            }
+            p.rect(x, low.ceil() as i32, x + 1, base, c, 0.14);
+        }
+    }
+}
+
+/// The graphs; nothing else is drawn where they stand.
+fn graph(p: &mut Pixels, v: &View, look: Graphs, s: f64) {
     let px = |x: f64| (x * s).round() as i32;
     let gap = px(1.0).max(1);
     for g in layout(v).graphs {
@@ -740,7 +765,13 @@ fn graph(p: &mut Pixels, v: &View, s: f64) {
         // the past fades, now is bright
         let fade = |i: usize| 0.25 + 0.75 * i as f64 / g.n.max(2).saturating_sub(1) as f64;
         if l.kind == Kind::Frames {
-            for (i, b) in v.frames.get(g.line).map(|f| bars(f, l.fps)).unwrap_or_default().iter().take(g.n).enumerate() {
+            let all = v.frames.get(g.line).map(|f| bars(f, l.fps)).unwrap_or_default();
+            if look == Graphs::Line {
+                let dot = |b: &Bar| b.hitch.map(|h| (h, WARN)).or((b.lit > 0.0).then_some((b.lit, ACC)));
+                line(p, &g, s, &all.iter().take(g.n).map(dot).collect::<Vec<_>>());
+                continue;
+            }
+            for (i, b) in all.iter().take(g.n).enumerate() {
                 let (x0, x1) = at(i);
                 if b.lit > 0.0 {
                     p.rect(x0, y(b.lit), x1, y1, ACC, fade(i));
@@ -753,6 +784,10 @@ fn graph(p: &mut Pixels, v: &View, s: f64) {
         }
         let new = &v.hist[v.hist.len().saturating_sub(g.n)..];
         let all = history(l, new);
+        if look == Graphs::Line {
+            line(p, &g, s, &(0..g.n).map(|i| (i + all.len()).checked_sub(g.n).map(|k| all[k])).collect::<Vec<_>>());
+            continue;
+        }
         for i in 0..g.n {
             let (x0, x1) = at(i);
             // not measured yet: a thin line marks where it will be
@@ -938,7 +973,7 @@ impl Card {
                 self.base = base(v, set, s).map(|p| (key, p));
             }
             let Some((_, mut p)) = self.base.clone() else { return };
-            graph(&mut p, v, s);
+            graph(&mut p, v, set.graphs, s);
             let gap = if v.shape == Shape::Bar { 0 } else { (12.0 * s).round() as i32 };
             let (x0, x1) = (at.x + gap, at.x + r.right - p.w - gap);
             let xc = at.x + (r.right - p.w) / 2;
@@ -1097,6 +1132,22 @@ mod tests {
         assert_eq!(of(Kind::Cpu, Field::Load)[1].0, 0.0, "not reported");
     }
 
+    /// Whatever the numbers are, the line stays inside its strip, and what was not measured leaves a gap.
+    #[test]
+    fn a_line_graph_stays_in_its_place() {
+        for s in [0.85, 1.0, 1.35, 2.5] {
+            let g = Strip { line: 0, x: 10.0, y: 8.0, h: 16.0, n: 40 };
+            let mut p = Pixels { v: vec![0; 400 * 100], w: 400, h: 100 };
+            let dots: Vec<_> = (0..40).map(|i| (!(20..24).contains(&i)).then_some(([0.0, 1.0, 0.3][i % 3], ACC))).collect();
+            line(&mut p, &g, s, &dots);
+            let (x0, x1, y0, y1) = ((10.0 * s).round() as i32, (129.0 * s).round() as i32, (8.0 * s).floor() as i32, (24.0 * s).ceil() as i32);
+            let lit = |x: i32, y: i32| p.v[(y * 400 + x) as usize] != 0;
+            assert!((0..100).all(|y| (0..400).all(|x| !lit(x, y) || ((x0..x1).contains(&x) && (y0..y1).contains(&y)))), "outside at {s}");
+            assert!(lit((40.0 * s) as i32, (16.0 * s) as i32) || lit((41.5 * s) as i32, (16.0 * s) as i32));
+            assert!(!lit(((10.0 + 21.5 * BAR) * s) as i32, (16.0 * s) as i32), "a gap where nothing was measured");
+        }
+    }
+
     /// What one round costs: `cargo test --release -p ml-recorder fps_cost -- --ignored --nocapture`.
     #[test]
     #[ignore]
@@ -1107,8 +1158,11 @@ mod tests {
         println!("card + text {:.2} ms", t.elapsed().as_secs_f64() * 10.0);
         let mut p = base(&v, &set, 1.0).unwrap();
         let t = std::time::Instant::now();
-        (0..1000).for_each(|_| graph(&mut p, &v, 1.0));
+        (0..1000).for_each(|_| graph(&mut p, &v, Graphs::Bars, 1.0));
         println!("graph {:.3} ms", t.elapsed().as_secs_f64());
+        let t = std::time::Instant::now();
+        (0..1000).for_each(|_| graph(&mut p, &v, Graphs::Line, 1.0));
+        println!("graph as a line {:.3} ms", t.elapsed().as_secs_f64());
     }
 
     const KINDS: [Kind; 11] = [Kind::Fps, Kind::Frames, Kind::Gpu, Kind::Cpu, Kind::Cores, Kind::Ram, Kind::Vram, Kind::Limit, Kind::Stutters, Kind::Pace, Kind::Eff];

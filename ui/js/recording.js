@@ -1149,13 +1149,15 @@ App.RecUI = (function () {
     renderAll();
   }
 
-  /** Tells the recorder which language to use for its tray menu and popups (no-op when already in sync). */
+  /** Tells the recorder what it takes from the app: the language of its tray menu and popups, the theme, and whether to look
+      for new versions (no-op when already in sync). */
   async function syncLang() {
     await load();
     const lang = App.i18n.current();
     // the popup card and the mixer flyout follow the app theme
     const theme = ["oled", "slate"].includes(App.P.settings.theme) ? App.P.settings.theme : "ink";
-    if (cfg.lang !== lang || cfg.theme !== theme) await save({ lang, theme });
+    const auto_update = App.P.settings.autoUpdate !== false;
+    if (cfg.lang !== lang || cfg.theme !== theme || (cfg.auto_update !== false) !== auto_update) await save({ lang, theme, auto_update });
   }
 
   return {

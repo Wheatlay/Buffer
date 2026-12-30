@@ -19,6 +19,9 @@ Windows clip recorder/editor, live EQ, sound switcher, RGB, fan control and FPS 
   `.git/info/exclude`.
 
 ## Dev loop
+- **UI click tests:** `node scripts/check-ui.js [part of a name] [--show]` (~20 s, headless Edge, a made-up PC in `scripts/ui-test/`, never the live
+  Buffer). Run it after every UI change; add a case for every UI bug fixed, and a new backend command to `ui-test/mock.js`. `release.ps1` and CI run it.
+- **Start-up time:** every start adds a line to `%LOCALAPPDATA%\BufferData\startup.log` (ms until the window shows, minutes since Windows started).
 - `scripts/dev.ps1 [-Inspect]` (or `Run Buffer (dev).cmd`): UI live-reloads, Rust rebuilds in debug. `-Inspect` opens
   WebView2's debug port 9222: drive and screenshot the real window over CDP (`Runtime.evaluate`, `Page.captureScreenshot`)
   instead of Playwright. Native windows (tray flyout, popups) cannot be seen by CDP.

@@ -225,7 +225,7 @@ impl Worker {
                 if quit {
                     break;
                 }
-            } else if let Err(e) = self.measure(target.as_ref().map(|t| t.pid), look.as_ref().is_some_and(|p| p.hardware())) {
+            } else if let Err(e) = self.measure(target.as_ref().map(|t| t.pid), look.as_ref().is_some_and(|p| p.hardware()), set.every) {
                 log(&format!("fps: {e}"));
                 self.client = None;
                 self.watched = 0;
@@ -236,8 +236,8 @@ impl Worker {
             let showing = look.is_some();
             match look {
                 Some(p) => {
-                    // the graph of the frames moves with every round, the numbers twice a second: faster than that nobody can read them
-                    let fresh = shown.as_ref().is_none_or(|v| v.lines != p.lines) || numbers_at.elapsed() >= Duration::from_millis(500);
+                    // the graph of the frames moves with every round, the numbers as often as the user wants
+                    let fresh = shown.as_ref().is_none_or(|v| v.lines != p.lines) || numbers_at.elapsed() >= Duration::from_millis(set.every as u64 - 20);
                     let mut v = shown.take().unwrap_or_default();
                     if fresh {
                         numbers_at = Instant::now();
@@ -259,7 +259,7 @@ impl Worker {
                     win.hide();
                 }
             }
-            let nap = if target.is_some() { 100 } else if showing { 500 } else if on { 300 } else { 2000 };
+            let nap = if target.is_some() { 100 } else if showing { set.every.min(500) as u64 } else if on { 300 } else { 2000 };
             let st = self.hub.st.lock().unwrap();
             if !st.quit && (st.set == set || !showing) {
                 let _ = self.hub.cv.wait_timeout(st, Duration::from_millis(nap));
@@ -303,7 +303,7 @@ impl Worker {
     }
 
     /// One round with the helper; it is started and waited for without blocking the window.
-    fn measure(&mut self, pid: Option<u32>, hardware: bool) -> Result<(), String> {
+    fn measure(&mut self, pid: Option<u32>, hardware: bool, every: u32) -> Result<(), String> {
         if self.client.is_none() {
             if Instant::now() < self.retry {
                 return Ok(());
@@ -342,7 +342,8 @@ impl Worker {
         f.ms.iter().for_each(|m| self.stats.push(*m));
         self.age = f.age;
         self.api = f.api;
-        if !hardware || self.hw_at.elapsed() < Duration::from_millis(900) {
+        // the helper reads the sensors once a second at most: asking more often would bring the same numbers again
+        if !hardware || self.hw_at.elapsed() < Duration::from_millis(every.max(1000) as u64 - 100) {
             return Ok(());
         }
         self.hw_at = Instant::now();

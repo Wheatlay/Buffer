@@ -175,7 +175,7 @@ settings are never rewritten by plug/unplug; the primary wins again as soon as i
   "Lights off" = `rgb.json: dark` (`rgb-dark on|off`, shortcut `rgb_hotkey`): everything dark like the lock rule, no look forgotten; changing a device or loading a profile ends it.
   A board's light connector starts at 0 LEDs in OpenRGB, so strips stay dark: Simple offers to set it to min(120, max). Tested with a mocked device only (the dev board has none).
   Calibration, rescan, giving all lights back and turning RGB off are in the ⋯ menu. Advanced (3D placement, synced effects)
-  lives in `ui/js/rgb-adv.js` against the same scene.
+  lives in `ui/js/rgb-adv.js` (effect engine: `rgb-fx.js`, device types, presets and case templates: `rgb-places.js`, both pure) against the same scene.
 - **Advanced, same skeleton as Fans > Panel (30.12.2026):** flat device rows (`.ra-dr`, name + place + live strip) | one toolbar over one framed stage | one level of cards. Each column scrolls by itself.
   The legend is the tooltip of "?" by the play line; "Lights go out when" is on Simple only. Shared parts (chips, `App.ui.saved`, slider handle): `DESIGN.md` "One part, one look".
 - **Advanced layout C (2026-10-16):** device list (grouped by type, live strip, Arrange) | stage (3D/2D, 2D inset of the other plane) |
@@ -207,7 +207,7 @@ settings are never rewritten by plug/unplug; the primary wins again as soon as i
   device list centres the camera (distance kept). A click picks a device by its LED dot or by the model drawn for it (card body, keyboard plate, stick), the smallest
   wins: a board spread over the whole case (dots everywhere) used to swallow every click. A card dragged out of a place only snaps into places of the same kind (the
   horizontal card does not flip upright; the Place chips do that). Scan sweeps over the driven devices (`Scene::fit` sets `Layer::ext`, never saved; `fitScan` and
-  `scanHead` in `rgb-adv.js` are the same maths): from just before the first device until the tail has left the last, at 48 cm/s at 1x (24 mirrored). A scan, radial,
+  `scanHead` in `rgb-fx.js` are the same maths): from just before the first device until the tail has left the last, at 48 cm/s at 1x (24 mirrored). A scan, radial,
   sparkle or audio layer picks its colour by strength: the left stop is the end of the trail, the right one the head (a black last stop makes the head invisible with
   Add). No negative layer speed in the UI (old ones are turned: speed positive, direction + 180 degrees); a device's delay can be negative (-500..1000 ms) to run ahead
   of a device that reacts slowly.
@@ -393,7 +393,7 @@ Live overlay only, on purpose: no reports, no recording of numbers.
   other side is connected; it also ends after 60 s without anyone and without a held fan. `version.txt` in the zip tells which
   version is installed (`install::has`); an older one is replaced from the page (`helper_install`: `fans-hold`, install, `fans-resume`).
 - **Recorder** (`fps.rs`, thread "fps"; `crates/ml-fps` = settings, statistics, sensor choice, client): asks for frames every 100 ms, draws
-  the numbers twice a second. Shown over the detected game, over programs on the user's "never record" list (own game builds) and over
+  the numbers every `every` ms (250-2000, 500 at first; Advanced). Sensors: once a second at most (the helper reads no faster). Shown over the detected game, over programs on the user's "never record" list (own game builds) and over
   any program the shortcut was pressed in (until it closes). Lets go of the helper 60 s after the last game. `fps.json`, `fps_hotkey`.
   1% low = rate of the slowest 1% of the last 30 s, red under half the FPS. The graph covers 10 / 30 / 90 s, as frame time (each bar its
   slowest frame) or FPS (average, a hitch marks how low it fell). Works with recording off (`recording_on`), not with the recorder closed.
@@ -404,7 +404,7 @@ Live overlay only, on purpose: no reports, no recording of numbers.
   pacing (mean difference of neighbouring frames, 10 s), limit (GPU >= 94%, else busiest core >= 90%, else none; mean of 4 s, an estimate), FPS per watt
   (GPU + CPU package). NOT done: Gamers Nexus' animation error and GPU Busy (need PresentMon's display and queue tracking).
 - **On the desktop too**: lines that need no frames (`Kind::of_game`), main screen, work area, twice a second; keeps the helper running all the time.
-- **Page** (`ui/js/fps.js`): Simple = preset cards, position, size, desktop, clips; Advanced = chips (`App.ui.saved`) + line editor + background. Preference `App.P.fps.level`.
+- **Page** (`ui/js/fps.js`): Simple = preset cards, position, size, desktop, clips; Advanced = chips (`App.ui.saved`) + line editor + background + how often the numbers change. Graphs of the whole overlay are bars (Buffer's look) or a line (`graphs`), in both. Preference `App.P.fps.level`.
 - **Sensors**: GPU load = the larger of the driver's and Windows' number; VRAM includes what spilled into system memory (so it can pass the
   total). Power limit of the processor: `helpers/fans/CpuLimit.cs` asks LibreHardwareMonitor's non-public readers (Ryzen power table, checked against the
   measured package power; Intel MSR 0x610, NOT tested on hardware). Unknown = no percentage. 5800X3D: 142 W.

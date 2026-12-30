@@ -65,6 +65,8 @@ pub struct Config {
     pub lang: String,
     /// App theme ("ink" | "oled"), written by the app; the popup card follows it.
     pub theme: String,
+    /// "Check automatically" (Settings, About), written by the app: off = the recorder never looks for a new version either.
+    pub auto_update: bool,
     /// Starts / stops a long recording (the whole session, not just the last minutes).
     pub record_hotkey: String,
     /// Makes the next playback device the Windows default (like EarTrumpet); empty = none.
@@ -130,6 +132,7 @@ impl Default for Config {
             hotkey: "Alt+Q".into(),
             lang: "en".into(),
             theme: "ink".into(),
+            auto_update: true,
             record_hotkey: "Alt+R".into(),
             output_hotkey: String::new(),
             output_cycle: Vec::new(),

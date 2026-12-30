@@ -420,7 +420,7 @@ const App = {};
   }));
 
   /** RGB and Fans share code (the fan stage draws with the RGB scene), so they load together, on first use. */
-  const HW = ["rgb-wheel", "rgb-auto", "rgb", "rgb-adv", "rgb-calib", "fans", "fans-air", "fans-cfd", "fans-stage", "fans-wizard", "fans-tune", "fans-setup", "fans-adv"];
+  const HW = ["rgb-wheel", "rgb-auto", "rgb", "rgb-fx", "rgb-places", "rgb-adv", "rgb-calib", "fans", "fans-air", "fans-cfd", "fans-stage", "fans-wizard", "fans-tune", "fans-setup", "fans-adv"];
   App.loadHw = () => App.loadScripts(HW.map((n) => `js/${n}.js`));
 
   /** Run async jobs with a concurrency cap; later calls can be cancelled while still queued. */

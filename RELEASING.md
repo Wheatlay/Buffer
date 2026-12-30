@@ -19,7 +19,7 @@
 ## Shipping a version
 ```
 # write release-notes/0.2.0.md first (see "Release notes" below) and commit it
-.\scripts\release.ps1 0.2.0 -DryRun     # every check, including the notes, without changing anything
+.\scripts\release.ps1 0.2.0 -DryRun     # every check, including the notes and the UI click tests, without changing anything
 .\scripts\release.ps1 0.2.0             # bump, commit, push, tag; GitHub builds (-Local builds here)
 ```
 `bump-version.ps1` and `publish.ps1` are the steps `release.ps1` runs; `publish.ps1` alone publishes the committed

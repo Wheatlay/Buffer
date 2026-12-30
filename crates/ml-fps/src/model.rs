@@ -43,6 +43,15 @@ pub enum Shape {
     Bar,
 }
 
+/// How every graph of the overlay is drawn: bars that fade into the past (Buffer's own look), or a plain line.
+#[derive(Serialize, Deserialize, Clone, Copy, PartialEq, Debug, Default)]
+#[serde(rename_all = "lowercase")]
+pub enum Graphs {
+    #[default]
+    Bars,
+    Line,
+}
+
 /// What a line of the overlay is about.
 #[derive(Serialize, Deserialize, Clone, Copy, PartialEq, Debug)]
 #[serde(rename_all = "lowercase")]
@@ -241,11 +250,14 @@ pub struct Settings {
     pub in_clips: bool,
     /// the hardware lines are shown without a game too
     pub desktop: bool,
+    pub graphs: Graphs,
+    /// how often the numbers change, in ms (every frame is measured whatever this says)
+    pub every: u32,
 }
 
 impl Default for Settings {
     fn default() -> Self {
-        Settings { enabled: false, active: 0, presets: own_presets(), corner: Corner::Tl, size: Size::M, opacity: 70, in_clips: false, desktop: false }
+        Settings { enabled: false, active: 0, presets: own_presets(), corner: Corner::Tl, size: Size::M, opacity: 70, in_clips: false, desktop: false, graphs: Graphs::Bars, every: 500 }
     }
 }
 
@@ -263,6 +275,7 @@ impl Settings {
         }
         self.active = self.active.min(self.presets.len());
         self.opacity = self.opacity.min(100);
+        self.every = self.every.clamp(250, 2000);
         self
     }
 

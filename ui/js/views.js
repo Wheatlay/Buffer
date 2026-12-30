@@ -811,7 +811,7 @@
             h("span", { class: "mono", id: "appVersion", text: "…" }),
             h("button", { class: "linkbtn", id: "updBtn", text: App.Update.hasUpdate() ? App.t("ver.install") : App.t("ver.check"),
               onClick: () => (App.Update.hasUpdate() ? App.Update.install() : App.Update.check(true)) }))),
-          U.trow(App.t("ver.auto"), App.t("ver.autoD"), s.autoUpdate !== false, (on) => { s.autoUpdate = on; App.persist(); Settings.render(); }))),
+          U.trow(App.t("ver.auto"), App.t("ver.autoD"), s.autoUpdate !== false, (on) => { s.autoUpdate = on; App.persist(); App.RecUI.syncLang().catch(() => {}); Settings.render(); }))),
       h("div", null, U.cap(App.t("about.links")),
         h("div", { class: "card2" },
           U.srow(App.t("about.github"), link("about.open", "")),

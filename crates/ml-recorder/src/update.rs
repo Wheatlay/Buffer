@@ -1,6 +1,7 @@
 //! Update notice: the recorder runs all day in the tray while the app window may never be opened, so it looks at the
 //! release feed itself and shows a popup card when a newer Buffer exists. Installing stays in the app (its top-bar
-//! chip); this only tells the user to open it. At most once a day per version, never while a game is in front.
+//! chip); this only tells the user to open it. At most once a day per version, never while a game is in front, and not
+//! at all (no request either) when "Check automatically" is off.
 
 use std::{
     os::windows::process::CommandExt,
@@ -32,6 +33,9 @@ fn run(shared: &Shared) {
             return;
         }
         wait = CHECK_EVERY;
+        if !wanted(shared) {
+            continue;
+        }
         let Some(v) = latest() else { continue };
         if !newer(&v, env!("CARGO_PKG_VERSION")) {
             continue;
@@ -43,12 +47,18 @@ fn run(shared: &Shared) {
                 return;
             }
         }
-        if notify_due(&v) {
+        // (it may have been turned off while a game was in front)
+        if wanted(shared) && notify_due(&v) {
             let title = crate::lang::f("pop.update", &[("v", &v)]);
             let _ = shared.popups.lock().unwrap().send(Popup { event: Event::Update, title, sub: crate::lang::t("pop.update_sub") });
             crate::overlay::wake();
         }
     }
+}
+
+/// "Check automatically" as it is now (a `reload` changes it while this runs).
+fn wanted(shared: &Shared) -> bool {
+    shared.cfg.lock().unwrap().auto_update
 }
 
 /// Sleeps in short steps so quitting is not held up; false once the recorder is quitting.

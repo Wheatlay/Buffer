@@ -66,7 +66,7 @@ const GRIP_X: f64 = PAD + 12.0;
 const OPEN_MS: f64 = 190.0;
 const CLOSE_MS: f64 = 110.0;
 
-/* ───────── colours: the app's own tokens (ui/style.css) ───────── */
+/* ───────── colours: the app's own tokens (ui/css/base.css) ───────── */
 
 type Rgb = (u8, u8, u8);
 const ACC: Rgb = (0xc6, 0xf4, 0x32);
@@ -84,7 +84,7 @@ struct Theme {
 
 fn theme() -> Theme {
     match crate::overlay::theme() {
-        // the olive-tinted neutrals of style.css's "now and trail" block (slate keeps its own blue ones)
+        // the olive-tinted neutrals of the app's "now and trail" block (slate keeps its own blue ones)
         1 => Theme { bg: (0, 0, 0), panel: (0x0a, 0x0b, 0x08), raised: (0x14, 0x16, 0x0f), line: (0x20, 0x23, 0x1a) },
         2 => Theme { bg: (0x0f, 0x12, 0x18), panel: (0x15, 0x1a, 0x23), raised: (0x1d, 0x24, 0x30), line: (0x2a, 0x33, 0x42) },
         _ => Theme { bg: (0x0b, 0x0c, 0x0a), panel: (0x12, 0x14, 0x10), raised: (0x1a, 0x1d, 0x16), line: (0x26, 0x2a, 0x20) },
@@ -266,7 +266,7 @@ fn scan_alpha(f: f64, level: f64) -> f64 {
     }
 }
 
-/// Width factor of logo bar `j` at `t` s after opening: style.css's barIn (0.26 s, staggered 45 ms from 120 ms)
+/// Width factor of logo bar `j` at `t` s after opening: the app's barIn (0.26 s, staggered 45 ms from 120 ms)
 /// and barRipple (1 -> 1.3 -> 1 over 4.4 s, staggered 385 ms from 500 ms).
 fn logo_bar_scale(j: usize, t: f64) -> f64 {
     let grow = ease_out((t - 0.12 - 0.045 * j as f64) / 0.26);

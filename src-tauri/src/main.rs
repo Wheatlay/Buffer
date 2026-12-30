@@ -765,10 +765,45 @@ fn startup_view() -> Option<String> {
 }
 
 #[tauri::command]
-fn show_main_window(app: AppHandle) {
+fn show_main_window(app: AppHandle, page_ms: Option<f64>) {
     if let Some(w) = app.get_webview_window("main") {
         let _ = w.show();
     }
+    // once per start: a language change reloads the page and reports again
+    static LOGGED: std::sync::Once = std::sync::Once::new();
+    LOGGED.call_once(|| log_startup(page_ms.unwrap_or(0.0)));
+}
+
+/// How long this start took, in `startup.log` (only on this PC, the last 60 starts). The first start after Windows
+/// is the slow one and cannot be measured any other way: everything is in memory once a WebView2 program has run.
+fn log_startup(page_ms: f64) {
+    use windows_sys::Win32::{
+        Foundation::FILETIME,
+        System::{SystemInformation::{GetSystemTimeAsFileTime, GetTickCount64}, Threading::{GetCurrentProcess, GetProcessTimes}},
+    };
+    let zero = FILETIME { dwLowDateTime: 0, dwHighDateTime: 0 };
+    let (mut born, mut exit, mut kernel, mut user, mut now) = (zero, zero, zero, zero, zero);
+    // SAFETY: the out pointers are valid for the call; the pseudo handle needs no closing
+    let (ok, up) = unsafe {
+        GetSystemTimeAsFileTime(&mut now);
+        (GetProcessTimes(GetCurrentProcess(), &mut born, &mut exit, &mut kernel, &mut user), GetTickCount64())
+    };
+    let Some(base) = std::env::var_os("LOCALAPPDATA") else { return };
+    if ok == 0 {
+        return;
+    }
+    let t = |f: FILETIME| (u64::from(f.dwHighDateTime) << 32) | u64::from(f.dwLowDateTime);
+    let total = t(now).saturating_sub(t(born)) / 10_000;
+    let line = format!(
+        "{} window after {total} ms (page {page_ms:.0} ms), Windows up {} min, {}",
+        env!("CARGO_PKG_VERSION"), up / 60_000, if cfg!(debug_assertions) { "dev" } else { "release" },
+    );
+    let file = PathBuf::from(base).join(ml_core::paths::LOCAL_DIR_NAME).join("startup.log");
+    let old = fs::read_to_string(&file).unwrap_or_default();
+    let mut lines: Vec<&str> = old.lines().collect();
+    lines.push(&line);
+    let keep = lines.len().saturating_sub(60);
+    let _ = fs::write(&file, lines[keep..].join("\n") + "\n");
 }
 
 /// Where clips go on a fresh install: the user's Videos\Buffer folder.

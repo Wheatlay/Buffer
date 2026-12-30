@@ -58,6 +58,10 @@ try { & "$root\scripts\release-notes.ps1" -Version $Version -GithubOut "$env:TEM
 catch { $notesOk = $false; $notesErr = $_.Exception.Message }
 Check $notesOk "release notes release-notes/$Version.md are in the format" $notesErr
 Check ((Test-Path "$env:USERPROFILE\.buffer-release\updater.key") -or $true) "signing is done by GitHub (secrets set)"
+node scripts\check-i18n.js | Select-Object -Last 1 | Write-Host
+Check ($LASTEXITCODE -eq 0) "every text exists in every language" "run: node scripts/check-i18n.js"
+node scripts\check-ui.js | Where-Object { $_ -notmatch '^ok ' } | Write-Host
+Check ($LASTEXITCODE -eq 0) "UI click tests" "run: node scripts/check-ui.js"
 $secrets = (gh secret list 2>$null) -join " "
 Check ($secrets -match "TAURI_SIGNING_PRIVATE_KEY") "GitHub signing secrets exist" "run: gh secret set TAURI_SIGNING_PRIVATE_KEY"
 Write-Host ""

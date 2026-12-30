@@ -1,0 +1,93 @@
+/* ───── SoundSwitcher (sound.js), layout "A": device cards on the left, the picked device's apps on the right.
+   Volume is a smooth full-lime line with a playhead; the scan under it shows only what plays (DESIGN.md). ───── */
+.snd { display: flex; flex-direction: column; gap: 12px; height: 100%; min-height: 0; padding: 14px 18px 18px; }
+.sbody { flex: 1; min-height: 0; display: grid; grid-template-columns: 400px minmax(0, 1fr); gap: 16px; }
+.sleft { display: flex; flex-direction: column; gap: 10px; min-height: 0; overflow-y: auto; padding: 2px; margin: -2px; }
+.slist { display: flex; flex-direction: column; gap: 10px; }
+.scard { padding: 12px 14px 10px; cursor: pointer; transition: border-color var(--t) ease; }
+.slist.intro .scard { animation: cardIn .3s var(--ease) both; }
+.scard:hover { border-color: color-mix(in srgb, var(--muted) 45%, var(--line)); }
+.scard.sel { border-color: color-mix(in srgb, var(--acc) 45%, var(--line)); }
+.shead { display: flex; align-items: center; gap: 6px; min-height: 24px; margin-bottom: 2px; }
+.shead b { flex: 1; min-width: 0; font: 600 13.5px "Instrument Sans"; color: var(--text2);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.scard.sel .shead b, .scard.def .shead b { color: var(--text); }
+.sfoot { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); margin-top: 2px; }
+.sfoot .sapps { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sopts { margin-top: auto; padding: 4px 14px; }
+.sdetail { display: flex; flex-direction: column; min-height: 0; padding: 16px 22px; overflow-y: auto; }
+.sdhead { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; min-height: 30px; }
+.sdhead h2 { margin: 0; font: 600 16px "Instrument Sans"; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sdhead .sp { flex: 1; }
+.sdapps .svrow { border-top: 1px solid var(--raised); min-height: 52px; }
+.sempty { padding: 18px 0; }
+
+.svrow { display: grid; grid-template-columns: 32px minmax(0, 1fr) 40px; gap: 12px; align-items: center; min-height: 40px; }
+.svrow.named { grid-template-columns: 32px 180px minmax(0, 1fr) 40px; gap: 14px; }
+.sname { color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.smute { width: 32px; height: 32px; display: grid; place-items: center; border-radius: 8px; padding: 0; }
+.smute:hover { background: var(--raised); }
+.spk { display: grid; place-items: center; }
+.spk svg { width: 22px; height: 22px; fill: var(--acc); }
+.spk svg .tail { opacity: .25; }
+.spk svg .x { stroke: var(--rec); stroke-width: 2.4; stroke-linecap: round; fill: none; }
+.svrow.muted .spk svg { fill: var(--subtle); }
+.sappico { width: 22px; height: 22px; display: grid; place-items: center; font: 600 11px "Instrument Sans"; color: var(--muted); position: relative; }
+.sappico img { width: 22px; height: 22px; }
+.svrow.muted .sappico img, .svrow.muted .sappico b { opacity: .4; }
+.svrow.muted .sappico::after { content: ""; position: absolute; right: -4px; bottom: -3px; width: 9px; height: 9px; border-radius: 50%;
+  background: var(--rec); box-shadow: 0 0 0 2px var(--panel); }
+.svrow.muted .sname { color: var(--subtle); }
+
+/* the line: track, lime fill, the scan of what plays, the playhead */
+.sline { position: relative; height: 26px; cursor: pointer; touch-action: none; outline: none; }
+.sline .t, .sline .f { position: absolute; left: 0; top: 9px; height: 4px; border-radius: 2px; }
+.sline .t { right: 0; background: var(--line); }
+.sline .f { background: var(--acc); }
+.sline .m { position: absolute; left: 0; right: 0; top: 17px; height: 3px; display: flex; gap: 2px; }
+.sline .m i { flex: 1; border-radius: 1px; background: var(--acc); opacity: .08; transition: opacity .1s linear; }
+.sline b { position: absolute; top: 3px; height: 16px; width: 3px; margin-left: -1.5px; border-radius: 2px; background: var(--text);
+  box-shadow: 0 0 0 2px var(--panel); transition: width .12s var(--ease), margin .12s var(--ease); }
+.sline:hover b, .sline.drag b, .sline:focus-visible b { width: 4px; margin-left: -2px; }
+.sline:focus-visible .t { box-shadow: 0 0 0 2px var(--acc-dim); }
+.svrow.muted .sline .f { background: var(--subtle); }
+.svrow.muted .sline b { background: var(--subtle); }
+.snum { text-align: right; font-size: 13px; color: var(--text); }
+.scard .snum { font-size: 15px; }
+.svrow.muted .snum { color: var(--subtle); }
+.strayopt { display: flex; align-items: center; }
+#nav .item .lb.two { white-space: pre-line; line-height: 1.15; }
+.sopts .srow .lb { white-space: nowrap; }
+.sfold { display: flex; flex-direction: column; gap: 4px; }
+.sfoldbtn { display: flex; align-items: center; gap: 8px; padding: 6px 4px; color: var(--muted); }
+.sfoldbtn:hover { color: var(--text); }
+.sfoldbtn .chev { font-size: 11px; }
+.shid { display: flex; align-items: center; gap: 8px; padding: 8px 14px; border: 1px dashed var(--line); border-radius: 12px; color: var(--muted); font-size: 12px; }
+.shid span { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sopts .tgl .trow { padding-left: 0; padding-right: 0; }
+
+/* moving apps: the grip says "drag me", device cards say where it can go */
+.svrow.named.movable { grid-template-columns: 14px 32px 220px minmax(0, 1fr) 40px; gap: 12px; }
+.sgrip { width: 14px; height: 22px; display: grid; place-items: center; cursor: grab; color: var(--muted); opacity: .45; transition: opacity var(--t) ease; touch-action: none; }
+.sgrip svg { width: 8px; height: 14px; fill: currentColor; }
+.svrow:hover .sgrip { opacity: 1; color: var(--text); }
+.sgrip.off { cursor: default; opacity: 0; }
+.sname { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.sname .nm { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.chip.pin { font-size: 10.5px; min-height: 20px; padding: 0 8px; flex: none; }
+.svrow.idle { opacity: .5; }
+.svrow.idle .sname .nm { color: var(--muted); }
+.sghost { position: fixed; left: 0; top: 0; z-index: 60; pointer-events: none; display: flex; align-items: center; gap: 8px; padding: 6px 12px 6px 8px;
+  border-radius: 10px; background: var(--raised); border: 1px solid var(--acc); box-shadow: 0 10px 30px #0009; font-size: 12.5px; }
+.slist.dragging .scard { border-style: dashed; position: relative; }
+.slist.dragging .scard::after { content: attr(data-drop); position: absolute; inset: 0; display: grid; place-items: center; border-radius: inherit;
+  background: #0b0c0acc; color: var(--muted); font: 600 11px "Instrument Sans"; letter-spacing: .1em; text-transform: uppercase; opacity: 0;
+  transition: opacity var(--t) ease; }
+.slist.dragging .scard.drop { border-color: var(--acc); border-style: solid; }
+.slist.dragging .scard.drop::after { opacity: 1; color: var(--acc); }
+.set .tabs .tdiv { height: 1px; background: var(--line); margin: 8px 10px; flex: none; }
+/* SoundSwitcher's shortcut rows: the label may wrap, the (read-only) shortcut and the link stay on the right */
+.sopts .srow { grid-template-columns: minmax(0, 1fr) auto; gap: 12px; }
+.sopts .keyshow { font-size: 12.5px; color: var(--text); white-space: nowrap; }
+.sopts .keyshow.dim { color: var(--subtle); }
+

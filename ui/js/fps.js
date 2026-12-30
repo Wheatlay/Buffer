@@ -76,7 +76,7 @@ App.Fps = (function () {
       desc.textContent = p ? shows(p) : App.t("fps.l0D");
       el.classList.toggle("on", on); el.setAttribute("aria-checked", on);
       // a line is cut off at the card's edge: made to fit, nobody could read it
-      if (cv) picture(cv, p, { opacity: 0 }, 0.8, [p.shape === "bar" ? 4000 : w, (pic.clientHeight || 158) - 12]);
+      if (cv) picture(cv, p, { opacity: 0, graphs: set().graphs }, 0.8, [p.shape === "bar" ? 4000 : w, (pic.clientHeight || 158) - 12]);
     };
     return el;
   };
@@ -264,6 +264,9 @@ App.Fps = (function () {
       return el;
     };
     const size = seg("size", [["s", "S"], ["m", "M"], ["l", "L"]]);
+    const graphs = seg("graphs", ["bars", "line"].map((g) => [g, App.t("fps.graphs." + g)]));
+    const secs = (ms) => App.t("unit.s", { n: (ms / 1000).toLocaleString(App.i18n.META[App.i18n.current()].tag) });
+    const every = adv ? seg("every", [250, 500, 1000, 2000].map((ms) => [ms, secs(ms)])) : null;
     const corner = seg("corner", CORNERS.map((c) => [c, ""]));
     corner.classList.add("fpscorners");
     [...corner.children].forEach((b, i) => { b.className += " at-" + CORNERS[i]; b.title = App.t("fps.corner." + CORNERS[i]); b.setAttribute("aria-label", b.title); });
@@ -277,6 +280,8 @@ App.Fps = (function () {
     };
     const desk = toggle("desktop", "fps.desktop", "fps.desktopTip"), clips = toggle("in_clips", "fps.clips", "fps.clipsTip");
     const backRow = U.srow(App.t("fps.back"), h("div", { class: "pathrow" }, back, backN)); backRow.title = App.t("fps.backTip");
+    const everyRow = every && U.srow(App.t("fps.every"), every);
+    if (every) everyRow.title = App.t("fps.everyTip");
     const keys = h("div");
     App.RecUI.ensureLoaded().then(() => {
       const k = App.RecUI.cfg().fps_hotkey;
@@ -288,14 +293,14 @@ App.Fps = (function () {
       const n = set();
       // off: the one looked at last stays open
       edit = n.active ? n.active - 1 : Math.min(edit, presets().length - 1);
-      [cards, lines, scene, size, corner, desk, clips].forEach((x) => x && x.paint());
+      [cards, lines, scene, size, graphs, every, corner, desk, clips].forEach((x) => x && x.paint());
       if (document.activeElement !== back) back.value = n.opacity;
       back.style.setProperty("--p", n.opacity + "%"); backN.textContent = n.opacity + "%";
       old.hidden = st.current !== false;
       warn.hidden = !st.error || !old.hidden; warn.textContent = st.error ? App.t("fps.err") : ""; warn.title = st.error || "";
     };
     // how dark the background is belongs to the fine tuning
-    const look = h("div", { class: "card2 sopts fpsopts" }, U.srow(App.t("fps.corner"), corner), U.srow(App.t("fps.size"), size), adv ? backRow : null, desk, clips, keys,
+    const look = h("div", { class: "card2 sopts fpsopts" }, U.srow(App.t("fps.corner"), corner), U.srow(App.t("fps.size"), size), U.srow(App.t("fps.graphs"), graphs), adv ? everyRow : null, adv ? backRow : null, desk, clips, keys,
       h("p", { class: "muted fpsnote", text: App.t("fps.full"), title: App.t("fps.fullTip") }));
     const body = adv
       ? [cards, h("div", { class: "fpslook" }, lines, h("div", { class: "fpsside" }, scene, look))]

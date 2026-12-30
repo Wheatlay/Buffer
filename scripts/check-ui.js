@@ -1,0 +1,154 @@
+/* Click tests for the app's pages: node scripts/check-ui.js [part of a test's name] [--show]
+   Opens ui/index.html in a headless Edge (every Windows has one) with a made-up PC behind it (ui-test/mock.js,
+   ui-test/demo-pc.json), clicks through it and fails on: a wrong result, any JavaScript error, a command the made-up PC
+   does not know. Never touches the running Buffer or its settings. --show opens a real window. Takes about 15 s. */
+const fs = require("fs"), path = require("path"), os = require("os"), { spawn } = require("child_process"), { pathToFileURL } = require("url");
+
+const LANGS = ["en", "pl", "de", "es", "fr", "uk", "tr", "ja", "zh"];
+const pages = async () => {
+  const wide = (v) => { const e = document.documentElement; T.ok(e.scrollWidth <= innerWidth + 1, v + " is wider than the window"); };
+  for (const v of ["eq", "snd", "rgb", "fans", "fps", "set", "lib"]) { await T.go(v); wide(v); }
+  await T.go("set");
+  for (let i = 0; i < T.all("#v-set .tabs button").length; i++) { T.all("#v-set .tabs button")[i].click(); await T.sleep(150); wide("settings tab " + i); }
+  for (const v of ["rgb", "fans", "fps"]) {
+    await T.go(v);
+    T.btn("#v-" + v, App.t("rgb.advanced")).click(); await T.sleep(500); wide(v + " Advanced");
+    T.btn("#v-" + v, App.t("rgb.simple")).click(); await T.sleep(300);
+  }
+  // a key without a text shows as the key itself
+  const raw = T.all("#app button, #app span, #app b, #app h1, #app h2, #app p").filter((e) => !e.children.length && App.locales.en.t[e.textContent.trim()] !== undefined);
+  T.eq(raw.map((e) => e.textContent), [], "text keys on the page");
+};
+
+/** name -> [runs in the page, saved state to start from] */
+const TESTS = {
+  ...Object.fromEntries(LANGS.map((l) => ["every page opens, " + l, [pages, { settings: { lang: l } }]])),
+
+  "first start: the setup wizard opens": [async () => { await T.until(() => T.q(".wz"), "wizard"); }, { settings: { onboarded: false } }],
+
+  "FPS: add, refuse a taken name, delete, undo, reset": [async () => {
+    await T.go("fps"); T.btn("#v-fps", "Advanced").click(); await T.sleep(200);
+    const start = T.chips("#v-fps");
+    await T.add("#v-fps", "Mine");
+    T.eq(T.chips("#v-fps"), [...start, "Mine"], "presets after adding");
+    await T.add("#v-fps", "mine"); await T.toast("mine");
+    T.eq(__mock.pc["recorder_cmd:fps-status"].settings.presets.length, start.length, "presets saved");
+    T.q("#v-fps .saved input").dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+    await T.del("#v-fps"); T.eq(T.chips("#v-fps"), start, "presets after deleting");
+    await T.undo(); T.eq(T.chips("#v-fps"), [...start, "Mine"], "presets after Undo");
+    const s = __mock.pc["recorder_cmd:fps-status"].settings; T.eq(s.active, s.presets.length, "the preset shown after Undo");
+    T.all("#toast .t").forEach((t) => t.remove());
+    T.all("#v-fps .saved .chip")[1].click(); await T.sleep(200); await T.del("#v-fps");
+    T.btn("#v-fps .fpsed", "⋯").click(); await T.sleep(50); T.btn(".navmenu", App.t("fps.reset")).click(); await T.sleep(250);
+    T.eq(T.chips("#v-fps"), [...start, "Mine"], "reset brings Buffer's back and keeps mine");
+  }],
+
+  "FPS: a click does not rebuild the cards, a late answer does not undo a click": [async () => {
+    await T.go("fps");
+    await T.keeps("#v-fps .fmodes button", "the row of presets", (c) => { c[2].click(); });
+    T.btn("#v-fps .fpsopts", "Line").click(); await T.sleep(100); T.eq(__mock.pc["recorder_cmd:fps-status"].settings.graphs, "line", "graphs");
+    __mock.wait = 150;
+    const c = T.all("#v-fps .fmodes button"); c[1].click(); await T.sleep(40); c[3].click(); await T.sleep(700);
+    T.ok(c[3].classList.contains("on"), "the last click must win");
+  }],
+
+  "EQ: add, refuse a taken name, delete everywhere it was used": [async () => {
+    await T.go("eq"); const start = T.chips("#v-eq");
+    await T.add("#v-eq", "Mine"); T.eq(T.chips("#v-eq"), [...start, "Mine"], "presets after adding");
+    const st = () => __mock.pc["recorder_cmd:eq-get"].state;
+    await T.until(() => st().user_presets.length === 1, "saved preset");
+    await T.add("#v-eq", "MINE"); await T.toast("MINE"); T.eq(st().user_presets.length, 1, "own presets");
+    T.q("#v-eq .saved input").dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+    await T.del("#v-eq"); await T.until(() => st().user_presets.length === 0, "deleted preset");
+    T.ok(!JSON.stringify(st()).includes('"Mine"'), "nothing may still use the deleted preset");
+  }],
+
+  "Fans: save, load and delete a profile, Undo of a load": [async () => {
+    App.P.fans = { level: "adv" }; await T.go("fans");
+    const f = () => __mock.pc.fans_status;
+    await T.until(() => T.q("#v-fans .saved"), "profiles");
+    await T.add("#v-fans", "Third"); T.eq(f().profiles, ["Quiet night", "Summer", "Third"], "profiles"); T.eq(f().profile, "Third", "active");
+    f().setup.failsafe = 77; f().profile_changed = true;        // a change never saved into the profile
+    await T.go("lib"); await T.go("fans"); await T.until(() => T.q("#v-fans .saved"), "profiles");
+    T.btn("#v-fans .saved", "Summer").click(); await T.until(() => f().profile === "Summer", "Summer loaded"); T.ok(f().setup.failsafe !== 77, "the profile's own setup");
+    await T.undo(); await T.until(() => f().setup.failsafe === 77, "the lost changes are back");
+    await T.until(() => T.q("#v-fans .saved .del"), "×"); await T.del("#v-fans"); T.eq(f().profiles, ["Quiet night", "Summer"], "profiles after deleting");
+  }],
+
+  "RGB: a click on a device does not rebuild the list, Simple and Advanced": [async () => {
+    await T.go("rgb"); await T.until(() => T.all("#v-rgb .rdev").length > 3, "devices");
+    // this list is built again on a pick: it must come without its entrance animation
+    T.all("#v-rgb .rdev")[2].click(); await T.sleep(100);
+    T.ok(T.all("#v-rgb .rdev")[2].classList.contains("on"), "the picked device"); T.ok(T.q("#v-rgb .rlist.still"), "the Simple list animates again on a click");
+    T.btn("#v-rgb", "Advanced").click(); await T.until(() => T.all("#v-rgb #devp [data-id]").length > 3, "devices in Advanced");
+    await T.keeps("#v-rgb #devp [data-id]", "the Advanced list", (d) => d[1].click());
+    // moving with the arrow keys and Ctrl+Z must not throw; the stage must have drawn something
+    const cv = T.q("#v-rgb #cv"), px = cv.getContext("2d").getImageData(0, 0, cv.width, cv.height).data;
+    T.ok(px.some((v, i) => i % 4 === 1 && v > 60), "the stage is empty");
+  }],
+
+  "Settings: Check automatically also reaches the recorder": [async () => {
+    await T.until(() => __mock.shown, "start"); await T.sleep(400);
+    await T.go("set"); T.btn("#v-set", App.t("set.tab.about")).click();
+    const row = await T.until(() => T.all("#v-set .trow").find((r) => r.textContent.includes(App.t("ver.auto"))), "the switch");
+    row.click(); await T.until(() => __mock.pc.recorder_config.auto_update === false, "off in recorder.json");
+    T.all("#v-set .trow").find((r) => r.textContent.includes(App.t("ver.auto"))).click();
+    await T.until(() => __mock.pc.recorder_config.auto_update === true, "on again");
+  }],
+
+  "a language change keeps the settings": [async () => { await T.until(() => __mock.shown, "start"); App.i18n.setLang("pl").catch(() => {}); await T.sleep(100); return "reload"; },
+    {}, async () => { await T.until(() => __mock.shown, "start"); T.eq([App.i18n.current(), App.P.settings.onboarded], ["pl", true], "after the reload"); }],
+};
+
+async function main() {
+  const args = process.argv.slice(2), show = args.includes("--show"), only = (args.find((a) => !a.startsWith("--")) || "").toLowerCase();
+  const exe = ["ProgramFiles(x86)", "ProgramFiles"].map((v) => path.join(process.env[v] || "", "Microsoft/Edge/Application/msedge.exe")).find((p) => fs.existsSync(p));
+  if (!exe) throw new Error("Microsoft Edge not found");
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "buffer-ui-")), root = path.join(__dirname, "..");
+  const edge = spawn(exe, [...(show ? [] : ["--headless=new"]), "--remote-debugging-port=0", "--user-data-dir=" + dir, "--no-first-run", "--no-default-browser-check", "--disable-extensions",
+    "--disable-background-timer-throttling", "--disable-renderer-backgrounding", "--disable-backgrounding-occluded-windows", "--window-size=1400,860", "about:blank"], { stdio: "ignore" });
+  let failed = 0;
+  try {
+    const portFile = path.join(dir, "DevToolsActivePort");
+    for (let i = 0; i < 200 && !fs.existsSync(portFile); i++) await new Promise((r) => setTimeout(r, 50));
+    const [port, wsPath] = fs.readFileSync(portFile, "utf8").trim().split(/\r?\n/);
+    const ws = new WebSocket(`ws://127.0.0.1:${port}${wsPath}`), open = new Map(); let id = 0;
+    await new Promise((r, j) => { ws.onopen = r; ws.onerror = () => j(new Error("Edge does not answer")); });
+    ws.onmessage = (e) => { const m = JSON.parse(e.data); if (open.has(m.id)) { open.get(m.id)(m); open.delete(m.id); } };
+    const send = (method, params = {}, sessionId) => new Promise((r, j) => { open.set(++id, (m) => (m.error ? j(new Error(method + ": " + m.error.message)) : r(m.result))); ws.send(JSON.stringify({ id, method, params, sessionId })); });
+
+    const pc = JSON.parse(fs.readFileSync(path.join(__dirname, "ui-test/demo-pc.json"), "utf8")), mock = fs.readFileSync(path.join(__dirname, "ui-test/mock.js"), "utf8");
+    const url = pathToFileURL(path.join(root, "ui/index.html")).href;
+    const run = async (name, [test, state = {}, after]) => {
+      const t0 = Date.now(), { browserContextId } = await send("Target.createBrowserContext"), { targetId } = await send("Target.createTarget", { url: "about:blank", browserContextId, width: 1400, height: 860, newWindow: true });
+      const { sessionId } = await send("Target.attachToTarget", { targetId, flatten: true }), page = (m, p) => send(m, p, sessionId);
+      const full = { ...state, settings: { lang: "en", onboarded: true, brand: 2, navSeen: { eq: 1, snd: 1, rgb: 1, fans: 1, fps: 1 }, ...state.settings } };
+      await page("Page.enable"); await page("Emulation.setDeviceMetricsOverride", { width: 1400, height: 860, deviceScaleFactor: 1, mobile: false }); await page("Emulation.setFocusEmulationEnabled", { enabled: true });
+      await page("Page.addScriptToEvaluateOnNewDocument", { source: `window.__START__ = ${JSON.stringify({ pc, state: full })};\n${mock}` });
+      await page("Page.navigate", { url });
+      const inPage = async (f) => {
+        const expression = `(async () => { while (!(window.T && typeof App !== "undefined" && App.S && __mock.shown)) await new Promise((r) => setTimeout(r, 20)); await (${f})(); return { errors: __mock.errors, unknown: [...new Set(__mock.unknown)] }; })().catch((e) => ({ fail: e.message, errors: __mock.errors, unknown: [...new Set(__mock.unknown)] }))`;
+        const r = await Promise.race([page("Runtime.evaluate", { expression, awaitPromise: true, returnByValue: true }).catch((e) => ({ gone: e.message })), new Promise((r) => setTimeout(r, 45000, { late: 1 }))]);
+        if (r.late) return "took longer than 45 s";
+        if (r.gone) return after ? "" : r.gone;       // the page was reloaded under the test
+        if (r.exceptionDetails) return r.exceptionDetails.exception?.description || r.exceptionDetails.text;
+        const v = r.result.value;
+        return [v.fail, ...v.errors.map((e) => "JS error: " + e), v.unknown.length && "commands the made-up PC does not know (mock.js): " + v.unknown.join(", ")].filter(Boolean).join("\n        ");
+      };
+      let bad;
+      try { bad = await inPage(test); if (after) { await new Promise((r) => setTimeout(r, 700)); bad ||= await inPage(after); } } catch (e) { bad = e.message; }
+      if (bad) failed++;
+      console.log(`${bad ? "FAILED" : "ok    "}  ${name}  (${((Date.now() - t0) / 1000).toFixed(1)} s)${bad ? "\n        " + bad : ""}`);
+      if (!show) await send("Target.disposeBrowserContext", { browserContextId }).catch(() => {});
+    };
+    const queue = Object.entries(TESTS).filter(([n]) => n.toLowerCase().includes(only)), total = queue.length;
+    if (!total) throw new Error(`no test matches "${only}"`);
+    await Promise.all(Array.from({ length: 4 }, async () => { while (queue.length) await run(...queue.shift()); }));
+    console.log(failed ? `\n${failed} of ${total} UI tests FAILED` : `\nOK, ${total} UI tests`);
+    if (!show) await send("Browser.close").catch(() => {});
+  } finally {
+    if (!show) { edge.kill(); await new Promise((r) => setTimeout(r, 500)); try { fs.rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }); } catch { /* Edge still lets go of its files: it is the temp folder */ } }
+  }
+  process.exit(failed ? 1 : 0);
+}
+main().catch((e) => { console.error(e.message); process.exit(1); });

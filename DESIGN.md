@@ -1,6 +1,6 @@
 # Buffer design language
 
-What every new screen, popup or native window has to look like. The CSS in `ui/style.css` is the source of
+What every new screen, popup or native window has to look like. The CSS in `ui/css/` (loaded in the order of `index.html`) is the source of
 the values; the native parts (recorder popups `overlay.rs`, mixer flyout `flyout.rs`, tray icons `tray.rs`)
 copy them by hand, so a token changed here must be changed there too.
 
@@ -43,7 +43,7 @@ copy them by hand, so a token changed here must be changed there too.
 - Text: Instrument Sans; numbers, timings and status pills: JetBrains Mono. Native windows can't load the web
   fonts: Segoe UI and Cascadia Mono (Consolas before Windows 11) stand in.
 - Chips: pill, 1 px border; "on" = lime border + lime text + `--acc-dim` fill.
-- **One part, one look, on every page** (30.12.2026). The base rule of each lives at the top of `style.css`; a page may add a variant, never a copy:
+- **One part, one look, on every page** (30.12.2026). The base rule of each lives in `ui/css/base.css`; a page may add a variant, never a copy:
   - `.chip` (`on`, `warn`, `hot` = the one thing to press, `blank`), `.rpbtn` (round icon button), `input[type=range]` (playhead handle);
   - `.eqhead`: line one of a page: name, view switch or device, space, page-wide switch or the ⋯ menu;
   - line two: tabs if there are any, then `App.ui.saved` (EQ presets, RGB and Fans profiles are the same row), then the status, if something is unusual;
@@ -51,7 +51,7 @@ copy them by hand, so a token changed here must be changed there too.
   - a picked card in a list: lime border at 60 % and a faint lime fill; a picked row in a sidebar: lime fading to the right;
   - capitals (`.cap`) only for section captions, never for names of devices, games or files.
 - Dates: `App.date` / `App.dateTime` (30.12.2026, 14:05) in every language.
-- Toggles, segmented buttons (`.seg`), `.btn` / `.btn.acc` as in `style.css`; reuse `App.ui` (`srow`, `trow`).
+- Toggles, segmented buttons (`.seg`), `.btn` / `.btn.acc` as in `ui/css/`; reuse `App.ui` (`srow`, `trow`).
 
 ## Motion
 - Views and cards fade up (`fadeUp`, `cardIn`); a view switch is one lime-edged wipe.

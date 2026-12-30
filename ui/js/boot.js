@@ -57,7 +57,7 @@
   App.api.listen("open-view", (e) => { if (VIEWS_OK.includes(e.payload)) App.go(e.payload); });
   // the window starts hidden; show it with the page drawn (the host shows it after 4 s anyway). The clip list fills in
   // right after: walking big clip folders must not keep the window away.
-  requestAnimationFrame(() => App.api.invoke("show_main_window").catch(() => {}));
+  requestAnimationFrame(() => App.api.invoke("show_main_window", { pageMs: performance.now() }).catch(() => {}));
   await App.Lib.load();
   // RGB and Fans are not needed for the first screen: fetch them once the app is idle, so their first open is instant
   requestIdleCallback(() => App.loadHw().catch(() => {}), { timeout: 5000 });
