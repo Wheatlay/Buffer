@@ -180,6 +180,15 @@ const TESTS = {
     Object.assign(c, { now: 128, max: 255 }); m.full = true; await T.until(() => !r().disabled, "read"); T.eq([r().max, r().value], ["255", "128"], "range"); T.ok(T.q("#v-mon .monadv .monbr"), "brightness is here too");
   }],
 
+  "Monitors: setting names and values in the user's language, own names and ports untouched": [async () => {
+    App.P.mon = { level: "adv", key: "DEM0001" }; const m = __mock.mon.monitors[1]; Object.assign(m.settings[3].choices[2], { name: "Movie", own: true });
+    const extra = (code, name) => ({ ...m.settings[4], code, name, choices: [{ v: 0, name: "Off" }, { v: 1, name: "Strongest" }, { v: 2, name: "DCI-P3" }] });
+    m.settings.push(extra("E2A019", "Ambiglow light mode"), extra("E2A0FE", "MoonHalo")); await T.go("mon"); const text = () => T.q("#v-mon").textContent;
+    for (const x of ["Odświeżanie pikseli", "Ambiglow: tryb", "Najmocniej", "Standardowy", "MoonHalo", "DCI-P3", "HDMI-1"]) T.ok(text().includes(x), x);
+    T.ok([...T.all("#v-mon .chip")].some((b) => b.textContent === "Movie"), "the user's own name stays"); T.ok(!/Pixel Refresh|Strongest/.test(text()), "nothing left in English");
+    T.ok(T.all("#v-mon .monset, #v-mon .moncard").every((e) => e.scrollWidth <= e.clientWidth + 1), "fits");
+  }, { settings: { lang: "pl" } }],
+
   "Right click: names on the Monitors page, never the browser's menu": [async () => {
     await T.go("mon"); const m = __mock.mon.monitors[1], card = () => T.all("#v-mon .moncard")[1];
     const right = (el) => { const e = new MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: 300, clientY: 200 }); el.dispatchEvent(e); return e.defaultPrevented; };

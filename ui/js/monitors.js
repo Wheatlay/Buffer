@@ -26,9 +26,11 @@ App.Mon = (function () {
   const mon = (key) => (st.monitors || []).find((m) => m.key === key);
   const of = (key, code) => mon(key)?.settings.find((s) => s.code === code);
   const pct = (s) => (s && s.now != null ? Math.round(s.now * 100 / (s.max || 100)) : 0);
-  const label = (s) => (OWN[s.code] && s.common ? App.t("mon.s." + OWN[s.code]) : s.name);
+  /** A name from the database in the user's language, if it is an ordinary word; ports, standards and trade names stay as in the monitor's own menu. */
+  const word = (name) => { const k = "mon.w." + name.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, ""); return App.locales.en.t[k] === undefined ? name : App.t(k); };
+  const label = (s) => (OWN[s.code] && s.common ? App.t("mon.s." + OWN[s.code]) : word(s.name));
   /** what a value is called: its name, On / Off for a plain switch, else its number */
-  const named = (s, c) => c.name || (s.choices.length === 2 && s.choices.every((x) => !x.name && x.v < 2) ? App.t(c.v ? "mon.onV" : "mon.offV") : App.t("mon.nr", { n: c.v }));
+  const named = (s, c) => (c.name && (c.own ? c.name : word(c.name))) || (s.choices.length === 2 && s.choices.every((x) => !x.name && x.v < 2) ? App.t(c.v ? "mon.onV" : "mon.offV") : App.t("mon.nr", { n: c.v }));
 
   /** Sends a wish; the newest answer wins, and an answer never undoes a click made after it was asked for. */
   async function send(cmd, args) {
@@ -94,7 +96,7 @@ App.Mon = (function () {
   /** right click on a value: a name of the user's own, or the one it came with */
   const nameMenu = (e, key, code, v) => {
     const el = e.currentTarget, c = of(key, code)?.choices.find((x) => x.v === v), save = (name) => send("mon-name", { key, code, value: v, name });
-    if (c) App.ctxMenu(e, [[App.t("mon.rename"), () => rename(el, c.name || "", save)], c.own && [App.t("mon.nameBack"), () => save("")]].filter(Boolean));
+    if (c) App.ctxMenu(e, [[App.t("mon.rename"), () => rename(el, c.name ? named(of(key, code), c) : "", save)], c.own && [App.t("mon.nameBack"), () => save("")]].filter(Boolean));
   };
   const retitle = (key, el) => rename(el, mon(key).name, (name) => send("mon-title", { key, name: name === mon(key).model ? "" : name }), 32);
   /** Another input: with a single monitor the way back would be on the picture that just went away, so it is asked before. */
@@ -236,7 +238,7 @@ App.Mon = (function () {
     const blank = () => { const n = of(m.key, code), c = n && n.choices.find((x) => x.v === n.now); return c || null; };
     const pen = s.choices.length > 2 && !s.long ? h("button", { class: "fico", text: "✎", title: App.t("mon.nameTip"), "aria-label": App.t("mon.nameTip"), onClick: () => {
       const c = blank(); if (!c) return;
-      rename(pen, c.name || "", (name) => send("mon-name", { key: m.key, code, value: c.v, name }));
+      rename(pen, c.name ? named(of(m.key, code), c) : "", (name) => send("mon-name", { key: m.key, code, value: c.v, name }));
     } }) : null;
     const ask = h("div", { class: "monask", hidden: true }, h("span", { text: App.t("mon.did", { name: label(s) }) }),
       h("button", { class: "btn sm", text: App.t("mon.yes"), onClick: () => answer(m.key, s, true) }), h("button", { class: "btn sm", text: App.t("mon.no"), onClick: () => answer(m.key, s, false) }), h("button", { class: "btn sm ghost", text: App.t("mon.unsure"), onClick: () => answer(m.key, s, null) }));
