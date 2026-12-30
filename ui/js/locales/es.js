@@ -456,7 +456,6 @@ App.locales.es = { name: "Español", tag: "es-ES", ai: true, t: {
   "badge.new": "Nuevo",
   "bulk.selected": "seleccionados",
   "bulk.export": "Exportar lote · {mb} MB",
-  "rm.many": { one: "¿Mover {n} clip a la papelera?", many: "¿Mover {n} clips a la papelera?", other: "¿Mover {n} clips a la papelera?" },
   "rm.done": "Movidos a la papelera: {n}",
   "rm.fail": "No se pudo eliminar: {err}",
   "det.empty": "Selecciona un clip\npara ver detalles.",

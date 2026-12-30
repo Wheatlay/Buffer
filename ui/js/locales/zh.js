@@ -456,7 +456,6 @@ App.locales.zh = { name: "简体中文", tag: "zh-CN", ai: true, t: {
   "badge.new": "新",
   "bulk.selected": "已选择",
   "bulk.export": "批量导出 · {mb} MB",
-  "rm.many": { other: "将 {n} 个片段移到回收站？" },
   "rm.done": "已移到回收站：{n}",
   "rm.fail": "无法删除：{err}",
   "det.empty": "选择一个片段\n查看详情。",

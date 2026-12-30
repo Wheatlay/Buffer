@@ -456,7 +456,6 @@ App.locales.tr = { name: "Türkçe", tag: "tr-TR", ai: true, t: {
   "badge.new": "Yeni",
   "bulk.selected": "seçili",
   "bulk.export": "Toplu aktar · {mb} MB",
-  "rm.many": { one: "{n} klip Geri Dönüşüm Kutusu'na taşınsın mı?", other: "{n} klip Geri Dönüşüm Kutusu'na taşınsın mı?" },
   "rm.done": "Geri Dönüşüm Kutusu'na taşındı: {n}",
   "rm.fail": "Silinemedi: {err}",
   "det.empty": "Ayrıntıları görmek için\nbir klip seç.",

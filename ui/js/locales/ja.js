@@ -456,7 +456,6 @@ App.locales.ja = { name: "日本語", tag: "ja-JP", ai: true, t: {
   "badge.new": "新規",
   "bulk.selected": "選択中",
   "bulk.export": "一括エクスポート · {mb} MB",
-  "rm.many": { other: "{n} 件のクリップをごみ箱に移動しますか?" },
   "rm.done": "ごみ箱に移動しました: {n}",
   "rm.fail": "削除できませんでした: {err}",
   "det.empty": "クリップを選択すると\n詳細が表示されます。",

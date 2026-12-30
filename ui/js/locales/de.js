@@ -456,7 +456,6 @@ App.locales.de = { name: "Deutsch", tag: "de-DE", ai: true, t: {
   "badge.new": "Neu",
   "bulk.selected": "ausgewählt",
   "bulk.export": "Stapel exportieren · {mb} MB",
-  "rm.many": { one: "{n} Clip in den Papierkorb verschieben?", other: "{n} Clips in den Papierkorb verschieben?" },
   "rm.done": "In den Papierkorb verschoben: {n}",
   "rm.fail": "Löschen fehlgeschlagen: {err}",
   "det.empty": "Clip auswählen,\num Details zu sehen.",

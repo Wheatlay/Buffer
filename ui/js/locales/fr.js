@@ -456,7 +456,6 @@ App.locales.fr = { name: "Français", tag: "fr-FR", ai: true, t: {
   "badge.new": "Nouveau",
   "bulk.selected": "sélectionnés",
   "bulk.export": "Exporter le lot · {mb} Mo",
-  "rm.many": { one: "Mettre {n} clip à la corbeille ?", many: "Mettre {n} clips à la corbeille ?", other: "Mettre {n} clips à la corbeille ?" },
   "rm.done": "Mis à la corbeille : {n}",
   "rm.fail": "Suppression impossible : {err}",
   "det.empty": "Sélectionnez un clip\npour voir les détails.",

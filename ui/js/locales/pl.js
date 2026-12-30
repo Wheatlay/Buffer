@@ -456,7 +456,6 @@ App.locales.pl = { name: "Polski", tag: "pl-PL", ai: false, t: {
   "badge.new": "Nowy",
   "bulk.selected": "zaznaczono",
   "bulk.export": "Eksportuj partię · {mb} MB",
-  "rm.many": { one: "Przenieść {n} klip do Kosza?", few: "Przenieść {n} klipy do Kosza?", many: "Przenieść {n} klipów do Kosza?", other: "Przenieść {n} klipu do Kosza?" },
   "rm.done": "Przeniesiono do Kosza: {n}",
   "rm.fail": "Nie można usunąć: {err}",
   "det.empty": "Wybierz klip,\naby zobaczyć szczegóły.",

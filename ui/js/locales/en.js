@@ -456,7 +456,6 @@ App.locales.en = { name: "English", tag: "en-US", ai: true, t: {
   "badge.new": "New",
   "bulk.selected": "selected",
   "bulk.export": "Export batch · {mb} MB",
-  "rm.many": { one: "Move {n} clip to the Recycle Bin?", other: "Move {n} clips to the Recycle Bin?" },
   "rm.done": "Moved to Recycle Bin: {n}",
   "rm.fail": "Couldn't delete: {err}",
   "det.empty": "Select a clip\nto see details.",
