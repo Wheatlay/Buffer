@@ -395,10 +395,13 @@ An "Undo" that puts a whole snapshot back must go away with the next change. Del
   before is kept per device path (`places`), so it returns to its place, rotation and rate (checked on the Dell: `--example away`). `idle` = plugged in, not on the desktop.
 - **Off** = 05 ("as its power button"), else 04. 04 is a sleep: the Dell U2312HM left the desktop, came back and woke by itself within seconds.
 - **Untested settings**: the makers' codes say "untested" until somebody saw them work on that model; after the first use the row asks. Answers and names for
-  unnamed modes stay in `monitors.json`. Sharing them is one full-window question; it is not asked while `monitors-db/service.txt` is empty (no receiver yet).
+  unnamed modes stay in `monitors.json`. Sharing them is one full-window question; the service is online since 30.12.2026 (address in `monitors-db/service.txt`; empty = nobody is asked).
 - **Sharing** (`services/monitor-reports`, a Cloudflare Worker; its README has the design and how to put it online): report -> totals -> `scripts/pull-monitor-reports.js`
   (weekly workflow; at least 2 reports on 2 days, known codes only) -> a person merges -> `docs/monitors.json` -> every copy with the section on fetches it weekly. A fetched list can
   only turn "untested" into "confirmed" (`db::learn`), never add a code.
+- **Trials** (`St::try_out`): input, refresh rate and disconnect go back after 15 s, to what was before the FIRST try; a trial of something else ends the running one. With one monitor the page asks before it changes the input.
+- **Page**: Advanced has the monitor's card on top, then the makers' groups (read when opened, `full`); values without a name are folded behind "+n". `refused.n` counts refusals, so each is told once. Linked brightness
+  remembers the distance past 0 and 100 (`St.level`, the same in `monitors.js`).
 - **Names**: a monitor (`titles`) and every value (`names`) can be renamed (✎ or right click). Only names for modes no list knows are ever shared (`helps`).
 - Tested on: Philips 34M2C8600 and Dell U2312HM, RTX 3090, DisplayPort. Not tested: AMD, Intel, USB-C, HDMI, docks, two identical monitors, HDR.
 

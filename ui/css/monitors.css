@@ -20,3 +20,7 @@
 .navmon { display: block; margin: 0 auto; }
 .monttl { display: flex; align-items: center; gap: 2px; min-width: 0; } .monttl .fico { flex: none; opacity: 0; transition: opacity .15s; } .monhd:hover .fico, .monttl .fico:focus-visible { opacity: 1; } .monname { width: 180px; max-width: 100%; }
 .monidle .monpic { opacity: .4; } .monidle { align-self: start; }
+.monbtns { display: flex; gap: 8px; margin-left: auto; flex: none; } .monhd { flex-wrap: wrap; } .fans .monhd > div:nth-child(2) { flex: 1 1 160px; } .monttl b { min-width: 0; } .monhd .btn[disabled] { opacity: .4; }
+.monchips .chip.blank { opacity: .85; } .monchips [hidden] { display: none; } .monmore { border-style: dashed; } .chip.ticked { color: var(--text); border-color: var(--muted); }
+.monlink { width: 100%; text-align: left; } .monno { display: flex; align-items: center; gap: 16px; } .monno p { margin: 0; flex: 1; } .monno p span { display: block; margin-top: 4px; }
+.montag { cursor: default; } .monadv > .moncards { grid-template-columns: minmax(0, 1fr); } .moncols.busy { opacity: .45; } .monset .rline:disabled { opacity: .4; } .montrial .btn[hidden] { display: none; }

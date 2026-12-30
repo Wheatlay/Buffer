@@ -150,6 +150,11 @@ fn end(p: &DISPLAYCONFIG_PATH_INFO) -> Option<(String, String)> {
     (ok && n.monitorDevicePath[0] != 0).then(|| (text(&n.monitorDevicePath), text(&n.monitorFriendlyDeviceName)))
 }
 
+/// A laptop's own screen: it has no such cable, Windows itself sets its brightness.
+pub fn internal(path: &str) -> bool {
+    config(QDC_ONLY_ACTIVE_PATHS).is_some_and(|c| c.0.iter().any(|p| [i32::MIN, 6, 11, 13].contains(&p.targetInfo.outputTechnology) && is(p, path)))
+}
+
 fn is(p: &DISPLAYCONFIG_PATH_INFO, path: &str) -> bool {
     end(p).is_some_and(|e| e.0.eq_ignore_ascii_case(path))
 }

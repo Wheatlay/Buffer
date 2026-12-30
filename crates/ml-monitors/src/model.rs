@@ -30,6 +30,8 @@ pub struct Setting {
     pub choices: Vec<Choice>,
     /// a code of the VESA standard; the others are the maker's own
     pub standard: bool,
+    /// called as in the standard, so the name can be translated; makers use some of its codes for other things
+    pub common: bool,
     /// seen working on this model
     pub confirmed: bool,
     pub long: bool,
@@ -55,7 +57,7 @@ pub fn settings(pnp: &str, list: &[(Code, Vec<u16>)]) -> Vec<Setting> {
         if choices.len() == 1 {
             continue;
         }
-        v.push(Setting { code: code.to_string(), name: item.name.clone(), group: if item.group.is_empty() { "other".into() } else { item.group.clone() }, choices, standard: code.single().is_some_and(|c| c < 0xe0), confirmed: db::confirmed(pnp, *code), long: item.long, now: None, max: 0 });
+        v.push(Setting { code: code.to_string(), name: item.name.clone(), group: if item.group.is_empty() { "other".into() } else { item.group.clone() }, choices, standard: code.single().is_some_and(|c| c < 0xe0), common: db::find("", *code).is_some_and(|i| i.name == item.name), confirmed: db::confirmed(pnp, *code), long: item.long, now: None, max: 0 });
     }
     v
 }

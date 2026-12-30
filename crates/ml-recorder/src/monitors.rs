@@ -48,7 +48,7 @@ struct File {
     tried: BTreeMap<String, BTreeMap<String, bool>>,
     /// device path of a monitor taken off the desktop -> how all of them stood before
     places: BTreeMap<String, Vec<desktop::Place>>,
-    /// models the "off" shortcut leaves alone
+    /// monitors the "off" shortcut leaves alone
     stay_on: Vec<String>,
     /// the user's answer to "help others with this monitor?"; None = not asked yet
     share: Option<bool>,
@@ -118,12 +118,42 @@ struct St {
     jobs: Vec<Job>,
     /// a setting the monitor did not take: (key, code)
     refused: Option<(String, String)>,
+    /// counts them: the page tells each once, and none from before it was opened
+    refusals: u32,
+    /// where the linked monitors would stand if brightness had no ends: they come back to their distance after 0 or 100
+    level: BTreeMap<String, i32>,
     /// the page or a shortcut wanted something lately: values are kept fresh only then
     asked: Option<Instant>,
     /// look for monitors again although nothing seems to have changed
     again: bool,
     /// what goes back unless somebody keeps it
     trial: Option<(String, Old, Instant)>,
+}
+
+impl St {
+    fn refuse(&mut self, key: &str, code: &str) {
+        self.refusals += 1;
+        self.refused = Some((key.into(), code.into()));
+    }
+
+    /// Starts a trial that goes back to `old`. A second try of the same thing goes back to what was before the first one,
+    /// and coming back by hand ends it; one about something else is given up first, so nothing is forgotten halfway.
+    fn try_out(&mut self, key: &str, old: Old, new: Option<&Old>) {
+        let same = matches!((&self.trial, &old), (Some((k, Old::Input(_), _)), Old::Input(_)) | (Some((k, Old::Rate(_), _)), Old::Rate(_)) if k == key);
+        let old = if same { self.trial.take().unwrap().1 } else { old };
+        self.settle();
+        self.trial = (new != Some(&old)).then(|| (key.into(), old, Instant::now()));
+    }
+
+    /// Ends the running trial: everything as before.
+    fn settle(&mut self) {
+        match self.trial.take() {
+            Some((key, Old::Input(value), _)) => want(self, &key, model::INPUT, value),
+            Some((key, Old::Rate(hz), _)) => self.jobs.push(Job::Rate { key, hz, keep: false }),
+            Some((_, Old::Away(path), _)) => self.jobs.push(Job::Back(path)),
+            None => {}
+        }
+    }
 }
 
 struct Hub {
@@ -312,7 +342,7 @@ fn look(h: &Hub, old: &mut Vec<Display>) {
         // makers' codes that cannot be sent on this graphics card are not offered
         settings.retain(|s| deep || s.code.len() == 2);
         settings.iter_mut().filter(|s| common(s)).for_each(|s| read(d, s));
-        let error = if settings.iter().any(|s| s.now.is_some()) { "" } else { "silent" };
+        let error = if settings.iter().any(|s| s.now.is_some()) { "" } else if desktop::internal(&d.path) { "internal" } else { "silent" };
         log(&format!("monitor {} \"{}\": {} settings{}", d.key, d.name, settings.len(), if error.is_empty() { "" } else { ", does not answer" }));
         mons.push(Mon { key: d.key.clone(), pnp: d.pnp.clone(), name: ml_monitors::db::name(&d.pnp).unwrap_or_else(|| d.name.clone()), rect: d.rect, main: d.main, deep, off, hz: 0, rates: vec![], hdr: None, settings, full: false, error: error.into() });
     }
@@ -379,7 +409,7 @@ fn apply(h: &Hub, all: &mut [Display], key: &str, code: Code, value: u16) {
     }
     if refused {
         log(&format!("monitor {key}: {hex} = {value:#x} not taken ({})", wrote.err().unwrap_or_else(|| "it kept its own value".into())));
-        st.refused = Some((key.into(), hex));
+        st.refuse(key, &hex);
     }
 }
 
@@ -459,7 +489,7 @@ fn run(h: &Hub) {
                 if let Some(Err(e)) = all.iter().find(|d| d.key == key).map(|d| desktop::set_rate(&d.gdi, hz, keep)) {
                     log(&format!("monitor {key}: {e}"));
                     let mut st = h.st.lock().unwrap();
-                    st.refused = Some((key, "hz".into()));
+                    st.refuse(&key, "hz");
                     st.trial = None;
                 }
                 windows(h, &all);
@@ -468,7 +498,7 @@ fn run(h: &Hub) {
             Some(Job::Hdr { key, on }) => {
                 if let Some(Err(e)) = all.iter().find(|d| d.key == key).map(|d| desktop::set_hdr(&d.gdi, on)) {
                     log(&format!("monitor {key}: {e}"));
-                    h.st.lock().unwrap().refused = Some((key, "hdr".into()));
+                    h.st.lock().unwrap().refuse(&key, "hdr");
                 }
                 // the monitor takes a moment to change over, and has other values in HDR
                 thread::sleep(Duration::from_millis(1500));
@@ -485,9 +515,9 @@ fn run(h: &Hub) {
                     if r.is_ok() {
                         st.file.places.insert(path.clone(), was);
                         save(&st.file);
-                        st.trial = Some((key, Old::Away(path), Instant::now()));
+                        st.try_out(&key, Old::Away(path), None);
                     } else {
-                        st.refused = Some((key, "away".into()));
+                        st.refuse(&key, "away");
                     }
                 }
                 thread::sleep(Duration::from_millis(800));
@@ -500,7 +530,7 @@ fn run(h: &Hub) {
                 let r = desktop::connect(&path, &was);
                 log(&format!("monitor back on the desktop: {r:?}"));
                 if r.is_err() {
-                    h.st.lock().unwrap().refused = Some((path, "away".into()));
+                    h.st.lock().unwrap().refuse(&path, "back");
                 }
                 // it wakes up first
                 thread::sleep(Duration::from_millis(2500));
@@ -606,10 +636,14 @@ fn brightness(m: &Mon) -> Option<(u16, u16)> {
 fn brighten(st: &mut St, key: &str, to: i32) {
     let Some(m) = st.mons.iter().find(|m| m.key == key) else { return };
     let Some((now, max)) = brightness(m) else { return };
-    let by = to.clamp(0, 100) - (now as i32 * 100 + max as i32 / 2) / max as i32;
+    let pct = |now: u16, max: u16| (now as i32 * 100 + max as i32 / 2) / max as i32;
+    let by = to.clamp(0, 100) - pct(now, max);
     let all: Vec<(String, u16, u16)> = st.mons.iter().filter(|m| st.file.link || m.key == key).filter_map(|m| brightness(m).map(|b| (m.key.clone(), b.0, b.1))).collect();
     for (k, now, max) in all {
-        let v = (now as i32 + (by * max as i32) / 100).clamp(0, max as i32) as u16;
+        // somebody moved it another way meanwhile: from where it stands, then
+        let from = st.level.get(&k).copied().filter(|l| k != key && l.clamp(&0, &100) == &pct(now, max)).unwrap_or(pct(now, max));
+        st.level.insert(k.clone(), from + by);
+        let v = ((from + by).clamp(0, 100) * max as i32 / 100) as u16;
         if v != now {
             want(st, &k, model::BRIGHTNESS, v);
         }
@@ -727,7 +761,7 @@ pub fn turn_off(shared: &Shared) {
         drop(st);
         return off_note(shared);
     }
-    let all: Vec<_> = st.mons.iter().filter(|m| !st.file.stay_on.contains(&m.pnp)).filter_map(|m| Some((m.key.clone(), m.off?))).collect();
+    let all: Vec<_> = st.mons.iter().filter(|m| !st.file.stay_on.contains(&m.key)).filter_map(|m| Some((m.key.clone(), m.off?))).collect();
     let none = all.is_empty();
     // side monitors first: the main one goes last, with whatever is on it
     st.jobs.extend(all.into_iter().map(|(key, value)| Job::Set { key, code: model::POWER, value }));
@@ -757,7 +791,7 @@ fn view(st: &St) -> Value {
             v
         }).collect();
         json!({ "key": m.key, "pnp": m.pnp, "name": title(f, m), "model": m.name, "rect": [m.rect.0, m.rect.1, m.rect.2, m.rect.3], "main": m.main, "deep": m.deep, "full": m.full, "error": m.error,
-            "off": m.off.is_some(), "hz": m.hz, "rates": m.rates, "hdr": m.hdr, "stays": f.stay_on.contains(&m.pnp), "mode": mode_code(&m.settings).map(|s| &s.code), "cycle": cycle(f, m), "settings": settings })
+            "off": m.off.is_some(), "hz": m.hz, "rates": m.rates, "hdr": m.hdr, "stays": f.stay_on.contains(&m.key), "mode": mode_code(&m.settings).map(|s| &s.code), "cycle": cycle(f, m), "settings": settings })
     }).collect();
     let idle: Vec<Value> = st.idle.iter().map(|(path, name)| {
         let pnp = path.split('#').nth(1).unwrap_or("");
@@ -765,7 +799,7 @@ fn view(st: &St) -> Value {
         json!({ "path": path, "name": name })
     }).collect();
     json!({ "ok": true, "enabled": f.enabled, "link": f.link, "step": f.step, "ready": st.ready, "monitors": mons, "idle": idle, "can_share": !SERVICE.is_empty(), "share": f.share,
-        "refused": st.refused.as_ref().map(|r| json!({ "key": r.0, "code": r.1 })),
+        "refused": st.refused.as_ref().map(|r| json!({ "key": r.0, "code": r.1, "n": st.refusals })),
         "trial": st.trial.as_ref().map(|t| json!({ "key": t.0, "what": match t.1 { Old::Rate(_) => "hz", Old::Input(_) => "input", Old::Away(_) => "away" }, "left": KEEP.saturating_sub(t.2.elapsed()).as_secs() })) })
 }
 
@@ -800,8 +834,11 @@ pub fn command(cmd: &str, arg: &str) -> Value {
                 return err("not a value of this setting");
             }
             if c == model::INPUT {
-                if let Some(old) = s.now.filter(|n| *n != v) {
-                    st.trial = Some((key.clone(), Old::Input(old), Instant::now()));
+                match s.now.filter(|n| *n != v) {
+                    // the page is on this very monitor: nobody could answer there, so it asked before
+                    Some(_) if q["keep"] == json!(true) => st.trial = None,
+                    Some(old) => st.try_out(&key, Old::Input(old), Some(&Old::Input(v))),
+                    None => {}
                 }
             }
             want(&mut st, &key, c, v);
@@ -809,9 +846,7 @@ pub fn command(cmd: &str, arg: &str) -> Value {
         "mon-rate" => {
             let Some((m, hz)) = mon.as_ref().zip(value).map(|(m, v)| (m, v as u32)).filter(|(m, hz)| m.rates.contains(hz)) else { return err("this monitor has no such refresh rate") };
             if m.hz != hz {
-                // several tries in a row go back to the rate before the first one
-                let old = match &st.trial { Some((k, Old::Rate(o), _)) if *k == key => *o, _ => m.hz };
-                st.trial = if old == hz { None } else { Some((key.clone(), Old::Rate(old), Instant::now())) };
+                st.try_out(&key, Old::Rate(m.hz), Some(&Old::Rate(hz)));
                 st.mons.iter_mut().filter(|m| m.key == key).for_each(|m| m.hz = hz);
                 st.jobs.retain(|j| !matches!(j, Job::Rate { key: k, .. } if *k == key));
                 st.jobs.push(Job::Rate { key: key.clone(), hz, keep: false });
@@ -872,9 +907,9 @@ pub fn command(cmd: &str, arg: &str) -> Value {
         // the shortcut leaves this one on, or takes it along again
         "mon-stay" => {
             let Some(m) = &mon else { return err("no such monitor") };
-            st.file.stay_on.retain(|p| *p != m.pnp);
+            st.file.stay_on.retain(|p| *p != m.key);
             if q["on"] == json!(true) {
-                st.file.stay_on.push(m.pnp.clone());
+                st.file.stay_on.push(m.key.clone());
             }
             save(&st.file);
         }
@@ -958,6 +993,9 @@ mod tests {
         assert_eq!((at(&st, 0), at(&st, 1)), (60, 90));
         brighten(&mut st, "A", 100);
         assert_eq!((at(&st, 0), at(&st, 1)), (100, 100));
+        brighten(&mut st, "A", 50);
+        assert_eq!((at(&st, 0), at(&st, 1)), (50, 80), "the end of the scale does not eat the distance");
+        brighten(&mut st, "A", 100);
         st.file.link = false;
         brighten(&mut st, "B", 10);
         assert_eq!((at(&st, 0), at(&st, 1)), (100, 10));
@@ -995,6 +1033,20 @@ mod tests {
     fn a_refused_report_does_not_block_the_rest() {
         assert!(settled("204") && settled("400") && settled("413"));
         assert!(!settled("429") && !settled("500") && !settled("503") && !settled("000") && !settled(""));
+    }
+
+    #[test]
+    fn a_trial_goes_back_to_what_worked() {
+        let mut st = St { mons: vec![mon("A", 50)], ..St::default() };
+        let old = |st: &St| st.trial.as_ref().map(|t| t.1.clone());
+        st.try_out("A", Old::Input(15), Some(&Old::Input(17)));
+        st.try_out("A", Old::Input(17), Some(&Old::Input(18)));
+        assert_eq!(old(&st), Some(Old::Input(15)), "not the one tried in between");
+        st.try_out("A", Old::Input(18), Some(&Old::Input(15)));
+        assert_eq!(old(&st), None, "back by hand");
+        st.try_out("A", Old::Rate(175), Some(&Old::Rate(60)));
+        st.try_out("A", Old::Input(15), Some(&Old::Input(17)));
+        assert_eq!((old(&st), st.jobs.clone()), (Some(Old::Input(15)), vec![Job::Rate { key: "A".into(), hz: 175, keep: false }]), "the other one is not forgotten");
     }
 
     #[test]

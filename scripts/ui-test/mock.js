@@ -23,7 +23,7 @@
   };
   /* two monitors, as ml-recorder/src/monitors.rs answers */
   const choices = (o) => Object.entries(o).map(([v, name]) => ({ v: +v, name, own: false }));
-  const setting = (code, name, group, now, max, list = [], x = {}) => ({ code, name, group, choices: list, standard: code.length === 2, confirmed: false, long: false, now, max, tried: null, ...x });
+  const setting = (code, name, group, now, max, list = [], x = {}) => ({ code, name, group, choices: list, standard: code.length === 2, common: code.length === 2, confirmed: false, long: false, now, max, tried: null, ...x });
   const monitor = (key, name, rect, main, more = []) => ({ key, pnp: key, name, model: name, rect, main, deep: true, full: true, error: "", off: true, stays: false, hz: 60, rates: main ? [175, 144, 120, 60] : [60], hdr: main ? false : null, mode: "DC", cycle: [0, 3, 5], settings: [
     setting("10", "Brightness", "picture", main ? 50 : 70, 100), setting("12", "Contrast", "picture", 50, 100), setting("60", "Input source", "other", 15, 18, choices({ 15: "DisplayPort-1", 17: "HDMI-1" })),
     setting("DC", "Display mode", "picture", 0, 5, choices({ 0: "Standard", 3: "Movie", 5: "Game", 33: null })), ...more] });
@@ -34,7 +34,8 @@
   const monCmd = (name, q) => {
     const m = mon.monitors.find((x) => x.key === q.key), s = m && m.settings.find((x) => x.code === q.code);
     switch (name) {
-      case "mon-get": case "mon-full": case "mon-again": case "mon-off": break;
+      case "mon-full": mon.reads = (mon.reads || 0) + 1; break;
+      case "mon-get": case "mon-again": case "mon-off": break;
       case "mon-config": Object.assign(mon, q); break;
       case "mon-bright": { const b = m.settings[0], by = q.value - b.now; for (const x of mon.monitors) if (x === m || mon.link) x.settings[0].now = Math.max(0, Math.min(100, x.settings[0].now + by)); break; }
       case "mon-set": if (q.code === "60") mon.trial = { key: q.key, left: 15, what: "input", old: s.now }; s.now = q.value; break;
@@ -43,7 +44,7 @@
       case "mon-keep": { if (mon.trial.what === "away") { if (!q.keep) back(); mon.trial = null; break; } const o = mon.monitors.find((x) => x.key === mon.trial.key); if (!q.keep) { if (mon.trial.what === "hz") o.hz = mon.trial.old; else o.settings[2].now = mon.trial.old; } mon.trial = null; break; }
       case "mon-name": Object.assign(s.choices.find((c) => c.v === q.value), { name: q.name || null, own: !!q.name }); break;
       case "mon-away": mon.gone = m; mon.monitors = mon.monitors.filter((x) => x !== m); mon.idle = [{ path: "x#" + m.pnp, name: m.name }]; mon.trial = { key: q.key, left: 15, what: "away" }; break;
-      case "mon-back": back(); mon.trial = null; break;
+      case "mon-back": if (mon.refuseBack) { mon.refused = { key: q.path, code: "back", n: 1 }; break; } back(); mon.trial = null; break;
       case "mon-title": m.name = q.name || m.model; break;
       case "mon-cycle": m.cycle = q.values; break;
       case "mon-tried": s.tried = q.works; break;

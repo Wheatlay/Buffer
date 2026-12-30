@@ -97,6 +97,8 @@ const TESTS = {
     const now = () => __mock.mon.monitors.map((m) => m.settings[0].now), drag = async (i, v) => { const r = T.all("#v-mon .monbr input")[i]; r.value = v; r.dispatchEvent(new Event("input")); await T.sleep(200); };
     await T.keeps("#v-mon .moncard, #v-mon .chip, #v-mon input", "the page", () => drag(1, 40)); T.eq(now(), [60, 40], "both move by the same");
     T.eq(T.all("#v-mon .monnum").map((e) => e.textContent), ["60%", "40%"], "numbers");
+    T.ok(T.all("#v-mon .moncard").every((c) => c.textContent.includes(App.t("mon.s.mode"))), "every card has its picture modes");
+    T.ok(!T.q("#v-mon .monmore"), "Simple shows no nameless values");
     T.q("#v-mon .monopts .trow").click(); await T.sleep(150); await drag(0, 90); T.eq(now(), [90, 40], "one alone");
     __mock.wait = 60; for (const v of [10, 20, 30, 45]) { const r = T.all("#v-mon .monbr input")[1]; r.value = v; r.dispatchEvent(new Event("input")); }
     await T.until(() => now()[1] === 45, "the last value of a quick drag");
@@ -160,6 +162,21 @@ const TESTS = {
     T.btn("#v-mon .montrial", App.t("mon.back")).click(); await T.until(() => !T.q("#v-mon .monidle"), "back"); T.eq(cards(), 2, "both");
     await gone(); T.btn("#v-mon .montrial", App.t("mon.keep")).click(); await T.until(() => T.q("#v-mon .montrial").hidden, "kept"); T.ok(T.q("#v-mon .monidle"), "still away");
     T.btn("#v-mon .monidle", App.t("mon.connect")).click(); await T.until(() => !T.q("#v-mon .monidle"), "connected");
+  }],
+
+  "Monitors: with one monitor another input is asked first; a refused Connect can be tried again": [async () => {
+    const M = __mock.mon, gone = M.monitors.shift(), m = M.monitors[0], bar = () => T.q("#v-mon .montrial"); await T.go("mon");
+    T.btn("#v-mon .moncard", "HDMI-1").click(); await T.sleep(150); T.eq(m.settings[2].now, 15, "nothing was switched yet"); T.ok(!bar().hidden, "the question");
+    T.btn("#v-mon .montrial", App.t("common.cancel")).click(); T.ok(bar().hidden, "cancelled"); T.eq(m.settings[2].now, 15, "still the same");
+    T.btn("#v-mon .moncard", "HDMI-1").click(); T.btn("#v-mon .montrial", App.t("mon.switch")).click(); await T.until(() => m.settings[2].now === 17, "switched");
+    M.idle = [{ path: "x#1", name: gone.name }]; M.refuseBack = true; const b = await T.until(() => T.q("#v-mon .monidle .btn"), "the way back"); b.click(); T.ok(b.disabled, "busy");
+    await T.until(() => !b.disabled, "can be tried again");
+  }],
+
+  "Monitors: Advanced reads a monitor again after Look again, sliders get its own range": [async () => {
+    App.P.mon = { level: "adv", key: "DEM0001" }; const m = __mock.mon.monitors[1], c = m.settings[1]; m.full = false; Object.assign(c, { now: null, max: 0 }); __mock.mon.reads = 0; await T.go("mon");
+    const r = () => T.all("#v-mon .monset").find((x) => x.querySelector("b").textContent === App.t("mon.s.contrast")).querySelector("input"); T.ok(r().disabled, "nothing to drag before it is read"); T.eq(__mock.mon.reads, 1, "asked once");
+    Object.assign(c, { now: 128, max: 255 }); m.full = true; await T.until(() => !r().disabled, "read"); T.eq([r().max, r().value], ["255", "128"], "range"); T.ok(T.q("#v-mon .monadv .monbr"), "brightness is here too");
   }],
 
   "Right click: names on the Monitors page, never the browser's menu": [async () => {
