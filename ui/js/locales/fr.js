@@ -290,6 +290,7 @@ App.locales.fr = { name: "Français", tag: "fr-FR", ai: true, t: {
   "common.close": "Fermer",
   "rn.fail": "Renommage impossible : {err}",
   "common.dismiss": "Fermer",
+  "common.nameTaken": "Il y en a déjà un nommé {name}",
   "common.sure": "Sûr ?",
   "dev.badgeTip": "Version de développement lancée depuis le dossier source. Le Buffer installé est fermé pendant ce temps.",
   "hk.clear": "Retirer le raccourci",

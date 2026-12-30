@@ -221,7 +221,8 @@ pub fn own_presets() -> Vec<Preset> {
 }
 
 /// More than anybody steps through, and more lines than a screen is tall.
-const MAX_PRESETS: usize = 12;
+/// The page stops at 12; the rest is room for Buffer's own coming back beside them.
+const MAX_PRESETS: usize = 16;
 const MAX_LINES: usize = 16;
 
 #[derive(Serialize, Deserialize, Clone, PartialEq, Debug)]
@@ -270,9 +271,20 @@ impl Settings {
         self.active.checked_sub(1).and_then(|i| self.presets.get(i))
     }
 
-    /// The shortcut: off, then one preset after the other, then off again.
+    /// The shortcut: off, then one preset after the other, then off again. One without lines would look like a broken
+    /// overlay: it is passed over.
     pub fn next(&self) -> usize {
-        if self.active >= self.presets.len() { 0 } else { self.active + 1 }
+        (self.active + 1..=self.presets.len()).find(|i| !self.presets[i - 1].lines.is_empty()).unwrap_or(0)
+    }
+
+    /// Buffer's own presets as they were at first; the user's stay, after them. What is shown stays shown.
+    pub fn restore(&mut self) {
+        let shown = self.shown().map(|p| p.id.clone());
+        let mut all = own_presets();
+        let mine = std::mem::take(&mut self.presets).into_iter().filter(|p| all.iter().all(|o| o.id != p.id)).collect::<Vec<_>>();
+        all.extend(mine);
+        self.presets = all;
+        self.active = shown.and_then(|id| self.presets.iter().position(|p| p.id == id)).map_or(0, |i| i + 1);
     }
 }
 
@@ -288,6 +300,29 @@ mod tests {
         let seen: Vec<usize> = (0..6).map(|_| { s.active = s.next(); s.active }).collect();
         assert_eq!(seen, [1, 2, 3, 4, 0, 1]);
         assert_eq!(s.clone().sane(), s, "Buffer's own presets are already tidy");
+    }
+
+    #[test]
+    fn the_shortcut_passes_over_empty_presets() {
+        let mut s = Settings::default();
+        s.presets[1].lines.clear();
+        s.presets[3].lines.clear();
+        let seen: Vec<usize> = (0..4).map(|_| { s.active = s.next(); s.active }).collect();
+        assert_eq!(seen, [1, 3, 0, 1]);
+        s.presets.iter_mut().for_each(|p| p.lines.clear());
+        s.active = 0;
+        assert_eq!(s.next(), 0);
+    }
+
+    #[test]
+    fn restoring_ours_keeps_the_users() {
+        let mut s = Settings { active: 2, ..Settings::default() };
+        let mine = Preset { id: "c1".into(), name: "Mine".into(), lines: vec![Line::new(Kind::Ram, Draw::None, &[])], ..Preset::default() };
+        s.presets = vec![s.presets[3].clone(), mine.clone()];
+        s.presets[0].lines.clear();
+        s.restore();
+        assert_eq!(s.presets[..4], own_presets()[..]);
+        assert_eq!((s.presets.len(), s.active, s.shown()), (5, 5, Some(&mine)));
     }
 
     #[test]

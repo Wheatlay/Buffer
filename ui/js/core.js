@@ -304,7 +304,11 @@ const App = {};
         const inp = h("input", { class: "field", placeholder: o.placeholder, maxlength: 32, spellcheck: false });
         let done = false;
         const back = () => { if (!done) { done = true; inp.replaceWith(add); } };
-        inp.onkeydown = (e) => { const n = inp.value.trim(); if (e.key === "Enter" && n && !done) { done = true; inp.blur(); inp.disabled = true; o.onAdd(n); } if (e.key === "Escape") back(); };
+        inp.onkeydown = (e) => {
+          const n = inp.value.trim();
+          // the same name again would silently replace what is saved under it
+          if (e.key === "Enter" && n && !done && o.items.some((it) => String(it.name).toLowerCase() === n.toLowerCase())) { App.toast(App.t("common.nameTaken", { name: n }), "err"); inp.select(); return; }
+          if (e.key === "Enter" && n && !done) { done = true; inp.blur(); inp.disabled = true; o.onAdd(n); } if (e.key === "Escape") back(); };
         inp.onblur = () => { if (!inp.value.trim()) back(); };
         add.replaceWith(inp); inp.focus();
       } });

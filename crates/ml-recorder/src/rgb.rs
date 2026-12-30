@@ -112,7 +112,7 @@ fn file_path() -> PathBuf {
 
 impl File {
     fn load() -> File {
-        let mut f: File = std::fs::read(file_path()).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default();
+        let mut f: File = ml_core::store::load(&file_path());
         // Simple and Advanced are one scene now: the scene and every profile are turned into that form once
         f.scene.migrate();
         f.profiles.values_mut().for_each(Scene::migrate);
@@ -121,11 +121,7 @@ impl File {
 
     fn save(&mut self) -> Result<(), String> {
         self.version = 1;
-        let p = file_path();
-        std::fs::create_dir_all(p.parent().unwrap()).map_err(|e| e.to_string())?;
-        let tmp = p.with_extension("json.tmp");
-        std::fs::write(&tmp, serde_json::to_vec_pretty(self).map_err(|e| e.to_string())?).map_err(|e| e.to_string())?;
-        std::fs::rename(&tmp, &p).map_err(|e| e.to_string())
+        ml_core::store::save(&file_path(), self)
     }
 }
 

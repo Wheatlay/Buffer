@@ -231,19 +231,22 @@ impl Config {
             list.push(stem.to_string());
         }
         v["ignore_apps"] = serde_json::json!(list);
-        std::fs::write(&path, serde_json::to_vec_pretty(&v)?)?;
+        ml_core::store::write_atomic(&path, &serde_json::to_vec_pretty(&v)?)?;
         Ok(list)
     }
 
     /// Reads the config. A missing file yields defaults (and is written so it can be edited);
-    /// an unreadable one keeps the previous behaviour of falling back to defaults too.
+    /// of one with a bad entry the rest still counts, and a copy of it is kept.
     pub fn load() -> Config {
         let path = config_path();
         match std::fs::read(&path) {
             Ok(bytes) => {
                 let mut v: serde_json::Value = serde_json::from_slice(&bytes).unwrap_or_default();
                 migrate_quality(&mut v);
-                serde_json::from_value(v).unwrap_or_default()
+                serde_json::from_value(v.clone()).unwrap_or_else(|_| {
+                    ml_core::store::keep_broken(&path);
+                    ml_core::store::lenient(v)
+                })
             }
             Err(_) => {
                 let cfg = Config::default();

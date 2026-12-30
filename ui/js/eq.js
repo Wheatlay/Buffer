@@ -107,8 +107,9 @@
   /** Sends the whole state to the recorder (it writes eq.json + APO's file). During a drag it goes out at most every
    *  60 ms and never two at once, the newest state always wins. (A debounce would hold everything back until the mouse
    *  stops, so the sound would only change on release.) The promise resolves once nothing is left to send. */
+  let pushes = 0;
   function push(now = false) {
-    dirty = true;
+    dirty = true; pushes++;
     if (now) {
       clearTimeout(pushTimer); pushTimer = 0;
       return flush();
@@ -139,8 +140,8 @@
   let lastSeen = "", lastGame = "";
   async function sync() {
     if (!st || drag || busy() || S.view !== "eq" || document.hidden) return;
-    const r = await api.invoke("recorder_cmd", { cmd: "eq-get" }).catch(() => null);
-    if (!r || !r.ok || drag || busy()) return;
+    const before = pushes, r = await api.invoke("recorder_cmd", { cmd: "eq-get" }).catch(() => null);
+    if (!r || !r.ok || drag || busy() || before !== pushes) return;      // an edit came in between: the answer is older
     const raw = JSON.stringify(r.state);
     const gameRaw = JSON.stringify([r.game_stem, r.game_on, r.game_bands]);
     const gameChanged = gameRaw !== lastGame;
@@ -530,7 +531,12 @@
       },
       delTip: App.t("eq.delPreset"),
       onDelete: mine.some((p) => p.name === ch.preset) ? () => {
-        st.user_presets = st.user_presets.filter((p) => p.name !== ch.preset); ch.preset = ""; push(true); paintAll();
+        const gone = ch.preset;
+        st.user_presets = st.user_presets.filter((p) => p.name !== gone);
+        // whoever used it keeps the sound as their own EQ; a name left behind would bring the preset back with the next edit
+        for (const c of [...Object.values(st.outputs), st.mic]) if (c && c.preset === gone) c.preset = "";
+        for (const g of Object.keys(st.game_presets)) if (st.game_presets[g] === gone) delete st.game_presets[g];
+        push(true); paintAll();
       } : null,
       more: [
         edited ? icon("↺", App.t("eq.presetRestore"), async () => {

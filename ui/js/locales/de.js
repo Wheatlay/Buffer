@@ -290,6 +290,7 @@ App.locales.de = { name: "Deutsch", tag: "de-DE", ai: true, t: {
   "common.close": "Schließen",
   "rn.fail": "Umbenennen fehlgeschlagen: {err}",
   "common.dismiss": "Schließen",
+  "common.nameTaken": "Den Namen {name} gibt es schon",
   "common.sure": "Sicher?",
   "dev.badgeTip": "Entwicklungsversion aus dem Quellordner. Das installierte Buffer ist währenddessen geschlossen.",
   "hk.clear": "Kürzel entfernen",

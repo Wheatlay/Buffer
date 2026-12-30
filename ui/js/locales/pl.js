@@ -290,6 +290,7 @@ App.locales.pl = { name: "Polski", tag: "pl-PL", ai: false, t: {
   "common.close": "Zamknij",
   "rn.fail": "Nie udało się zmienić nazwy: {err}",
   "common.dismiss": "Zamknij",
+  "common.nameTaken": "Jest już coś o nazwie {name}",
   "common.sure": "Na pewno?",
   "dev.badgeTip": "Wersja deweloperska uruchomiona z folderu źródeł. Zainstalowany Buffer jest w tym czasie zamknięty.",
   "hk.clear": "Usuń skrót",

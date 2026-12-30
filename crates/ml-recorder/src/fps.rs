@@ -50,15 +50,11 @@ fn file() -> std::path::PathBuf {
 }
 
 fn save(s: &Settings) -> Result<(), String> {
-    let p = file();
-    std::fs::create_dir_all(p.parent().unwrap()).map_err(|e| e.to_string())?;
-    let tmp = p.with_extension("json.tmp");
-    std::fs::write(&tmp, serde_json::to_vec_pretty(s).map_err(|e| e.to_string())?).map_err(|e| e.to_string())?;
-    std::fs::rename(&tmp, &p).map_err(|e| e.to_string())
+    ml_core::store::save(&file(), s)
 }
 
 pub fn init(shared: Arc<Shared>) {
-    let set: Settings = std::fs::read(file()).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default();
+    let set: Settings = ml_core::store::load(&file());
     let hub = Arc::new(Hub { st: Mutex::new(St { set: set.sane(), ..St::default() }), cv: Condvar::new() });
     let h = hub.clone();
     thread::Builder::new().name("fps".into()).spawn(move || Worker::new(h, shared).run()).expect("spawn fps thread");
@@ -156,10 +152,10 @@ pub fn command(cmd: &str, arg: &str) -> Value {
             let mut st = h.st.lock().unwrap();
             let mut v = serde_json::to_value(&st.set).unwrap_or_default();
             match serde_json::from_str::<Value>(arg) {
-                // Buffer's own presets, as they were at first
                 Ok(Value::Object(patch)) if patch.contains_key("reset") => {
-                    v["presets"] = json!([]);
-                    v["active"] = json!(st.set.active.min(1));
+                    let mut s = st.set.clone();
+                    s.restore();
+                    v = serde_json::to_value(&s).unwrap_or_default();
                 }
                 Ok(Value::Object(patch)) => patch.into_iter().for_each(|(k, x)| v[k] = x),
                 _ => return err("not a settings object".into()),

@@ -290,6 +290,7 @@ App.locales.tr = { name: "Türkçe", tag: "tr-TR", ai: true, t: {
   "common.close": "Kapat",
   "rn.fail": "Yeniden adlandırılamadı: {err}",
   "common.dismiss": "Kapat",
+  "common.nameTaken": "{name} adında bir tane zaten var",
   "common.sure": "Emin misin?",
   "dev.badgeTip": "Kaynak klasöründen çalışan geliştirme sürümü. Kurulu Buffer bu sırada kapalıdır.",
   "hk.clear": "Kısayolu kaldır",

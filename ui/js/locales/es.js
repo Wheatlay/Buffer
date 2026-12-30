@@ -290,6 +290,7 @@ App.locales.es = { name: "Español", tag: "es-ES", ai: true, t: {
   "common.close": "Cerrar",
   "rn.fail": "No se pudo renombrar: {err}",
   "common.dismiss": "Cerrar",
+  "common.nameTaken": "Ya hay uno llamado {name}",
   "common.sure": "¿Seguro?",
   "dev.badgeTip": "Versión de desarrollo ejecutada desde la carpeta de código. El Buffer instalado está cerrado mientras tanto.",
   "hk.clear": "Quitar atajo",

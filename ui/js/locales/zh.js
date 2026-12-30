@@ -290,6 +290,7 @@ App.locales.zh = { name: "简体中文", tag: "zh-CN", ai: true, t: {
   "common.close": "关闭",
   "rn.fail": "无法重命名：{err}",
   "common.dismiss": "关闭",
+  "common.nameTaken": "已有名为 {name} 的项目",
   "common.sure": "确定吗？",
   "dev.badgeTip": "从源码文件夹运行的开发版本。此时已安装的 Buffer 处于关闭状态。",
   "hk.clear": "清除快捷键",

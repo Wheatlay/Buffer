@@ -486,7 +486,10 @@
   const selDev = () => S.devices.find((d) => d.id === S.sel);
 
   function mark(k) { if (k) D[k] = true; else D.view = D.geom = D.fx = true; wake(); }
+  /** the offered "Undo" goes with the next change: it puts everything back and would take that one away too */
+  let offer = null;
   function persist() {
+    if (offer && performance.now() - offer.at > 400) { offer.el.remove(); offer = null; }
     mark();
     clearTimeout(saveT); saveT = setTimeout(save, 300);
   }
@@ -604,7 +607,8 @@
   /** a toast that says what happened, with "Undo" putting the snapshot back (Ctrl+Z does the same) */
   function undoable(msg, snap) {
     pushUndo(snap);
-    App.toast(msg, "", { label: App.t("ra.undo"), run: () => { const i = UNDO.lastIndexOf(snap); if (i >= 0) UNDO.splice(i, 1); applySnap(snap); } });
+    const el = App.toast(msg, "", { label: App.t("ra.undo"), run: () => { const i = UNDO.lastIndexOf(snap); if (i >= 0) UNDO.splice(i, 1); applySnap(snap); } });
+    offer = { el, at: performance.now() };
   }
 
   /** Negative speeds are gone (the direction arrow turns an effect): a layer saved with one now runs forward, turned the

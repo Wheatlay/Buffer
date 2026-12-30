@@ -658,7 +658,11 @@ fn switch_mic(shared: &session::Shared) {
                 shared.popup_with_sound(Event::Game, crate::win::Sound::Game, crate::lang::t("pop.mic"), name);
             }
         }
-        Err(e) => session::log(&format!("mic switch: {e}")),
+        Err(e) => {
+            session::log(&format!("mic switch: {e}"));
+            // a shortcut that does nothing looks broken: say why
+            shared.popup(Event::GameWarn, crate::lang::t("pop.output_none"), crate::lang::t("pop.mic_none_sub"));
+        }
     }
 }
 

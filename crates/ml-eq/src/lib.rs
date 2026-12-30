@@ -109,10 +109,7 @@ impl EqState {
 
     pub fn load() -> Self {
         migrate_legacy_eq(&appdata());
-        std::fs::read_to_string(Self::path())
-            .ok()
-            .and_then(|s| serde_json::from_str(&s).ok())
-            .unwrap_or_default()
+        ml_core::store::load(&Self::path())
     }
 
     pub fn save(&self) -> std::io::Result<()> {
@@ -184,14 +181,7 @@ pub fn migrate_legacy_eq(base: &Path) {
     let _ = std::fs::remove_dir(&old);
 }
 
-pub fn write_atomic(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
-    if let Some(dir) = path.parent() {
-        std::fs::create_dir_all(dir)?;
-    }
-    let tmp = path.with_extension("tmp");
-    std::fs::write(&tmp, bytes)?;
-    std::fs::rename(&tmp, path)
-}
+pub use ml_core::store::write_atomic;
 
 /// `{0.0.0.00000000}.{guid}` -> `{guid}`, the form APO's `Device:` matches on (measured).
 pub fn device_guid(id: &str) -> &str {

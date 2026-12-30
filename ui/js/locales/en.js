@@ -290,6 +290,7 @@ App.locales.en = { name: "English", tag: "en-US", ai: true, t: {
   "common.close": "Close",
   "rn.fail": "Couldn't rename: {err}",
   "common.dismiss": "Dismiss",
+  "common.nameTaken": "There is already one called {name}",
   "common.sure": "Sure?",
   "dev.badgeTip": "Development build running from the source folder. Your installed Buffer is closed meanwhile.",
   "hk.clear": "Clear shortcut",

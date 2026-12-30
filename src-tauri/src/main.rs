@@ -532,21 +532,20 @@ fn delete_clips(paths: Vec<String>) -> Result<usize, String> {
 
 // ───────────────────────── persisted UI state ─────────────────────────
 
+/// A settings file as it is; `{}` without one. One that cannot be read is kept as a copy before anything writes over it.
+fn object_in(name: &str) -> serde_json::Value {
+    let v: serde_json::Value = ml_core::store::load(&data_dir().join(name));
+    if v.is_object() { v } else { serde_json::json!({}) }
+}
+
 #[tauri::command]
 fn load_state() -> serde_json::Value {
-    fs::read(data_dir().join("app-state.json"))
-        .ok()
-        .and_then(|b| serde_json::from_slice(&b).ok())
-        .unwrap_or_else(|| serde_json::json!({}))
+    object_in("app-state.json")
 }
 
 #[tauri::command]
 fn save_state(state: serde_json::Value) -> Result<(), String> {
-    let dir = data_dir();
-    fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
-    let tmp = dir.join("app-state.json.tmp");
-    fs::write(&tmp, serde_json::to_vec(&state).map_err(|e| e.to_string())?).map_err(|e| e.to_string())?;
-    fs::rename(&tmp, dir.join("app-state.json")).map_err(|e| e.to_string())
+    ml_core::store::save(&data_dir().join("app-state.json"), &state)
 }
 
 // ───────────────────────── tools & recorder ─────────────────────────
@@ -689,18 +688,12 @@ fn recorder_launch() -> Result<(), String> {
 
 #[tauri::command]
 fn recorder_config() -> serde_json::Value {
-    fs::read(data_dir().join("recorder.json"))
-        .ok()
-        .and_then(|b| serde_json::from_slice(&b).ok())
-        .unwrap_or_else(|| serde_json::json!({}))
+    object_in("recorder.json")
 }
 
 #[tauri::command]
 fn set_recorder_config(config: serde_json::Value) -> Result<(), String> {
-    let dir = data_dir();
-    fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
-    fs::write(dir.join("recorder.json"), serde_json::to_vec_pretty(&config).map_err(|e| e.to_string())?)
-        .map_err(|e| e.to_string())
+    ml_core::store::save(&data_dir().join("recorder.json"), &config)
 }
 
 #[tauri::command]

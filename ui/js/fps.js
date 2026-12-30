@@ -91,6 +91,7 @@ App.Fps = (function () {
         built = now;
         cards = [presetCard(0), ...presets().map((_, i) => presetCard(i + 1))];
         el.replaceChildren(...cards);
+        el.classList.toggle("few", cards.length < 4);         // two cards must not fill the whole page
       }
       cards.forEach((c) => c.paint());
     };
@@ -126,7 +127,13 @@ App.Fps = (function () {
   const undoTo = () => { const { presets: all, active } = set(); return { label: App.t("ra.undo"), run: () => change({ presets: all, active }) }; };
 
   function removePreset(i) {
-    const all = presets(), n = all.filter((_, k) => k !== i), a = set().active, undo = undoTo();
+    const all = presets(), n = all.filter((_, k) => k !== i), a = set().active;
+    // only this one comes back: what was changed in the meantime stays
+    const undo = { label: App.t("ra.undo"), run: () => {
+      const now = [...presets()], at = Math.min(i, now.length), on = set().active;
+      now.splice(at, 0, all[i]);
+      change({ presets: now, active: a === i + 1 ? at + 1 : on > at ? on + 1 : on });
+    } };
     change({ presets: n, active: a > i + 1 || a > n.length ? a - 1 : a });
     App.toast(App.t("fps.gone", { name: name(all[i], i) }), "", undo);
   }
@@ -192,7 +199,9 @@ App.Fps = (function () {
   function editor() {
     const nm = h("input", { class: "field", maxlength: 24, spellcheck: false, "aria-label": App.t("fps.name"), title: App.t("fps.name"),
       onKeydown: (e) => { if (e.key === "Enter") nm.blur(); if (e.key === "Escape") { nm.value = name(presets()[edit], edit); nm.blur(); } },
-      onBlur: () => { const v = nm.value.trim(), p = presets()[edit]; if (p && v && v !== name(p, edit)) editPreset({ name: v }); else paintName(); } });
+      // the shortcut may have gone on to another preset while somebody typed: the name belongs to the one it was typed for
+      onFocus: () => { nm.owner = (presets()[edit] || {}).id; },
+      onBlur: () => { const v = nm.value.trim(), all = presets(), i = all.findIndex((p) => p.id === nm.owner); if (i >= 0 && v && v !== name(all[i], i)) change({ presets: all.map((p, k) => (k === i ? { ...p, name: v } : p)) }); else paintName(); } });
     const paintName = () => { const p = presets()[edit]; if (p && document.activeElement !== nm) nm.value = name(p, edit); };
     const shape = choice([["card", App.t("fps.shape.card")], ["bar", App.t("fps.shape.bar")]], () => (presets()[edit] || {}).shape, (v) => editPreset({ shape: v }), App.t("fps.shape"));
     shape.title = App.t("fps.shape");
@@ -299,9 +308,10 @@ App.Fps = (function () {
 
   async function poll() {
     if (S.view !== "fps") return stop();
+    const before = asked;
     try {
       const n = await call("fps-status");
-      if (S.view !== "fps" || waiting) return;                 // a click is on its way: its answer is newer
+      if (S.view !== "fps" || waiting || before !== asked) return;   // a click came in between: its answer is newer
       const gate = !n.settings.enabled || !n.installed;
       st = n;
       if (gate) return render();

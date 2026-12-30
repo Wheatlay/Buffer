@@ -92,7 +92,10 @@
   /** pending changes are sent 250 ms after the last one */
   let dirty = false;
   function commit() {
+    const offer = undoEl;
     detach();
+    // Undo puts the whole setup back: after a further change it would take that away too
+    if (offer && offer === undoEl) { offer.remove(); undoEl = null; }
     dirty = true; edits++;
     clearTimeout(saveT);
     saveT = setTimeout(() => flush().catch(toast), 250);
@@ -102,11 +105,13 @@
     clearTimeout(saveT);
     if (!dirty || !setup) return;
     dirty = false;
-    try { await api.invoke("fans_setup_set", { setup }); } catch (e) { dirty = true; throw e; }
+    try { await api.invoke("fans_setup_set", { setup }); edits++; } catch (e) { dirty = true; throw e; }      // a status asked for before this is older
   }
   /** a change that replaces the user's own work: one click brings the setup back as it was */
-  function undoable(msg, prev) {
-    App.toast(msg, "ok", { label: App.t("ra.undo"), run: () => { adopt(prev); commit(); if (S.view === "fans" && page.querySelector(".fans")) draw(); } });
+  let undoEl = null;
+  function undoable(msg, prev, stays = false) {
+    const el = App.toast(msg, "ok", { label: App.t("ra.undo"), run: () => { adopt(prev); commit(); if (S.view === "fans" && page.querySelector(".fans")) draw(); } });
+    undoEl = stays ? null : el;
   }
   /** curves of a mode are named by the recorder in English: shown in the user's language */
   const curveName = (c) => (setup.preset && c.id.startsWith("preset:") ? App.t("fans.m." + setup.preset) + " · " + App.t("fans.g." + c.id.slice(7)) : c.name);
@@ -127,7 +132,7 @@
     const names = setup.curves.filter((c) => c.id.startsWith("preset:")).map((c) => [c, curveName(c)]);
     delete setup.preset; setup.own = {}; base = null;
     names.forEach(([c, n]) => { c.name = n; });
-    undoable(App.t("fans.nowOwn", { name }), prev);
+    undoable(App.t("fans.nowOwn", { name }), prev, true);          // the way back to the mode: stays while a slider is dragged on
     if (App.FansAdv.modeChanged) App.FansAdv.modeChanged();
   }
   /** what the recorder changed on its own: the shortcut switched the mode, or a mode's curves were made again */

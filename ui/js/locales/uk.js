@@ -290,6 +290,7 @@ App.locales.uk = { name: "Українська", tag: "uk-UA", ai: true, t: {
   "common.close": "Закрити",
   "rn.fail": "Не вдалося перейменувати: {err}",
   "common.dismiss": "Закрити",
+  "common.nameTaken": "Назва {name} уже зайнята",
   "common.sure": "Точно?",
   "dev.badgeTip": "Версія для розробки, запущена з теки з кодом. Встановлений Buffer тим часом закрито.",
   "hk.clear": "Прибрати скорочення",

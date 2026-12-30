@@ -50,7 +50,7 @@ Favourites/exports/settings persist in `%APPDATA%\moments-lite\app-state.json`.
 
 ## Distribution
 - `build-installer.ps1` fetches a checksum-verified static ffmpeg (vendor/, not committed), builds the recorder and app,
-  and produces a ~9 MB NSIS installer: per-user, no questions asked, ffmpeg + recorder inside, app opens its first-run
+  and produces a ~18 MB NSIS installer (about 7.5 MB of it the fan / FPS helper): per-user, no questions asked, ffmpeg + recorder inside, app opens its first-run
   wizard when done. Custom template: `src-tauri/windows/installer.nsi` (forced passive mode + auto-launch).
 - ffmpeg is our own trimmed build of FFmpeg 9.0.2 (~18 MB; `scripts/build-ffmpeg-min.sh`, MSYS2), published as the
   `ffmpeg-9.0.2-min-1` release and pinned by SHA-256 in `scripts/fetch-ffmpeg.ps1`. `fetch-ffmpeg.ps1 -Essentials` falls
@@ -376,6 +376,11 @@ scan bars, the animated logo, the tokens. Read it before adding a screen.
 - Share code `BUF-FAN1.` carries curves and Mix sensors only (control ids are hardware); a pasted code is clamped and its sensors checked.
 - Measured on the dev PC (NCT6797D + RTX 3090): see FANS-SPEC.md "Verified". Not verified: AMD/Intel GPUs, other boards, AIO coolers.
 
+## Settings files
+All of them go through `ml_core::store` (`load`, `save`, `write_atomic`): written to a temporary file and renamed; a bad entry costs that entry, and the unreadable
+file stays as `<name>.broken.json`. Never `fs::write` a settings file or read one with `unwrap_or_default()`: the next save would wipe what the user had.
+An "Undo" that puts a whole snapshot back must go away with the next change. Deleting something named (preset, profile) clears every reference to it.
+
 ## FPS page (overlay, opt-in; 30.12.2026)
 Live overlay only, on purpose: no reports, no recording of numbers.
 - **Measuring** (`helpers/fans/Etw.cs`): nothing goes into the game. The elevated helper opens one real-time ETW session
@@ -394,7 +399,7 @@ Live overlay only, on purpose: no reports, no recording of numbers.
   slowest frame) or FPS (average, a hitch marks how low it fell). Works with recording off (`recording_on`), not with the recorder closed.
 - **Presets** (`ml-fps/src/model.rs`): `presets: [{id, name, shape, lines}]`, `active` (0 = off). A line = `kind` + the numbers it shows + how it is drawn
   (numbers / meter / graph `of` load, temp, clock or power). Buffer's own four have an empty name and are named by id in the user's language; `fps-set {"reset":true}`
-  brings them back. The shortcut goes through all of them. `sane()` tidies whatever comes in, so the page may send rough lines.
+  brings them back and keeps the user's. The shortcut passes over presets without lines. The shortcut goes through all of them. `sane()` tidies whatever comes in, so the page may send rough lines.
 - **Calculated**: 0.1% low (90 s), average (since the game was first watched, without pauses), stutters per minute (a frame over 1.8x the ones before it, runs count once),
   pacing (mean difference of neighbouring frames, 10 s), limit (GPU >= 94%, else busiest core >= 90%, else none; mean of 4 s, an estimate), FPS per watt
   (GPU + CPU package). NOT done: Gamers Nexus' animation error and GPU Busy (need PresentMon's display and queue tracking).
@@ -403,6 +408,7 @@ Live overlay only, on purpose: no reports, no recording of numbers.
 - **Sensors**: GPU load = the larger of the driver's and Windows' number; VRAM includes what spilled into system memory (so it can pass the
   total). Power limit of the processor: `helpers/fans/CpuLimit.cs` asks LibreHardwareMonitor's non-public readers (Ryzen power table, checked against the
   measured package power; Intel MSR 0x610, NOT tested on hardware). Unknown = no percentage. 5800X3D: 142 W.
+- Words in the overlay itself (Limit, Stutters, Pacing, Efficiency, none) are English in every language, like "1% low"; the page explains them translated.
 - **Window** (`fps/card.rs`): click-through layered window, `WDA_EXCLUDEFROMCAPTURE` unless "Show it in clips" (checked with the
   recorder's own capture, gfxcapture: not one pixel of it). The page gets its pictures from the same code (`fps-picture`).
   Letters are drawn four times as large and averaged down; one test lays out every choice of numbers and 4000 mixed presets in both shapes and checks that nothing overlaps.

@@ -141,14 +141,11 @@ fn pins_path() -> std::path::PathBuf {
 }
 
 pub fn pins() -> Vec<Pin> {
-    std::fs::read(pins_path()).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default()
+    ml_core::store::load(&pins_path())
 }
 
 fn save_pins(p: &[Pin]) {
-    let _ = std::fs::create_dir_all(crate::config::data_dir());
-    if let Ok(b) = serde_json::to_vec_pretty(p) {
-        let _ = std::fs::write(pins_path(), b);
-    }
+    let _ = ml_core::store::save(&pins_path(), &p);
 }
 
 static LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());

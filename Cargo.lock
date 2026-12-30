@@ -2327,6 +2327,7 @@ name = "ml-eq"
 version = "0.5.0"
 dependencies = [
  "flate2",
+ "ml-core",
  "serde",
  "serde_json",
  "windows-sys 0.59.0",

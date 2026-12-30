@@ -290,6 +290,7 @@ App.locales.ja = { name: "日本語", tag: "ja-JP", ai: true, t: {
   "common.close": "閉じる",
   "rn.fail": "名前を変更できませんでした: {err}",
   "common.dismiss": "閉じる",
+  "common.nameTaken": "{name} という名前はすでにあります",
   "common.sure": "本当に?",
   "dev.badgeTip": "ソースフォルダーから実行している開発版です。インストール済みの Buffer はその間閉じられています。",
   "hk.clear": "ショートカットを削除",
