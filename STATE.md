@@ -381,6 +381,20 @@ All of them go through `ml_core::store` (`load`, `save`, `write_atomic`): writte
 file stays as `<name>.broken.json`. Never `fs::write` a settings file or read one with `unwrap_or_default()`: the next save would wipe what the user had.
 An "Undo" that puts a whole snapshot back must go away with the next change. Deleting something named (preset, profile) clears every reference to it.
 
+## Monitors page (opt-in; 30.12.2026)
+- **`crates/ml-monitors`**: talks DDC/CI over the video cable. Standard one-byte codes through Windows (dxva2, any GPU); makers' longer codes (`E2A035`) need raw
+  access, so far only NVIDIA (`nvapi.rs`, matched to the monitor by its EDID; two identical EDIDs = none, never a guess). AMD (ADL) and Intel (IGCL) are written
+  in the tool of monitor-vcp-codes but untested, so not here. A value takes ~50 ms, a list of codes 1-6 s (kept in `monitors.json`, per model).
+- **No scanning**: only codes the monitor lists itself AND `data/db.json` names are offered. The database comes from github.com/Wheatlay/monitor-vcp-codes (CC0):
+  `node scripts/build-monitor-db.js <repo>`. Factory resets, read-only and packed codes are left out there; a test checks it.
+- **Recorder** (`monitors.rs`, thread "monitors"; `mon-*` commands, each answers with the whole state): newest wish per setting wins, a value is read back 250 ms later
+  (`refused` when the monitor kept its own, common in HDR). A picture mode has its own brightness and colours: all are read again after a switch. Another input goes back
+  after 15 s unless kept. Shortcuts: brighter, darker, next mode, off.
+- **Off** = 05 ("as its power button"), else 04. 04 is a sleep: the Dell U2312HM left the desktop, came back and woke by itself within seconds.
+- **Untested settings**: the makers' codes say "untested" until somebody saw them work on that model; after the first use the row asks. Answers and names for
+  unnamed modes stay in `monitors.json`. Sharing them is one full-window question; it is not asked while `SHARE_URL` is empty (no receiver yet).
+- Tested on: Philips 34M2C8600 and Dell U2312HM, RTX 3090, DisplayPort. Not tested: AMD, Intel, USB-C, HDMI, docks, two identical monitors, HDR.
+
 ## FPS page (overlay, opt-in; 30.12.2026)
 Live overlay only, on purpose: no reports, no recording of numbers.
 - **Measuring** (`helpers/fans/Etw.cs`): nothing goes into the game. The elevated helper opens one real-time ETW session

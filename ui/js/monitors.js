@@ -1,0 +1,308 @@
+"use strict";
+/* Monitors page: brightness, picture mode, input and off for every monitor; Advanced: everything else the monitor offers.
+   The recorder talks to the monitors (ml-recorder/src/monitors.rs) and answers every `mon-` command with the whole state.
+   What a setting is called comes from the open database monitor-vcp-codes; one nobody has seen working on this model says
+   "untested", and after its first use the page asks whether it did what it says. */
+
+App.Mon = (function () {
+  const { h, S, api } = App;
+  const GROUPS = ["picture", "game", "oled", "lights", "usb", "audio", "other"];
+  // shown on the cards already, or not a setting of the picture on the desk
+  const MAIN = ["10"];
+  // names of the standard's codes in the user's language; the makers' own keep the names of their menus
+  const OWN = { 10: "bright", 12: "contrast", 14: "colour", 60: "input", 62: "volume", 72: "gamma", 87: "sharp", "8D": "mute", DC: "mode" };
+  const KEYS = { bright_up_hotkey: "Ctrl+Alt+PgUp", bright_down_hotkey: "Ctrl+Alt+PgDn", mon_mode_hotkey: "Ctrl+Alt+Home", mon_off_hotkey: "Ctrl+Alt+End" };
+  let page = null, st = {}, timer = 0, repaint = () => {}, asked = 0, waiting = 0, told = "", lastKey = "";
+  const probing = {};                       // "key/code": an untested setting was just used, its row asks whether it worked
+
+  const call = async (cmd, args) => {
+    const r = await api.invoke("recorder_cmd", { cmd: args ? `${cmd} ${JSON.stringify(args)}` : cmd });
+    if (r && r.ok === false) throw new Error(r.error || cmd);
+    return r;
+  };
+  const toast = (e) => App.toast(App.t("err.ui", { err: String((e && e.message) || e) }), "err");
+  const pref = () => (App.P.mon ||= { level: "simple" });
+  const mon = (key) => (st.monitors || []).find((m) => m.key === key);
+  const of = (key, code) => mon(key)?.settings.find((s) => s.code === code);
+  const pct = (s) => (s && s.now != null ? Math.round(s.now * 100 / (s.max || 100)) : 0);
+  const label = (s) => (OWN[s.code] ? App.t("mon.s." + OWN[s.code]) : s.name);
+  /** what a value is called: its name, On / Off for a plain switch, else its number */
+  const named = (s, c) => c.name || (s.choices.length === 2 && s.choices.every((x) => !x.name && x.v < 2) ? App.t(c.v ? "mon.onV" : "mon.offV") : App.t("mon.nr", { n: c.v }));
+
+  /** Sends a wish; the newest answer wins, and an answer never undoes a click made after it was asked for. */
+  async function send(cmd, args) {
+    const mine = ++asked;
+    waiting++;
+    try { const r = await call(cmd, args); if (mine === asked) { st = r; repaint(); } } catch (e) { toast(e); }
+    waiting--;
+  }
+  /** one value per monitor and setting on its way; while a slider moves only the last one is sent next */
+  const lanes = new Map();
+  async function set(key, code, value) {
+    const lane = key + "/" + code, s = of(key, code);
+    if (s) s.now = value;
+    if (s && !s.standard && !s.confirmed && s.tried == null && !s.long) probing[lane] = true;
+    repaint();
+    if (lanes.has(lane)) { lanes.set(lane, value); return; }
+    lanes.set(lane, null);
+    for (let v = value; v != null; v = lanes.get(lane)) { lanes.set(lane, null); await send("mon-set", { key, code, value: v }); }
+    lanes.delete(lane);
+  }
+  let brightTo = null, brightBusy = false;
+  async function bright(key, to) {
+    // the linked ones move on the screen right away too, each as far as the one that is dragged
+    const s = of(key, "10"), by = to - pct(s);
+    for (const m of st.monitors) { const o = of(m.key, "10"); if (o && o.now != null && (m.key === key || st.link)) o.now = Math.round(Math.max(0, Math.min(100, pct(o) + by)) * (o.max || 100) / 100); }
+    repaint();
+    brightTo = { key, value: to };
+    if (brightBusy) return;
+    brightBusy = true;
+    while (brightTo) { const a = brightTo; brightTo = null; await send("mon-bright", a); }
+    brightBusy = false;
+  }
+
+  /* ───── parts ───── */
+
+  const range = (get, max, on, name) => {
+    const el = h("input", { type: "range", class: "rline", min: 0, max, step: 1, "aria-label": name, onInput: () => on(+el.value),
+      onWheel: (e) => { e.preventDefault(); const step = max / 20, v = Math.max(0, Math.min(max, (Math.round(+el.value / step) + (e.deltaY < 0 ? 1 : -1)) * step)); on(Math.round(v)); } });
+    el.paint = () => { const v = get(); if (document.activeElement !== el || !el.matches(":active")) el.value = v; el.style.setProperty("--p", v * 100 / (max || 1) + "%"); };
+    return el;
+  };
+  /** the values as chips; `only` = which of them to show */
+  const chips = (key, code, only) => {
+    const s = of(key, code), list = s.choices.filter((c) => !only || only(c));
+    const el = h("div", { class: "monchips", role: "radiogroup", "aria-label": label(s) }, list.map((c) => h("button", { class: "chip", role: "radio", onClick: () => (code === "60" ? input(key, c) : set(key, code, c.v)) })));
+    el.paint = () => { const now = of(key, code); if (now) [...el.children].forEach((b, i) => { const c = now.choices.find((x) => x.v === list[i].v), on = now.now === c.v; b.textContent = named(now, c); b.classList.toggle("on", on); b.classList.toggle("blank", !c.name && !on); b.setAttribute("aria-checked", on); }); };
+    return el;
+  };
+  const input = (key, c) => { if (of(key, "60").now !== c.v) set(key, "60", c.v); };
+
+  const off = (key, cls) => h("button", { class: "btn " + (cls || ""), text: "⏻ " + App.t("mon.off"), title: App.t("mon.offTip"), onClick: () => send("mon-off", { key }) });
+
+  /** A monitor as it stands on the desk, as bright as it is set. */
+  function screen(m) {
+    const [l, t, r, b] = m.rect, tall = b - t > r - l, wide = (r - l) / (b - t) > 2;
+    const glass = h("i"), el = h("div", { class: "monpic" + (tall ? " tall" : wide ? " wide" : ""), "aria-hidden": "true" }, glass, h("s"));
+    el.paint = () => { glass.style.setProperty("--b", (0.08 + 0.92 * pct(of(m.key, "10")) / 100).toFixed(2)); };
+    return el;
+  }
+
+  function card(m) {
+    const paints = [], put = (x) => { if (x) paints.push(x); return x; };
+    const s = of(m.key, "10");
+    const num = h("b", { class: "mono monnum" }), pic = put(screen(m));
+    num.paint = () => { num.textContent = pct(of(m.key, "10")) + "%"; };
+    const mode = m.mode && of(m.key, m.mode), inp = of(m.key, "60");
+    const known = mode ? mode.choices.filter((c) => c.name).length : 0;
+    // the shortcut's modes are the ones the user cares about
+    const modes = known ? put(chips(m.key, m.mode, (c) => m.cycle.includes(c.v))) : null;
+    const inputs = inp && inp.choices.some((c) => c.name) ? put(chips(m.key, "60", (c) => c.name)) : null;
+    const el = h("section", { class: "card2 moncard", "aria-label": m.name },
+      h("div", { class: "monhd" }, pic, h("div", null, h("b", { text: m.name }), h("span", { class: "muted", text: m.main ? App.t("mon.main") : "" })), h("span", { class: "sp" }), m.off ? off(m.key) : null),
+      s && s.now != null
+        ? h("div", { class: "monbr" }, put(range(() => pct(of(m.key, "10")), 100, (v) => bright(m.key, v), App.t("mon.s.bright"))), put(num))
+        : h("p", { class: "muted monno", text: App.t("mon.silent"), title: App.t("mon.silentTip") }),
+      modes ? h("div", { class: "monrow" }, h("span", { class: "lb", text: App.t("mon.s.mode") }), modes) : null,
+      inputs ? h("div", { class: "monrow" }, h("span", { class: "lb", text: App.t("mon.s.input") }), inputs) : null);
+    el.paint = () => paints.forEach((p) => p.paint());
+    return el;
+  }
+
+  /** what belongs to all monitors: moving together, the shortcuts */
+  function options(adv) {
+    const link = st.monitors.length > 1 ? h("div", { class: "trow", title: App.t("mon.linkTip"), onClick: () => send("mon-config", { link: !st.link }) }, h("div", null, h("div", { class: "tt", text: App.t("mon.link") })), h("span", { class: "toggle lg" })) : null;
+    const step = adv ? App.ui.segc([[5, "5%"], [10, "10%"], [20, "20%"]], st.step, (v) => send("mon-config", { step: v })) : null;
+    const stay = adv && st.monitors.length > 1 ? h("div", { class: "monchips" }, st.monitors.map((m) => h("button", { class: "chip", text: m.name, onClick: () => send("mon-stay", { key: m.key, on: !mon(m.key).stays }) }))) : null;
+    const keys = h("div");
+    App.RecUI.ensureLoaded().then(() => {
+      const c = App.RecUI.cfg();
+      keys.append(...[["mon.keyUp", "bright_up_hotkey"], ["mon.keyDown", "bright_down_hotkey"], ["mon.keyMode", "mon_mode_hotkey"], ["mon.keyOff", "mon_off_hotkey"]].map(([t, k], i) => App.RecUI.shortcutRow(t, t + "Tip", c[k], i === 0)));
+    }).catch(() => {});
+    const el = h("div", { class: "card2 sopts fpsopts monopts" }, link, step ? App.ui.srow(App.t("mon.step"), step) : null, stay ? App.ui.srow(App.t("mon.stay"), stay) : null, keys);
+    el.paint = () => {
+      if (link) link.lastChild.classList.toggle("on", !!st.link);
+      if (step) [...step.children].forEach((b, i) => b.classList.toggle("on", [5, 10, 20][i] === st.step));
+      if (stay) [...stay.children].forEach((b, i) => { const on = !(st.monitors[i] || {}).stays; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); });
+    };
+    return el;
+  }
+
+  /** "keep this input?": it goes back by itself, or somebody could lose the picture for good */
+  function trial() {
+    const text = h("span"), el = h("div", { class: "montrial", role: "alert", hidden: true }, text, h("span", { class: "sp" }),
+      h("button", { class: "btn acc", text: App.t("mon.keep"), onClick: () => send("mon-keep", { keep: true }) }),
+      h("button", { class: "btn", text: App.t("mon.back"), onClick: () => send("mon-keep", { keep: false }) }));
+    el.paint = () => { el.hidden = !st.trial; if (st.trial) text.textContent = App.t("mon.keepQ", { n: st.trial.left }); };
+    return el;
+  }
+
+  /* ───── Advanced ───── */
+
+  /** Asks how a value looked, once; the answer stays on this PC unless the user shares (see `share`). */
+  async function answer(key, s, works) {
+    delete probing[key + "/" + s.code];
+    await send("mon-tried", { key, code: s.code, works });
+    if (works && st.can_share && st.share == null) share();
+  }
+
+  function row(m, code) {
+    const s = of(m.key, code), paints = [], put = (x) => { paints.push(x); return x; };
+    const tag = h("span", { class: "chip montag" }), num = h("span", { class: "mono" });
+    let ctl;
+    if (s.long) {
+      const start = s.choices.find((c) => c.v === 1);
+      ctl = start ? App.ui.sure(App.t("mon.start"), App.t("mon.longTip"), async (b) => { await send("mon-set", { key: m.key, code, value: 1 }); b.disabled = false; }) : null;
+    } else if (!s.choices.length) {
+      ctl = h("div", { class: "pathrow" }, put(range(() => of(m.key, code)?.now || 0, s.max || 100, (v) => set(m.key, code, v), label(s))), num);
+    } else if (s.choices.length > 24) {
+      // a list this long is what the maker knows, not what this model has
+      const sel = h("select", { class: "field", "aria-label": label(s), onChange: () => set(m.key, code, +sel.value) }, s.choices.map((c) => h("option", { value: c.v, text: named(s, c) })));
+      sel.paint = () => { if (document.activeElement !== sel) sel.value = String(of(m.key, code)?.now ?? ""); };
+      ctl = put(sel);
+    } else ctl = put(chips(m.key, code));
+    // a name for the value that is on now: many menus have modes no list describes
+    const blank = () => { const n = of(m.key, code), c = n && n.choices.find((x) => x.v === n.now); return c && (!c.name || c.own) ? c : null; };
+    const pen = s.choices.length > 2 && !s.long ? h("button", { class: "fico", text: "✎", title: App.t("mon.nameTip"), "aria-label": App.t("mon.nameTip"), onClick: () => {
+      const c = blank(); if (!c) return;
+      const inp = h("input", { class: "field", maxlength: 24, spellcheck: false, placeholder: App.t("mon.namePh"), value: c.own ? c.name : "" });
+      let done = false;
+      const end = (save) => { if (done) return; done = true; const v = inp.value.trim(); inp.replaceWith(pen); if (save && v !== (c.own ? c.name : "")) send("mon-name", { key: m.key, code, value: c.v, name: v }); };
+      inp.onkeydown = (e) => { if (e.key === "Enter") end(true); if (e.key === "Escape") end(false); };
+      inp.onblur = () => end(true);
+      pen.replaceWith(inp); inp.focus();
+    } }) : null;
+    const ask = h("div", { class: "monask", hidden: true }, h("span", { text: App.t("mon.did") }),
+      h("button", { class: "btn sm", text: App.t("mon.yes"), onClick: () => answer(m.key, s, true) }), h("button", { class: "btn sm", text: App.t("mon.no"), onClick: () => answer(m.key, s, false) }));
+    // which modes the shortcut goes through
+    const cyc = code === m.mode ? h("div", { class: "monrow" }, h("span", { class: "lb", text: App.t("mon.cycle"), title: App.t("mon.cycleTip") }), h("div", { class: "monchips" }, s.choices.map((c) => h("button", { class: "chip", onClick: () => {
+      const now = mon(m.key).cycle, values = now.includes(c.v) ? now.filter((v) => v !== c.v) : [...now, c.v];
+      if (values.length) send("mon-cycle", { key: m.key, values });
+    } })))) : null;
+    const el = h("div", { class: "monset" }, h("div", { class: "hd" }, h("b", { text: label(s) }), tag, h("span", { class: "sp" }), pen), ctl, ask, cyc);
+    el.paint = () => {
+      const n = of(m.key, code);
+      if (!n) return;
+      paints.forEach((p) => p.paint());
+      num.textContent = n.now == null ? "–" : s.max === 100 ? n.now + "%" : String(n.now);
+      el.hidden = n.now == null && mon(m.key).full;           // listed, but it does not answer
+      // the standard is the same everywhere; only a maker's own code can be something else than it is called
+      tag.hidden = n.standard || n.confirmed;
+      tag.textContent = n.tried === true ? App.t("mon.works") : n.tried === false ? App.t("mon.worksNot") : App.t("mon.untested");
+      tag.classList.toggle("on", n.tried === true); tag.title = App.t(n.tried == null ? "mon.untestedTip" : "mon.triedTip");
+      ask.hidden = !probing[m.key + "/" + code];
+      if (pen) pen.disabled = !blank();
+      if (cyc) [...cyc.lastChild.children].forEach((b, i) => { const c = n.choices[i], on = mon(m.key).cycle.includes(c.v); b.textContent = named(n, c); b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); });
+    };
+    return el;
+  }
+
+  function advanced() {
+    const m = mon(pref().key) || st.monitors[0];
+    if (!m.full) send("mon-full", { key: m.key });
+    const pick = st.monitors.length > 1 ? App.ui.segc(st.monitors.map((x) => [x.key, x.name]), m.key, (k) => { pref().key = k; App.persist(); draw(); }) : null;
+    const paints = [], put = (x) => { paints.push(x); return x; };
+    const cards = GROUPS.map((g) => {
+      const list = m.settings.filter((s) => s.group === g && s.code !== "D6" && !MAIN.includes(s.code)).sort((a, b) => (b.code === m.mode) - (a.code === m.mode));
+      return list.length ? h("section", { class: "card2 mongrp" }, h("div", { class: "cap", text: App.t("mon.g." + g) }), list.map((s) => put(row(m, s.code)))) : null;
+    }).filter(Boolean);
+    const el = h("div", { class: "monadv" }, h("div", { class: "phead2" }, pick, h("span", { class: "sp" }), m.off ? off(m.key) : null),
+      m.deep ? null : h("p", { class: "muted", text: App.t("mon.shallow"), title: App.t("mon.shallowTip") }),
+      h("div", { class: "moncols" }, cards, put(options(true))));
+    el.paint = () => paints.forEach((p) => p.paint());
+    return el;
+  }
+
+  /* ───── sharing what works ───── */
+
+  /** The one question about sharing, over the whole window. Nothing is sent before a yes; ⋯ changes it later. */
+  function share() {
+    const close = () => { document.removeEventListener("keydown", esc); ov.remove(); };
+    const esc = (e) => { if (e.key === "Escape") close(); };
+    const say = async (on) => { close(); await send("mon-share", { on }); if (on) App.toast(App.t("mon.shared"), "ok"); };
+    const ov = h("div", { class: "wz monshare", role: "dialog", "aria-modal": "true", "aria-label": App.t("mon.shareQ") }, h("div", { class: "wzcard" }, h("div", { class: "monsharebody" },
+      h("h2", { text: App.t("mon.shareQ") }), h("p", { text: App.t("mon.shareD") }),
+      h("div", { class: "monwhat" }, h("div", null, h("b", { text: App.t("mon.sent") }), h("span", { class: "muted", text: App.t("mon.sentD") })), h("div", null, h("b", { text: App.t("mon.notSent") }), h("span", { class: "muted", text: App.t("mon.notSentD") }))),
+      h("div", { class: "between" }, h("button", { class: "btn ghost", text: App.t("mon.shareNo"), onClick: () => say(false) }), h("button", { class: "btn acc", text: App.t("mon.shareYes"), onClick: () => say(true) })))));
+    document.addEventListener("keydown", esc);
+    document.body.append(ov);
+    ov.querySelector(".btn.acc").focus();
+  }
+
+  /* ───── page ───── */
+
+  function draw() {
+    const adv = pref().level === "adv", list = st.monitors || [];
+    lastKey = list.map((m) => m.key + m.rect + m.error).join() + st.ready;
+    const menu = () => [[App.t("mon.again"), () => send("mon-again")], st.can_share && [App.t(st.share ? "mon.shareStop" : "mon.shareStart"), () => (st.share ? send("mon-share", { on: false }) : share())], "-", [App.t("fans.off"), turnOff]].filter(Boolean);
+    const head = h("div", { class: "eqhead" }, h("h1", { text: App.t("nav.mon") }), App.ui.segc([["simple", App.t("rgb.simple")], ["adv", App.t("rgb.advanced")]], pref().level, (v) => { pref().level = v; App.persist(); draw(); }), h("span", { class: "sp" }),
+      h("button", { class: "fico fmore", text: "⋯", title: App.t("fans.more"), "aria-label": App.t("fans.more"), onClick: (e) => App.ctxMenu(e, menu()) }));
+    let parts, body;
+    if (!st.ready) { parts = []; body = [App.emptyState(App.t("mon.looking"), App.t("mon.lookingD"))]; }
+    else if (!list.length) { parts = []; body = [App.emptyState(App.t("mon.none"), App.t("mon.noneD"), App.t("mon.again"), () => send("mon-again"))]; }
+    else if (adv) { parts = [trial(), advanced()]; body = parts; }
+    else {
+      const cards = list.map(card), opts = options(false), t = trial();
+      parts = [t, ...cards, opts];
+      body = [t, h("div", { class: "moncards" }, cards), opts];
+    }
+    page.replaceChildren(h("div", { class: "fans simple" }, head, h("div", { class: "fbody" }, h("div", { class: "fsimple2" + (adv ? " fpsadv" : "") }, body))));
+    repaint = () => {
+      const now = (st.monitors || []).map((m) => m.key + m.rect + m.error).join() + st.ready;
+      if (now !== lastKey) return draw();                    // a monitor came or went
+      parts.forEach((p) => p.paint());
+      const no = st.refused ? st.refused.key + st.refused.code : "";
+      if (no && no !== told) { const s = of(st.refused.key, st.refused.code); App.toast(App.t("mon.refused", { name: s ? label(s) : "" }), "err"); }
+      told = no;
+    };
+    repaint();
+  }
+
+  async function poll() {
+    if (S.view !== "mon") return stop();
+    const before = asked;
+    try {
+      const n = await call("mon-get");
+      if (S.view !== "mon" || waiting || before !== asked) return;
+      st = n;
+      if (!st.enabled) return render();
+      repaint();
+    } catch { /* the recorder may be restarting: next second */ }
+  }
+  function start() { stop(); timer = setInterval(poll, 1000); }
+  function stop() { clearInterval(timer); timer = 0; }
+
+  async function turnOff() { await send("mon-config", { enabled: false }); App.toast(App.t("mon.offDone"), "ok"); if (S.view === "mon") render(); }
+  async function turnOn() {
+    await call("mon-config", { enabled: true });
+    await App.RecUI.ensureLoaded();
+    const c = App.RecUI.cfg(), used = Object.entries(c).filter(([k]) => k.endsWith("hotkey")).flatMap(([, v]) => String(v).toLowerCase().split(",").map((x) => x.trim()));
+    // only when the module has none yet, and none that something else in Buffer uses
+    if (Object.keys(KEYS).every((k) => !c[k])) await App.RecUI.save(Object.fromEntries(Object.entries(KEYS).filter(([, v]) => !used.includes(v.toLowerCase()))));
+  }
+
+  async function render() {
+    page = App.$("#v-mon");
+    try { st = await call("mon-get"); } catch {
+      if (S.view !== "mon") return;
+      stop();
+      page.replaceChildren(App.emptyState(App.t("st.off"), App.t("mon.noRecD"), App.t("st.start"), async (e) => {
+        e.currentTarget.disabled = true;
+        try { await api.invoke("recorder_launch"); } catch (err) { toast(err); }
+        for (let i = 0; i < 10 && S.view === "mon"; i++) { await new Promise((r) => setTimeout(r, 1000)); if (await call("mon-get").catch(() => null)) break; }
+        if (S.view === "mon") render();
+      }));
+      return;
+    }
+    if (S.view !== "mon") return;
+    if (!st.enabled) {
+      stop();
+      page.replaceChildren(App.emptyState(App.t("mon.gate"), App.t("mon.gateD"), App.t("fps.on"), async (e) => { e.currentTarget.disabled = true; try { await turnOn(); } catch (err) { toast(err); } render(); }));
+      return;
+    }
+    draw();
+    start();
+  }
+
+  return { render, leave: stop };
+})();

@@ -22,6 +22,7 @@ mod perf;
 mod pick;
 mod fans;
 mod fps;
+mod monitors;
 mod rgb;
 mod session;
 mod tray;
@@ -225,6 +226,7 @@ fn run() {
     rgb::init(&shared);
     fans::init();
     fps::init(shared.clone());
+    monitors::init();
     keepawake::start(shared.clone());
     {
         let cfg = cfg.clone();
@@ -262,6 +264,7 @@ fn run() {
     let _ = longrec::stop(&shared);
     rgb::shutdown();
     fps::shutdown();
+    monitors::shutdown();
     fans::shutdown();
     stop_capture.store(true, Ordering::Relaxed);
     let _ = handle.join();

@@ -18,7 +18,7 @@ App.RecUI = (function () {
     recording_on: true,
     output_dir: "", per_game_folders: true, post_roll_seconds: 15, game_only: false, follow_game_monitor: true, chat_app: "",
     buffer_seconds: 120, fps: 30, width: 1920, video_kbps: 14000, quality: "std", monitor: 0,
-    encoder: "auto", audio_offset_ms: 0, hotkey: "Alt+Q", record_hotkey: "Alt+R", output_hotkey: "", output_cycle: [], audio_tray: true, keep_volume: false, wake_display_audio: true, output_popup: true, mic_hotkey: "", fans_hotkey: "", rgb_hotkey: "", fps_hotkey: "", hidden_outputs: [], popup: true, sounds: true, game_sound: true, sound_level: "normal", extra_games: [], ignore_apps: [],
+    encoder: "auto", audio_offset_ms: 0, hotkey: "Alt+Q", record_hotkey: "Alt+R", output_hotkey: "", output_cycle: [], audio_tray: true, keep_volume: false, wake_display_audio: true, output_popup: true, mic_hotkey: "", fans_hotkey: "", rgb_hotkey: "", fps_hotkey: "", bright_up_hotkey: "", bright_down_hotkey: "", mon_mode_hotkey: "", mon_off_hotkey: "", hidden_outputs: [], popup: true, sounds: true, game_sound: true, sound_level: "normal", extra_games: [], ignore_apps: [],
     game: { primary: null, secondary: null }, chat: { primary: null, secondary: null }, mic: { primary: null, secondary: null },
   };
   const RES = () => [[1280, "720p"], [1920, "1080p"], [2560, "1440p"], [0, App.t("res.native")]];
@@ -603,7 +603,7 @@ App.RecUI = (function () {
       };
       const recBox = h("div", { class: "card2" });
       const devBox = h("div", { class: "card2" });
-      const pcBox = h("div", { class: "card2" });
+      const pcBox = h("div", { class: "card2" }), monBox = h("div", { class: "card2" });
       const drawKeys = () => {
         put(recBox,
           keyRow(App.t("key.save"), "hotkey", cfg.hotkey, drawKeys, "key.saveTip"),
@@ -616,9 +616,11 @@ App.RecUI = (function () {
           keyRow(App.t("key.fans"), "fans_hotkey", cfg.fans_hotkey || "", drawKeys, "key.fansTip"),
           keyRow(App.t("key.rgb"), "rgb_hotkey", cfg.rgb_hotkey || "", drawKeys, "key.rgbTip"),
           keyRow(App.t("key.fps"), "fps_hotkey", cfg.fps_hotkey || "", drawKeys, "key.fpsTip"));
+        put(monBox, ...[["mon.keyUp", "bright_up_hotkey"], ["mon.keyDown", "bright_down_hotkey"], ["mon.keyMode", "mon_mode_hotkey"], ["mon.keyOff", "mon_off_hotkey"]]
+          .map(([t, k]) => keyRow(App.t(t), k, cfg[k] || "", drawKeys, t + "Tip")));
       };
       drawKeys();
-      pane.append(bar, h("div", { class: "setcol" }, group("cap.recKeys", recBox), group("cap.devKeys", devBox), group("cap.pcKeys", pcBox)));
+      pane.append(bar, h("div", { class: "setcol" }, group("cap.recKeys", recBox), group("cap.devKeys", devBox), group("cap.pcKeys", pcBox), group("nav.mon", monBox)));
     }
     paint();
   }

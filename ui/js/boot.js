@@ -50,7 +50,7 @@
   App.Rec.start();
   App.Update.start();
   // launched for a page (the tray flyout's "open" button runs `buffer.exe --view=snd`)
-  const VIEWS_OK = ["lib", "eq", "snd", "rgb", "fans", "fps", "set"];
+  const VIEWS_OK = ["lib", "eq", "snd", "rgb", "fans", "fps", "mon", "set"];
   const view = VIEWS_OK.includes(first) ? first : "lib";
   if (view === "rgb" || view === "fans") await App.loadHw();
   App.go(view);

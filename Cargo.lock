@@ -2352,6 +2352,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "ml-monitors"
+version = "0.5.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "windows-sys 0.59.0",
+]
+
+[[package]]
 name = "ml-recorder"
 version = "0.5.0"
 dependencies = [
@@ -2359,6 +2368,7 @@ dependencies = [
  "ml-eq",
  "ml-fans",
  "ml-fps",
+ "ml-monitors",
  "ml-rgb",
  "serde",
  "serde_json",

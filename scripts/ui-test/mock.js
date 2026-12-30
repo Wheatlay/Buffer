@@ -21,9 +21,37 @@
     s.active = Math.min(s.active, s.presets.length);
     return { ok: true, settings: s };
   };
+  /* two monitors, as ml-recorder/src/monitors.rs answers */
+  const choices = (o) => Object.entries(o).map(([v, name]) => ({ v: +v, name, own: false }));
+  const setting = (code, name, group, now, max, list = [], x = {}) => ({ code, name, group, choices: list, standard: code.length === 2, confirmed: false, long: false, now, max, tried: null, ...x });
+  const monitor = (key, name, rect, main, more = []) => ({ key, pnp: key, name, rect, main, deep: true, full: true, error: "", off: true, stays: false, mode: "DC", cycle: [0, 3, 5], settings: [
+    setting("10", "Brightness", "picture", main ? 50 : 70, 100), setting("12", "Contrast", "picture", 50, 100), setting("60", "Input source", "other", 15, 18, choices({ 15: "DisplayPort-1", 17: "HDMI-1" })),
+    setting("DC", "Display mode", "picture", 0, 5, choices({ 0: "Standard", 3: "Movie", 5: "Game", 33: null })), ...more] });
+  const mon = { ok: true, enabled: true, link: true, step: 10, ready: true, can_share: true, share: null, refused: null, trial: null, monitors: [
+    monitor("DEM0002", "Demo 24", [-1080, 0, 0, 1920], false),
+    monitor("DEM0001", "Demo Wide 34", [0, 0, 3440, 1440], true, [setting("E2A015", "KVM", "usb", 0, 2, choices({ 0: null, 1: null, 2: null })), setting("E2A036", "Pixel Refresh", "oled", 0, 1, choices({ 0: "idle", 1: "start" }), { long: true })])] };
+  const monCmd = (name, q) => {
+    const m = mon.monitors.find((x) => x.key === q.key), s = m && m.settings.find((x) => x.code === q.code);
+    switch (name) {
+      case "mon-get": case "mon-full": case "mon-again": case "mon-off": break;
+      case "mon-config": Object.assign(mon, q); break;
+      case "mon-bright": { const b = m.settings[0], by = q.value - b.now; for (const x of mon.monitors) if (x === m || mon.link) x.settings[0].now = Math.max(0, Math.min(100, x.settings[0].now + by)); break; }
+      case "mon-set": if (q.code === "60") mon.trial = { key: q.key, left: 15, old: s.now }; s.now = q.value; break;
+      case "mon-keep": if (!q.keep) mon.monitors.find((x) => x.key === mon.trial.key).settings[2].now = mon.trial.old; mon.trial = null; break;
+      case "mon-name": Object.assign(s.choices.find((c) => c.v === q.value), { name: q.name || null, own: !!q.name }); break;
+      case "mon-cycle": m.cycle = q.values; break;
+      case "mon-tried": s.tried = q.works; break;
+      case "mon-stay": m.stays = q.on; break;
+      case "mon-share": mon.share = q.on; break;
+      default: M.unknown.push("recorder_cmd " + name); throw "unknown command " + name;
+    }
+    return mon;
+  };
+  M.mon = mon;
   const line = (cmd) => {
     const at = cmd.indexOf(" "), name = at < 0 ? cmd : cmd.slice(0, at), arg = at < 0 ? "" : cmd.slice(at + 1);
     if (pc["recorder_cmd:" + name]) return pc["recorder_cmd:" + name];
+    if (name.startsWith("mon-")) return monCmd(name, arg ? JSON.parse(arg) : {});
     switch (name) {
       case "eq-set": eq.state = JSON.parse(arg); return { ok: true };
       case "eq-preset": { const [dev, id] = arg.split(" "); (eq.state.outputs[dev] || eq.state.mic).preset = id; return { ok: true }; }

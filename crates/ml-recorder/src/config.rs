@@ -89,6 +89,11 @@ pub struct Config {
     pub rgb_hotkey: String,
     /// FPS overlay: on, then one step more each time, then off; empty = none.
     pub fps_hotkey: String,
+    /// Monitors: brighter, darker, next picture mode, monitors off; empty = none.
+    pub bright_up_hotkey: String,
+    pub bright_down_hotkey: String,
+    pub mon_mode_hotkey: String,
+    pub mon_off_hotkey: String,
     /// Output endpoint ids left out of the flyout, the tray menu and the switch cycle (the SoundSwitcher page
     /// lists them folded away).
     pub hidden_outputs: Vec<String>,
@@ -144,6 +149,10 @@ impl Default for Config {
             fans_hotkey: String::new(),
             rgb_hotkey: String::new(),
             fps_hotkey: String::new(),
+            bright_up_hotkey: String::new(),
+            bright_down_hotkey: String::new(),
+            mon_mode_hotkey: String::new(),
+            mon_off_hotkey: String::new(),
             hidden_outputs: Vec::new(),
             game: SourceCfg::default(),
             chat: SourceCfg::default(),

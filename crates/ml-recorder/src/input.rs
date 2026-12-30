@@ -21,6 +21,10 @@ pub const MIC: usize = 5;
 pub const FANS: usize = 6;
 pub const RGB: usize = 7;
 pub const FPS: usize = 8;
+pub const BRIGHT_UP: usize = 9;
+pub const BRIGHT_DOWN: usize = 10;
+pub const MON_MODE: usize = 11;
+pub const MON_OFF: usize = 12;
 
 const MOD_CTRL: u8 = 1;
 const MOD_ALT: u8 = 2;
@@ -175,7 +179,7 @@ pub fn spawn(shared: Arc<Shared>, tray_thread: u32) {
         while !shared.quit.load(Ordering::Relaxed) {
             if refreshed.elapsed() > Duration::from_millis(500) {
                 let c = shared.cfg.lock().unwrap();
-                let next = vec![(SAVE, parse(&c.hotkey)), (RECORD, parse(&c.record_hotkey)), (OUTPUT, parse(&c.output_hotkey)), (MIC, parse(&c.mic_hotkey)), (FANS, parse(&c.fans_hotkey)), (RGB, parse(&c.rgb_hotkey)), (FPS, parse(&c.fps_hotkey))];
+                let next = vec![(SAVE, parse(&c.hotkey)), (RECORD, parse(&c.record_hotkey)), (OUTPUT, parse(&c.output_hotkey)), (MIC, parse(&c.mic_hotkey)), (FANS, parse(&c.fans_hotkey)), (RGB, parse(&c.rgb_hotkey)), (FPS, parse(&c.fps_hotkey)), (BRIGHT_UP, parse(&c.bright_up_hotkey)), (BRIGHT_DOWN, parse(&c.bright_down_hotkey)), (MON_MODE, parse(&c.mon_mode_hotkey)), (MON_OFF, parse(&c.mon_off_hotkey))];
                 drop(c);
                 if next != bindings {
                     was = next.iter().map(|(_, t)| vec![true; t.len()]).collect(); // a held button must not fire on rebind

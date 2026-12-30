@@ -7,10 +7,10 @@ const fs = require("fs"), path = require("path"), os = require("os"), { spawn } 
 const LANGS = ["en", "pl", "de", "es", "fr", "uk", "tr", "ja", "zh"];
 const pages = async () => {
   const wide = (v) => { const e = document.documentElement; T.ok(e.scrollWidth <= innerWidth + 1, v + " is wider than the window"); };
-  for (const v of ["eq", "snd", "rgb", "fans", "fps", "set", "lib"]) { await T.go(v); wide(v); }
+  for (const v of ["eq", "snd", "rgb", "fans", "fps", "mon", "set", "lib"]) { await T.go(v); wide(v); }
   await T.go("set");
   for (let i = 0; i < T.all("#v-set .tabs button").length; i++) { T.all("#v-set .tabs button")[i].click(); await T.sleep(150); wide("settings tab " + i); }
-  for (const v of ["rgb", "fans", "fps"]) {
+  for (const v of ["rgb", "fans", "fps", "mon"]) {
     await T.go(v);
     T.btn("#v-" + v, App.t("rgb.advanced")).click(); await T.sleep(500); wide(v + " Advanced");
     T.btn("#v-" + v, App.t("rgb.simple")).click(); await T.sleep(300);
@@ -87,6 +87,41 @@ const TESTS = {
     await T.until(drawn, "something drawn on the stage");
   }],
 
+  "Monitors: turning it on gives it shortcuts": [async () => {
+    __mock.mon.enabled = false; await T.go("mon"); T.q("#v-mon .empty button").click(); await T.until(() => T.q("#v-mon .moncard"), "the cards");
+    T.eq(__mock.pc.recorder_config.bright_up_hotkey, "Ctrl+Alt+PgUp", "shortcut");
+  }],
+
+  "Monitors: brightness together and alone, nothing is rebuilt": [async () => {
+    await T.go("mon");
+    const now = () => __mock.mon.monitors.map((m) => m.settings[0].now), drag = async (i, v) => { const r = T.all("#v-mon .monbr input")[i]; r.value = v; r.dispatchEvent(new Event("input")); await T.sleep(200); };
+    await T.keeps("#v-mon .moncard, #v-mon .chip, #v-mon input", "the page", () => drag(1, 40)); T.eq(now(), [60, 40], "both move by the same");
+    T.eq(T.all("#v-mon .monnum").map((e) => e.textContent), ["60%", "40%"], "numbers");
+    T.q("#v-mon .monopts .trow").click(); await T.sleep(150); await drag(0, 90); T.eq(now(), [90, 40], "one alone");
+    __mock.wait = 60; for (const v of [10, 20, 30, 45]) { const r = T.all("#v-mon .monbr input")[1]; r.value = v; r.dispatchEvent(new Event("input")); }
+    await T.until(() => now()[1] === 45, "the last value of a quick drag");
+    await T.keeps("#v-mon .chip", "the modes", (c) => c.find((x) => x.textContent === "Movie").click()); await T.until(() => __mock.mon.monitors[0].settings[3].now === 3, "the mode");
+  }],
+
+  "Monitors: another input goes back unless it is kept": [async () => {
+    await T.go("mon"); T.btn("#v-mon .moncard", "HDMI-1").click(); await T.until(() => !T.q("#v-mon .montrial").hidden, "the question");
+    T.btn("#v-mon .montrial", App.t("mon.back")).click(); await T.until(() => T.q("#v-mon .montrial").hidden, "answered"); T.eq(__mock.mon.monitors[0].settings[2].now, 15, "input");
+  }],
+
+  "Monitors: try, confirm, share once, name a mode": [async () => {
+    App.P.mon = { level: "adv", key: "DEM0001" }; await T.go("mon");
+    const row = (n) => T.all("#v-mon .monset").find((r) => r.querySelector("b").textContent === n), m = __mock.mon.monitors[1];
+    const kvm = row("KVM"); T.ok(kvm.querySelector(".monask").hidden, "nothing is asked before it was used");
+    kvm.querySelectorAll(".monchips .chip")[1].click(); await T.until(() => !kvm.querySelector(".monask").hidden, "did it work?");
+    kvm.querySelector(".monask .btn").click(); await T.until(() => T.q(".monshare"), "the question about sharing"); T.eq(m.settings[4].tried, true, "tried");
+    T.eq(__mock.mon.share, null, "nothing is shared before a yes");
+    T.btn(".monshare", App.t("mon.shareYes")).click(); await T.until(() => __mock.mon.share === true, "shared"); T.ok(!T.q(".monshare"), "the question is gone");
+    const mode = row(App.t("mon.s.mode")), last = () => mode.querySelectorAll(".monchips")[0].lastChild;
+    last().click(); await T.sleep(150); mode.querySelector(".fico").click(); const i = mode.querySelector("input.field"); i.value = "Racing"; i.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter" }));
+    await T.until(() => last().textContent === "Racing", "the new name"); T.eq(m.settings[3].choices[3].name, "Racing", "name");
+    const go = [...row("Pixel Refresh").querySelectorAll("button")].find((b) => b.classList.contains("btn")); go.click(); await T.sleep(80); T.eq(m.settings[5].now, 0, "an hour in the dark needs a second click"); go.click(); await T.until(() => m.settings[5].now === 1, "started");
+  }],
+
   "Settings: Check automatically also reaches the recorder": [async () => {
     await T.until(() => __mock.shown, "start"); await T.sleep(400);
     await T.go("set"); T.btn("#v-set", App.t("set.tab.about")).click();
@@ -122,7 +157,7 @@ async function main() {
     const run = async (name, [test, state = {}, after]) => {
       const t0 = Date.now(), { browserContextId } = await send("Target.createBrowserContext"), { targetId } = await send("Target.createTarget", { url: "about:blank", browserContextId, width: 1400, height: 860, newWindow: true });
       const { sessionId } = await send("Target.attachToTarget", { targetId, flatten: true }), page = (m, p) => send(m, p, sessionId);
-      const full = { ...state, settings: { lang: "en", onboarded: true, brand: 2, navSeen: { eq: 1, snd: 1, rgb: 1, fans: 1, fps: 1 }, ...state.settings } };
+      const full = { ...state, settings: { lang: "en", onboarded: true, brand: 2, navSeen: { eq: 1, snd: 1, rgb: 1, fans: 1, fps: 1, mon: 1 }, ...state.settings } };
       await page("Page.enable"); await page("Emulation.setDeviceMetricsOverride", { width: 1400, height: 860, deviceScaleFactor: 1, mobile: false }); await page("Emulation.setFocusEmulationEnabled", { enabled: true });
       await page("Page.addScriptToEvaluateOnNewDocument", { source: `window.__START__ = ${JSON.stringify({ pc, state: full })};\n${mock}` });
       await page("Page.navigate", { url });

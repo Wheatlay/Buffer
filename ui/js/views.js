@@ -4,7 +4,7 @@
 
 (function () {
   const { h, S, api } = App;
-  const VIEWS = { lib: "#v-lib", ed: "#v-ed", eq: "#v-eq", snd: "#v-snd", rgb: "#v-rgb", fans: "#v-fans", fps: "#v-fps", set: "#v-set" };
+  const VIEWS = { lib: "#v-lib", ed: "#v-ed", eq: "#v-eq", snd: "#v-snd", rgb: "#v-rgb", fans: "#v-fans", fps: "#v-fps", mon: "#v-mon", set: "#v-set" };
 
   /* ───── navigation ───── */
 
@@ -21,6 +21,7 @@
     if (S.view === "rgb" && view !== "rgb") App.RGB.leave();
     if (S.view === "fans" && view !== "fans") App.Fans.leave();
     if (S.view === "fps" && view !== "fps") App.Fps.leave();
+    if (S.view === "mon" && view !== "mon") App.Mon.leave();
     const changed = S.view !== view;
     const prev = S.view;
     document.querySelectorAll("#views .view.leaving").forEach((e) => e.classList.remove("leaving"));
@@ -34,6 +35,7 @@
     if (view === "rgb" && changed) App.RGB.render();
     if (view === "fans" && changed) App.Fans.render();
     if (view === "fps" && changed) App.Fps.render();
+    if (view === "mon" && changed) App.Mon.render();
     const seen = App.P.settings.navSeen || {};
     if (MODULES.includes(view) && !seen[view]) { App.P.settings.navSeen = { ...seen, [view]: 1 }; App.persist(); }
     renderRail();
@@ -42,8 +44,8 @@
   /* ───── sidebar modules: hide / show, "new" until first opened ───── */
 
   /** Modules the user can hide from the sidebar (Library and Settings always stay). */
-  const MODULES = ["eq", "snd", "rgb", "fans", "fps"];
-  const NAV_KEY = { eq: "nav.eq", snd: "nav.sound", rgb: "nav.rgb", fans: "nav.fans", fps: "nav.fps" };
+  const MODULES = ["eq", "snd", "rgb", "fans", "fps", "mon"];
+  const NAV_KEY = { eq: "nav.eq", snd: "nav.sound", rgb: "nav.rgb", fans: "nav.fans", fps: "nav.fps", mon: "nav.mon" };
   const navName = (v) => App.t(NAV_KEY[v]).replace("\n", " ");
   App.navHidden = () => App.P.settings.navHidden || [];
   /** Hides or shows one module; a hidden module that is open sends the user to the Library. */
@@ -149,6 +151,7 @@
       ["rgb", "◈", "nav.rgb", S.view === "rgb"],
       ["fans", "✲", "nav.fans", S.view === "fans"],
       ["fps", "60", "nav.fps", S.view === "fps"],
+      ["mon", "☀", "nav.mon", S.view === "mon"],
       ["set", "⚙", "nav.settings", S.view === "set"],
     ];
     if (!railItems || !railItems.every((el) => el.isConnected)) {

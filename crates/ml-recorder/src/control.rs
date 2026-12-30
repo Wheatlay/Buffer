@@ -38,7 +38,7 @@ fn nav_status(shared: &Shared) -> serde_json::Value {
     };
     let v = json!({
         "warn": { "eq": eq_warn, "snd": snd_warn },
-        "off": { "eq": !apo.installed, "rgb": !ml_rgb::install::installed(), "fans": !ml_fans::install::installed(), "fps": !ml_fans::install::installed() },
+        "off": { "eq": !apo.installed, "rgb": !ml_rgb::install::installed(), "fans": !ml_fans::install::installed(), "fps": !ml_fans::install::installed(), "mon": !crate::monitors::enabled() },
     });
     *c = Some((Instant::now(), v.clone()));
     v
@@ -134,6 +134,10 @@ fn needs_restart(old: &Config, new: &Config) -> bool {
         c.fans_hotkey.clear();
         c.rgb_hotkey.clear();
         c.fps_hotkey.clear();
+        c.bright_up_hotkey.clear();
+        c.bright_down_hotkey.clear();
+        c.mon_mode_hotkey.clear();
+        c.mon_off_hotkey.clear();
         c.hidden_outputs.clear();
         c.lang.clear();
         c.theme.clear();
@@ -156,6 +160,7 @@ fn handle(shared: &Arc<Shared>, stream: TcpStream) {
             _ if cmd.starts_with("rgb-") => crate::rgb::command(cmd, arg),
             _ if cmd.starts_with("fans-") => crate::fans::command(cmd, arg),
             _ if cmd.starts_with("fps-") => crate::fps::command(cmd, arg),
+            _ if cmd.starts_with("mon-") => crate::monitors::command(cmd, arg),
             _ if cmd.starts_with("mix-") => crate::mixer::command(shared, cmd, arg),
             "status" => status_json(shared),
             "save" => match save(shared) {
@@ -292,6 +297,7 @@ mod tests {
         c.fans_hotkey = "Ctrl+F9".into();
         c.rgb_hotkey = "Ctrl+F10".into();
         c.fps_hotkey = "Ctrl+F11".into();
+        c.bright_up_hotkey = "Ctrl+F12".into();
         assert!(!super::needs_restart(&old, &c), "mixer and shortcut options are read live");
         c.fps = 60;
         assert!(super::needs_restart(&old, &c));
