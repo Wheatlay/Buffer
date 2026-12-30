@@ -148,12 +148,12 @@
       ["snd", "♪", "nav.sound", S.view === "snd"],
       ["rgb", "◈", "nav.rgb", S.view === "rgb"],
       ["fans", "✲", "nav.fans", S.view === "fans"],
-      ["fps", "◔", "nav.fps", S.view === "fps"],
+      ["fps", "60", "nav.fps", S.view === "fps"],
       ["set", "⚙", "nav.settings", S.view === "set"],
     ];
     if (!railItems || !railItems.every((el) => el.isConnected)) {
       railItems = defs.map(([view, icon]) => h("button", { class: "item", onClick: () => App.go(view), onContextmenu: (e) => navMenu(e, view) },
-        h("span", { class: "ic", text: icon }), h("span", { class: "lb" })));
+        h("span", { class: "ic" + (view === "fps" ? " num" : ""), text: icon }), h("span", { class: "lb" })));
       // everything but the last item sits at the top; settings stays pinned to the bottom
       nav.replaceChildren(...railItems.slice(0, -1), h("div", { class: "grow" }), railItems[railItems.length - 1]);
     }

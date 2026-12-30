@@ -530,6 +530,7 @@ body { color: var(--text); }
 #nav .item.new::after, #nav .item.new:hover::after { content: ""; position: absolute; top: 9px; right: 11px; width: 6px; height: 6px;
   border-radius: 50%; background: var(--acc); box-shadow: 0 0 0 2px var(--bg); animation: none; }
 #nav .item.new:not(.on) .ic { color: var(--text); }
+#nav .item .ic.num { font: 700 17px/22px "JetBrains Mono", monospace; letter-spacing: -.04em; }
 /* the page has something to fix (e.g. EQ not on the output that plays): an amber dot */
 #nav .item.warn::after, #nav .item.warn:hover::after { content: ""; position: absolute; top: 8px; right: 10px; width: 8px; height: 8px;
   border-radius: 50%; background: #ffb454; box-shadow: 0 0 0 2px var(--bg); animation: none; }
