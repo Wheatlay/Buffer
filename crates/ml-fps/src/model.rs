@@ -65,8 +65,6 @@ pub enum Kind {
     Pace,
     /// calculated: frames per second for every watt
     Eff,
-    /// calculated: graphics card and processor together
-    Watts,
 }
 
 impl Kind {
@@ -185,7 +183,13 @@ pub struct Preset {
     /// empty: one of Buffer's own, named by its id in the user's language
     pub name: String,
     pub shape: Shape,
+    #[serde(deserialize_with = "known")]
     pub lines: Vec<Line>,
+}
+
+/// The lines this version knows: one from another version must not cost somebody all their presets.
+fn known<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Vec<Line>, D::Error> {
+    Ok(Vec::<serde_json::Value>::deserialize(d)?.into_iter().filter_map(|l| serde_json::from_value(l).ok()).collect())
 }
 
 impl Preset {
@@ -296,6 +300,12 @@ mod tests {
         assert_eq!(p.lines[0].show, [Field::Load, Field::Temp, Field::Pct], "in their order, with what the graph shows, without what is not a card's");
         assert_eq!((p.lines[1].draw, p.lines[1].secs, p.lines[2].of), (Draw::None, 90, Field::Load));
         assert_eq!(Settings { presets: vec![], ..s }.sane().presets.len(), 4);
+    }
+
+    #[test]
+    fn a_line_of_another_version_is_left_out_and_the_rest_stays() {
+        let p: Preset = serde_json::from_str(r#"{"id":"x","lines":[{"kind":"watts"},{"kind":"gpu","show":["load"]},7]}"#).unwrap();
+        assert_eq!(p.lines, [Line::new(Kind::Gpu, Draw::None, &[Field::Load])]);
     }
 
     #[test]

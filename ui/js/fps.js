@@ -6,7 +6,7 @@
 App.Fps = (function () {
   const { h, S, api } = App;
   // what a line can be, and the numbers it can show (ml-fps/src/model.rs)
-  const KINDS = ["fps", "frames", "gpu", "cpu", "cores", "ram", "vram", "limit", "stutters", "pace", "eff", "watts"];
+  const KINDS = ["fps", "frames", "gpu", "cpu", "cores", "ram", "vram", "limit", "stutters", "pace", "eff"];
   const FIELDS = { fps: ["low", "low01", "avg", "ms"], gpu: ["load", "temp", "clock", "power", "pct"], cpu: ["load", "core", "temp", "clock", "power", "pct"] };
   const DRAWS = ["none", "meter", "graph"], GRAPHED = ["load", "temp", "clock", "power"];
   const OWN = { fps: 1, low: 2, graph: 3, all: 4 };           // Buffer's own presets have no name of their own
@@ -291,7 +291,6 @@ App.Fps = (function () {
     const body = adv
       ? [cards, h("div", { class: "fpslook" }, lines, h("div", { class: "fpsside" }, scene, look))]
       : [h("div", { class: "fs-ask" }, h("h2", { text: App.t("fps.ask") }), say), cards,
-        h("button", { class: "fmode fmode-own", onClick: () => toLevel("adv") }, h("b", { text: App.t("fps.own") }), h("span", { text: App.t("fps.ownD") })),
         h("div", { class: "fpslook wide" }, scene, look)];
     page.replaceChildren(h("div", { class: "fans simple" }, head, h("div", { class: "fbody" }, h("div", { class: "fsimple2" + (adv ? " fpsadv" : "") }, body))));
     repaint();

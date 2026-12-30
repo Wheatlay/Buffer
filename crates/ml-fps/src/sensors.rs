@@ -16,7 +16,8 @@ pub struct Picks {
     cpu_limit: Option<f32>,
     gpu_power: Option<String>,
     gpu_power_pct: Option<String>,
-    cores: Vec<String>,
+    /// the load sensors of each core: one for every thread it runs
+    cores: Vec<Vec<String>>,
     cpu_temp: Option<String>,
     /// the driver's own number and Windows' for the 3D part: some cards report too little in one of them
     gpu_load: Vec<String>,
@@ -34,7 +35,7 @@ pub struct Hardware {
     pub cpu: Option<f32>,
     /// load of the busiest core: a game often waits for that one while the rest idle
     pub cpu_peak: Option<f32>,
-    /// load of every core
+    /// load of every core: of its busier thread
     pub cores: Vec<f32>,
     /// GHz of the fastest core
     pub cpu_clock: Option<f32>,
@@ -124,7 +125,17 @@ pub fn pick(all: &[SensorInfo]) -> Picks {
         cores: {
             let mut c: Vec<(u32, String)> = cpu.iter().filter(|s| s.kind == "load" && s.name.starts_with("CPU Core #")).map(|s| (s.id.rsplit('/').next().and_then(|n| n.parse().ok()).unwrap_or(0), s.id.clone())).collect();
             c.sort();
-            c.into_iter().map(|c| c.1).collect()
+            // "CPU Core #1 Thread #2"
+            let core = |id: &String| all.iter().find(|s| s.id == *id).map(|s| s.name.split(" Thread").next().unwrap_or("").to_string());
+            let mut out: Vec<(Option<String>, Vec<String>)> = vec![];
+            for (_, id) in c {
+                let n = core(&id);
+                match out.iter_mut().find(|o| o.0 == n) {
+                    Some(o) => o.1.push(id),
+                    None => out.push((n, vec![id])),
+                }
+            }
+            out.into_iter().map(|o| o.1).collect()
         },
         gpu_load: ["GPU Core", "D3D 3D"].iter().filter_map(|n| id(find(&gpu, "load", &[n]))).collect(),
         vram_shared: id(find(&gpu, "smalldata", &["D3D Shared Memory Used"])),
@@ -141,6 +152,18 @@ fn card(id: &str) -> &str {
 }
 
 impl Picks {
+    /// Some processors report every thread as a core of its own. `core_of` = which core each of Windows' processors belongs to.
+    pub fn pair_threads(&mut self, core_of: &[usize]) {
+        if self.cores.len() != core_of.len() || self.cores.iter().any(|c| c.len() != 1) {
+            return;
+        }
+        let mut out = vec![vec![]; core_of.iter().max().map_or(0, |m| m + 1)];
+        for (ids, core) in std::mem::take(&mut self.cores).into_iter().zip(core_of) {
+            out[*core].extend(ids);
+        }
+        self.cores = out;
+    }
+
     pub fn read(&self, v: &Values) -> Hardware {
         let get = |id: &Option<String>| id.as_ref().and_then(|i| v.get(i)).copied();
         // a temperature of 0 is a sensor without rights or a card asleep, not a reading
@@ -148,7 +171,7 @@ impl Picks {
         Hardware {
             cpu: get(&self.cpu_load),
             cpu_temp: temp(&self.cpu_temp),
-            cores: self.cores.iter().filter_map(|c| v.get(c)).copied().collect(),
+            cores: self.cores.iter().filter_map(|c| c.iter().filter_map(|t| v.get(t)).copied().reduce(f32::max)).collect(),
             gpu: self.gpu_load.iter().filter_map(|g| v.get(g)).copied().reduce(f32::max),
             gpu_temp: temp(&self.gpu_temp),
             vram: get(&self.vram).map(|mb| (mb + get(&self.vram_shared).unwrap_or(0.0)) / 1024.0),
@@ -197,10 +220,28 @@ mod tests {
         let p = pick(&all);
         assert_eq!(p.cpu_temp.as_deref(), Some("/amdcpu/0/temperature/2"));
         assert_eq!(p.gpu_load, ["/gpu-nvidia/0/load/0"]);
-        assert_eq!(p.cores, ["/amdcpu/0/load/2"]);
+        assert_eq!(p.cores, [["/amdcpu/0/load/2"]]);
         let h = p.read(&v);
         assert_eq!((h.cpu_power, h.cpu_power_pct), (Some(71.0), Some(50.0)));
         assert_eq!((h.vram, h.vram_total, h.gpu_clock, h.cpu_clock, h.gpu_temp), (Some(2.0), Some(24.0), Some(1.9), Some(4.5), None));
+    }
+
+    #[test]
+    fn two_threads_are_one_core() {
+        let named = [s("/c/0/load/1", "CPU Core #1 Thread #1", "Cpu", "load", 10.0), s("/c/0/load/2", "CPU Core #1 Thread #2", "Cpu", "load", 60.0), s("/c/0/load/3", "CPU Core #2", "Cpu", "load", 5.0)];
+        let v: Values = named.iter().map(|s| (s.id.clone(), s.value.unwrap())).collect();
+        let mut p = pick(&named);
+        p.pair_threads(&[0, 0, 1]);
+        assert_eq!(p.read(&v).cores, [60.0, 5.0]);
+        // every thread called a core: Windows knows better
+        let flat: Vec<_> = (0..4).map(|i| s(&format!("/c/0/load/{i}"), &format!("CPU Core #{}", i + 1), "Cpu", "load", i as f32)).collect();
+        let v: Values = flat.iter().map(|s| (s.id.clone(), s.value.unwrap())).collect();
+        let mut p = pick(&flat);
+        assert_eq!(p.read(&v).cores.len(), 4);
+        p.pair_threads(&[0, 0, 1]);
+        assert_eq!(p.read(&v).cores.len(), 4, "counts that do not fit are left alone");
+        p.pair_threads(&[0, 0, 1, 1]);
+        assert_eq!(p.read(&v).cores, [1.0, 3.0]);
     }
 
     #[test]

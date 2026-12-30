@@ -188,7 +188,6 @@ fn name(kind: Kind) -> &'static str {
         Kind::Stutters => "Stutters",
         Kind::Pace => "Pacing",
         Kind::Eff => "Efficiency",
-        Kind::Watts => "Power",
         Kind::Fps | Kind::Frames => "FPS",
     }
 }
@@ -206,7 +205,6 @@ fn calculated(kind: Kind, v: &View) -> Option<Value> {
         Kind::Stutters => of(v.stutters.map(|n| n.to_string()), "/min", if v.stutters.is_some_and(|n| n > 0) { WARN } else { TEXT }),
         Kind::Pace => of(v.pace.map(|m| format!("±{m:.1}")), "ms", TEXT),
         Kind::Eff => of(v.fps.and_then(|f| v.hw.efficiency(f)).map(|e| if e < 10.0 { format!("{e:.2}") } else { format!("{e:.0}") }), "FPS/W", TEXT),
-        Kind::Watts => of(v.hw.watts().map(|w| format!("{w:.0}")), "W", TEXT),
         _ => None,
     }
 }
@@ -371,7 +369,9 @@ fn card(v: &View) -> Plan {
     // The columns are laid from the right edge, the same for processor and card, so their numbers stand under each other;
     // the meters take what is left up to the name.
     const NAME: f64 = 44.0;
-    const MEMORY: f64 = 72.0;
+    const MEMORY: f64 = 80.0;
+    /// a graph this wide fits beside the numbers; else it goes under them
+    const INLINE: f64 = 80.0;
     let chips = || v.lines.iter().filter(|l| matches!(l.kind, Kind::Gpu | Kind::Cpu));
     let shows = |f: Field| chips().any(|l| l.has(f) && !(f == Field::Core && l.draw == Draw::Meter));
     // where each number ends, seen from the right edge
@@ -390,7 +390,11 @@ fn card(v: &View) -> Plan {
         Kind::Fps => details(l).iter().map(|c| 14.0 + detail_w(c)).sum::<f64>() + 10.0 + wide("888", 24.0) + 6.0 + wide("FPS", 11.0) + 10.0,
         Kind::Frames => 230.0,
         Kind::Cores => 170.0,
-        Kind::Gpu | Kind::Cpu | Kind::Ram | Kind::Vram => (NAME + meter + numbers + 10.0).max(if l.draw == Draw::Graph { 170.0 } else { 0.0 }),
+        Kind::Gpu | Kind::Cpu | Kind::Ram | Kind::Vram => (NAME + meter + numbers + 10.0).max(match l.kind {
+            _ if l.draw != Draw::Graph => 0.0,
+            Kind::Ram | Kind::Vram => NAME + INLINE + MEMORY + 10.0,
+            _ => 170.0,
+        }),
         _ => calculated(l.kind, v).map_or(0.0, |x| 10.0 + wide(name(l.kind), 11.0) + 14.0 + 5.0 * 12.0 * ADVANCE + 3.0 + wide(x.unit, 10.0) + 10.0),
     }).fold(0.0, f64::max).ceil();
     let right = p.w - 10.0;
@@ -461,10 +465,15 @@ fn card(v: &View) -> Plan {
                             put(right, base, 10.0, false, true, rest, MUTED);
                             part = all.map(|a| (g / a) as f64);
                         }
+                        // the room its own numbers take
+                        let own = if matches!(l.kind, Kind::Ram | Kind::Vram) { MEMORY } else { taken };
                         match (l.draw, part) {
                             (Draw::Meter, Some(value)) => {
                                 let peak = if l.has(Field::Core) { v.hw.cpu_peak.unwrap_or(0.0) as f64 / 100.0 } else { 0.0 };
                                 p.meters.push(Meter { x0: NAME, x1: right - numbers, y: base - 3.0, value, peak, c });
+                            }
+                            (Draw::Graph, _) if right - NAME - own >= INLINE => {
+                                p.graphs.push(Strip { line: i, x: NAME, y: base - 11.0, h: 12.0, n: ((right - own - NAME + 1.0) / BAR) as usize });
                             }
                             (Draw::Graph, _) => {
                                 p.graphs.push(Strip { line: i, x: 10.0, y: base + 6.0, h: 16.0, n: bars(10.0) });
@@ -515,7 +524,7 @@ impl Text {
 
 /// What the settings page shows as an example.
 pub fn sample(p: &Preset) -> View {
-    let hw = Hardware { cores: vec![22.0, 61.0, 84.0, 35.0, 18.0, 71.0, 44.0, 30.0, 12.0, 55.0, 39.0, 66.0, 27.0, 48.0, 20.0, 33.0], cpu: Some(45.0), cpu_peak: Some(84.0), cpu_temp: Some(79.0), cpu_clock: Some(4.5), gpu: Some(97.0), gpu_power: Some(286.0), gpu_power_pct: Some(82.0), cpu_power: Some(74.0), cpu_power_pct: Some(52.0), gpu_temp: Some(66.0), gpu_clock: Some(1.9), ram: Some(14.2), ram_total: Some(32.0), vram: Some(6.1), vram_total: Some(16.0) };
+    let hw = Hardware { cores: vec![61.0, 35.0, 84.0, 44.0, 55.0, 66.0, 27.0, 48.0], cpu: Some(45.0), cpu_peak: Some(84.0), cpu_temp: Some(79.0), cpu_clock: Some(4.5), gpu: Some(97.0), gpu_power: Some(286.0), gpu_power_pct: Some(82.0), cpu_power: Some(74.0), cpu_power_pct: Some(52.0), gpu_temp: Some(66.0), gpu_clock: Some(1.9), ram: Some(14.2), ram_total: Some(32.0), vram: Some(6.1), vram_total: Some(16.0) };
     let hist = (0..120).map(|i| {
         let i = i as f32;
         let wave = |x: Option<f32>, by: f32, f: f32| x.map(|x| x * (1.0 + by * ((i * f).sin() + (i * f * 2.7).sin())));
@@ -1102,7 +1111,7 @@ mod tests {
         println!("graph {:.3} ms", t.elapsed().as_secs_f64());
     }
 
-    const KINDS: [Kind; 12] = [Kind::Fps, Kind::Frames, Kind::Gpu, Kind::Cpu, Kind::Cores, Kind::Ram, Kind::Vram, Kind::Limit, Kind::Stutters, Kind::Pace, Kind::Eff, Kind::Watts];
+    const KINDS: [Kind; 11] = [Kind::Fps, Kind::Frames, Kind::Gpu, Kind::Cpu, Kind::Cores, Kind::Ram, Kind::Vram, Kind::Limit, Kind::Stutters, Kind::Pace, Kind::Eff];
 
     /// Whatever somebody puts together: every choice of numbers in one line, then many whole presets of any lines in any order.
     #[test]
@@ -1132,7 +1141,7 @@ mod tests {
         };
         for _ in 0..4000 {
             let lines = (0..1 + dice(9)).map(|_| {
-                let kind = KINDS[dice(12) as usize];
+                let kind = KINDS[dice(11) as usize];
                 let of = [Field::Load, Field::Temp, Field::Clock, Field::Power][dice(4) as usize];
                 Line { of, ..Line::new(kind, draws[dice(3) as usize], &pick(kind, dice(64))) }
             });
@@ -1175,9 +1184,9 @@ mod tests {
         let temp = |k: Kind, show: &[Field]| Line { of: Temp, ..l(k, Draw::Graph, show) };
         all.extend([
             ("graphs".into(), vec![l(Kind::Fps, Draw::None, &[Low, Low01, Avg, Ms]), l(Kind::Frames, Draw::None, &[]), l(Kind::Gpu, Draw::Graph, &[Load, Temp, Clock, Power, Pct]), temp(Kind::Cpu, &[Load, Core, Temp, Clock, Power, Pct]), l(Kind::Cores, Draw::None, &[]), l(Kind::Ram, Draw::Graph, &[]), l(Kind::Vram, Draw::Graph, &[])]),
-            ("nexus".into(), vec![l(Kind::Fps, Draw::None, &[Low, Low01, Avg]), Line { fps: true, secs: 30, ..l(Kind::Frames, Draw::None, &[]) }, l(Kind::Limit, Draw::None, &[]), l(Kind::Stutters, Draw::None, &[]), l(Kind::Pace, Draw::None, &[]), l(Kind::Eff, Draw::None, &[]), l(Kind::Watts, Draw::None, &[])]),
+            ("nexus".into(), vec![l(Kind::Fps, Draw::None, &[Low, Low01, Avg]), Line { fps: true, secs: 30, ..l(Kind::Frames, Draw::None, &[]) }, l(Kind::Limit, Draw::None, &[]), l(Kind::Stutters, Draw::None, &[]), l(Kind::Pace, Draw::None, &[]), l(Kind::Eff, Draw::None, &[])]),
             ("desk".into(), vec![l(Kind::Gpu, Draw::None, &[Load, Temp]), l(Kind::Cpu, Draw::None, &[Load, Core, Temp]), l(Kind::Ram, Draw::None, &[])]),
-            ("small".into(), vec![l(Kind::Limit, Draw::None, &[]), l(Kind::Watts, Draw::None, &[]), temp(Kind::Gpu, &[])]),
+            ("small".into(), vec![l(Kind::Limit, Draw::None, &[]), temp(Kind::Gpu, &[])]),
         ]);
         for (n, lines) in all {
             for shape in [Shape::Card, Shape::Bar] {

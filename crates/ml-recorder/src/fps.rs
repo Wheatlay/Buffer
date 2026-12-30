@@ -354,7 +354,9 @@ impl Worker {
             // empty until the helper has opened the hardware
             let list = c.list()?;
             if !list.is_empty() {
-                self.picks = Some(sensors::pick(&list));
+                let mut p = sensors::pick(&list);
+                p.pair_threads(&core_of());
+                self.picks = Some(p);
             }
         }
         if let Some(p) = &self.picks {
@@ -367,6 +369,22 @@ impl Worker {
         self.hist.push_back(self.hw.clone());
         Ok(())
     }
+}
+
+/// Which core each of Windows' processors (threads) belongs to; empty if unknown.
+fn core_of() -> Vec<usize> {
+    use windows_sys::Win32::System::SystemInformation::{GetLogicalProcessorInformation, RelationProcessorCore, SYSTEM_LOGICAL_PROCESSOR_INFORMATION as Info};
+    let one = std::mem::size_of::<Info>();
+    let mut len = 0u32;
+    unsafe { GetLogicalProcessorInformation(std::ptr::null_mut(), &mut len) };
+    let mut v: Vec<Info> = Vec::with_capacity(len as usize / one + 1);
+    if len == 0 || unsafe { GetLogicalProcessorInformation(v.as_mut_ptr(), &mut len) } == 0 {
+        return vec![];
+    }
+    unsafe { v.set_len(len as usize / one) };
+    let mut masks: Vec<usize> = v.iter().filter(|i| i.Relationship == RelationProcessorCore).map(|i| i.ProcessorMask).collect();
+    masks.sort_by_key(|m| m.trailing_zeros());
+    (0..usize::BITS).map_while(|t| masks.iter().position(|m| m >> t & 1 == 1)).collect()
 }
 
 /// Memory in use and all there is, in GB.

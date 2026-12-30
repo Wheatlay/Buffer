@@ -396,7 +396,7 @@ Live overlay only, on purpose: no reports, no recording of numbers.
   (numbers / meter / graph `of` load, temp, clock or power). Buffer's own four have an empty name and are named by id in the user's language; `fps-set {"reset":true}`
   brings them back. The shortcut goes through all of them. `sane()` tidies whatever comes in, so the page may send rough lines.
 - **Calculated**: 0.1% low (90 s), average (since the game was first watched, without pauses), stutters per minute (a frame over 1.8x the ones before it, runs count once),
-  pacing (mean difference of neighbouring frames, 10 s), limit (GPU >= 94%, else busiest core >= 90%, else none; mean of 4 s, an estimate), FPS per watt and total watts
+  pacing (mean difference of neighbouring frames, 10 s), limit (GPU >= 94%, else busiest core >= 90%, else none; mean of 4 s, an estimate), FPS per watt
   (GPU + CPU package). NOT done: Gamers Nexus' animation error and GPU Busy (need PresentMon's display and queue tracking).
 - **On the desktop too**: lines that need no frames (`Kind::of_game`), main screen, work area, twice a second; keeps the helper running all the time.
 - **Page** (`ui/js/fps.js`): Simple = preset cards, position, size, desktop, clips; Advanced = chips (`App.ui.saved`) + line editor + background. Preference `App.P.fps.level`.
