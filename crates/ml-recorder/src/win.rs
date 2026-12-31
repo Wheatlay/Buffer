@@ -154,6 +154,13 @@ fn parse_hotkey(spec: &str) -> Option<(u32, u32)> {
                     "mediaprev" => 0xb1,
                     "mediastop" => 0xb2,
                     "mediaplay" => 0xb3,
+                    // keys that open something in Windows: on many keyboards nobody uses them
+                    "menu" => 0x5d,
+                    "browserhome" => 0xac,
+                    "mail" => 0xb4,
+                    "player" => 0xb5,
+                    "app1" => 0xb6,
+                    "calc" => 0xb7,
                     _ => return None,
                 })
             }

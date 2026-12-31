@@ -139,6 +139,51 @@ pub fn next_preset() -> Option<Preset> {
 }
 
 /// The helper is being replaced or removed: the FPS overlay keeps away from it too.
+/// For the table of known hardware: the board and its fan chip.
+pub fn works() -> Vec<crate::share::Row> {
+    let Some(h) = HUB.get() else { return vec![] };
+    let st = h.lock();
+    if !st.connected || st.readings.is_empty() {
+        return vec![];
+    }
+    let bios = |v: &str| ml_eq::apo::hklm_string(r"HARDWARE\DESCRIPTION\System\BIOS", v).unwrap_or_default();
+    let chip = |s: &&SensorInfo| matches!(s.hw_type.as_str(), "SuperIO" | "EmbeddedController");
+    let turning = |hw: Option<&str>| st.sensors.iter().filter(chip).any(|s| hw.is_none_or(|h| s.hw == h) && s.kind == "fan" && st.readings.get(&s.id).is_some_and(|v| *v > 0.0));
+    let controls = |hw: Option<&str>| st.sensors.iter().filter(chip).any(|s| hw.is_none_or(|h| s.hw == h) && s.kind == "control");
+    let board = format!("{} {}", bios("BaseBoardManufacturer"), bios("BaseBoardProduct"));
+    let mut v = vec![("board", board.clone(), "fans", turning(None)), ("board", board, "control", controls(None))];
+    for s in st.sensors.iter().filter(chip) {
+        v.push(("chip", s.hw.clone(), "fans", turning(Some(&s.hw))));
+        v.push(("chip", s.hw.clone(), "control", controls(Some(&s.hw))));
+    }
+    v
+}
+
+/// For a report: the parts the helper found, how many fans, controls and temperatures each has, and which controls moved no fan.
+pub fn hardware() -> String {
+    let Some(h) = HUB.get() else { return String::new() };
+    let st = h.lock();
+    let mut parts: BTreeMap<(&str, &str), [usize; 4]> = BTreeMap::new();
+    for s in &st.sensors {
+        let n = parts.entry((&s.hw_type, &s.hw)).or_default();
+        match s.kind.as_str() {
+            "fan" => {
+                n[0] += 1;
+                n[1] += (st.readings.get(&s.id).is_some_and(|v| *v > 0.0)) as usize;
+            }
+            "control" => n[2] += 1,
+            "temperature" => n[3] += 1,
+            _ => {}
+        }
+    }
+    let list: Vec<String> = parts.iter().filter(|(_, n)| n[0] + n[2] + n[3] > 0).map(|((t, hw), n)| format!("{hw} ({t}) {} fans, {} turning, {} controls, {} temperatures", n[0], n[1], n[2], n[3])).collect();
+    let alone: Vec<&str> = st.probe.results.iter().filter(|r| r.1.is_none()).map(|r| r.0.as_str()).collect();
+    format!("fans: {} | helper {} | {}{}{}{}", if !st.file.enabled { "off" } else if st.connected { "connected" } else { "not connected" }, if st.version.is_empty() { "-" } else { &st.version }, list.join("; "),
+        if alone.is_empty() { String::new() } else { format!(" | no fan answered to {}", alone.join(", ")) },
+        if st.conflicts.is_empty() { String::new() } else { format!(" | also running: {}", st.conflicts.iter().map(|c| c.0).collect::<Vec<_>>().join(", ")) },
+        if st.error.is_empty() { String::new() } else { format!(" | {}", st.error) })
+}
+
 pub fn held() -> bool {
     HUB.get().is_some_and(|h| h.lock().held())
 }
@@ -581,6 +626,9 @@ impl Worker {
     fn set_connected(&self, on: bool, error: &str) {
         let mut st = self.hub.lock();
         st.connected = on;
+        if !error.is_empty() && st.error != error.to_string() {
+            crate::trouble::note("fans", &error.to_string());
+        }
         st.error = error.to_string();
         if !on {
             st.taken.clear();

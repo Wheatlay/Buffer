@@ -38,7 +38,7 @@ fn nav_status(shared: &Shared) -> serde_json::Value {
     };
     let v = json!({
         "warn": { "eq": eq_warn, "snd": snd_warn },
-        "off": { "eq": !apo.installed, "rgb": !ml_rgb::install::installed(), "fans": !ml_fans::install::installed(), "fps": !ml_fans::install::installed(), "mon": !crate::monitors::enabled() },
+        "off": { "eq": !apo.installed, "rgb": !ml_rgb::install::installed(), "fans": !ml_fans::install::installed(), "fps": !ml_fans::install::installed(), "tune": !ml_fans::install::installed(), "mon": !crate::monitors::enabled() },
     });
     *c = Some((Instant::now(), v.clone()));
     v
@@ -90,6 +90,8 @@ pub fn status_json(shared: &Shared) -> serde_json::Value {
         "uptime_s": shared.started.elapsed().as_secs(),
         "restarts": shared.restarts.load(Ordering::Relaxed),
         "last_error": *shared.last_error.lock().unwrap(),
+        "trouble": crate::trouble::status(),
+        "share": crate::share::status(),
         "last_saved": *shared.last_saved.lock().unwrap(),
         "saving": shared.saving.load(Ordering::Relaxed) || shared.post_roll_active.load(Ordering::Relaxed),
         "buffer_s": buffered_seconds().min(cfg.buffer_seconds),
@@ -138,6 +140,7 @@ fn needs_restart(old: &Config, new: &Config) -> bool {
         c.bright_down_hotkey.clear();
         c.mon_mode_hotkey.clear();
         c.mon_off_hotkey.clear();
+        c.tune_hotkey.clear();
         c.hidden_outputs.clear();
         c.lang.clear();
         c.theme.clear();
@@ -161,7 +164,10 @@ fn handle(shared: &Arc<Shared>, stream: TcpStream) {
             _ if cmd.starts_with("fans-") => crate::fans::command(cmd, arg),
             _ if cmd.starts_with("fps-") => crate::fps::command(cmd, arg),
             _ if cmd.starts_with("mon-") => crate::monitors::command(cmd, arg),
+            _ if cmd.starts_with("tune-") => crate::tune::command(cmd, arg),
             _ if cmd.starts_with("mix-") => crate::mixer::command(shared, cmd, arg),
+            _ if cmd.starts_with("share-") => crate::share::command(cmd, arg),
+            _ if cmd.starts_with("report") => crate::trouble::command(cmd, arg),
             "status" => status_json(shared),
             "save" => match save(shared) {
                 Ok(p) => {

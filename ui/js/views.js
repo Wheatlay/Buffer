@@ -4,7 +4,7 @@
 
 (function () {
   const { h, S, api } = App;
-  const VIEWS = { lib: "#v-lib", ed: "#v-ed", eq: "#v-eq", snd: "#v-snd", rgb: "#v-rgb", fans: "#v-fans", fps: "#v-fps", mon: "#v-mon", set: "#v-set" };
+  const VIEWS = { lib: "#v-lib", ed: "#v-ed", eq: "#v-eq", snd: "#v-snd", rgb: "#v-rgb", fans: "#v-fans", fps: "#v-fps", tune: "#v-tune", mon: "#v-mon", set: "#v-set" };
 
   /* ───── navigation ───── */
 
@@ -21,6 +21,7 @@
     if (S.view === "rgb" && view !== "rgb") App.RGB.leave();
     if (S.view === "fans" && view !== "fans") App.Fans.leave();
     if (S.view === "fps" && view !== "fps") App.Fps.leave();
+    if (S.view === "tune" && view !== "tune") App.Tune.leave();
     if (S.view === "mon" && view !== "mon") App.Mon.leave();
     const changed = S.view !== view;
     const prev = S.view;
@@ -35,6 +36,7 @@
     if (view === "rgb" && changed) App.RGB.render();
     if (view === "fans" && changed) App.Fans.render();
     if (view === "fps" && changed) App.Fps.render();
+    if (view === "tune" && changed) App.Tune.render();
     if (view === "mon" && changed) App.Mon.render();
     const seen = App.P.settings.navSeen || {};
     if (MODULES.includes(view) && !seen[view]) { App.P.settings.navSeen = { ...seen, [view]: 1 }; App.persist(); }
@@ -44,8 +46,8 @@
   /* ───── sidebar modules: hide / show, "new" until first opened ───── */
 
   /** Modules the user can hide from the sidebar (Library and Settings always stay). */
-  const MODULES = ["eq", "snd", "rgb", "fans", "fps", "mon"];
-  const NAV_KEY = { eq: "nav.eq", snd: "nav.sound", rgb: "nav.rgb", fans: "nav.fans", fps: "nav.fps", mon: "nav.mon" };
+  const MODULES = ["eq", "snd", "rgb", "fans", "fps", "tune", "mon"];
+  const NAV_KEY = { eq: "nav.eq", snd: "nav.sound", rgb: "nav.rgb", fans: "nav.fans", fps: "nav.fps", tune: "nav.tune", mon: "nav.mon" };
   const navName = (v) => App.t(NAV_KEY[v]).replace("\n", " ");
   App.navHidden = () => App.P.settings.navHidden || [];
   /** Hides or shows one module; a hidden module that is open sends the user to the Library. */
@@ -143,36 +145,29 @@
     }, 400);
   }
 
-  /** no font has a plain monitor that fits the other signs */
-  function monIcon() {
-    const NS = "http://www.w3.org/2000/svg", svg = document.createElementNS(NS, "svg"), p = document.createElementNS(NS, "path");
-    for (const [k, v] of Object.entries({ viewBox: "0 0 24 22", width: 24, height: 22, class: "navmon", fill: "none", stroke: "currentColor", "stroke-width": 2, "stroke-linecap": "round", "stroke-linejoin": "round" })) svg.setAttribute(k, v);
-    p.setAttribute("d", "M3 3h18v12H3zM12 15v4M8 19h8"); svg.append(p);
-    return svg;
-  }
-
   /** The icon rail is built once; later calls only move the "on" state (rebuilding it flashed the Library button). */
   let railItems = null;
   function renderRail() {
     const nav = App.$("#nav");
     const defs = [
-      ["lib", "▦", "nav.library", S.view === "lib" || S.view === "ed"],
-      ["eq", "≋", "nav.eq", S.view === "eq"],
-      ["snd", "♪", "nav.sound", S.view === "snd"],
-      ["rgb", "◈", "nav.rgb", S.view === "rgb"],
-      ["fans", "✲", "nav.fans", S.view === "fans"],
-      ["fps", "60", "nav.fps", S.view === "fps"],
-      ["mon", "", "nav.mon", S.view === "mon"],
-      ["set", "⚙", "nav.settings", S.view === "set"],
+      ["lib", "nav.library", S.view === "lib" || S.view === "ed"],
+      ["eq", "nav.eq", S.view === "eq"],
+      ["snd", "nav.sound", S.view === "snd"],
+      ["rgb", "nav.rgb", S.view === "rgb"],
+      ["fans", "nav.fans", S.view === "fans"],
+      ["fps", "nav.fps", S.view === "fps"],
+      ["tune", "nav.tune", S.view === "tune"],
+      ["mon", "nav.mon", S.view === "mon"],
+      ["set", "nav.settings", S.view === "set"],
     ];
     if (!railItems || !railItems.every((el) => el.isConnected)) {
-      railItems = defs.map(([view, icon]) => h("button", { class: "item", onClick: () => App.go(view), onContextmenu: (e) => navMenu(e, view) },
-        h("span", { class: "ic" + (view === "fps" ? " num" : "") }, view === "mon" ? monIcon() : icon), h("span", { class: "lb" })));
+      railItems = defs.map(([view]) => h("button", { class: "item", onClick: () => App.go(view), onContextmenu: (e) => navMenu(e, view) },
+        h("span", { class: "ic" }, App.icon(view, 24)), h("span", { class: "lb" })));
       // everything but the last item sits at the top; settings stays pinned to the bottom
       nav.replaceChildren(...railItems.slice(0, -1), h("div", { class: "grow" }), railItems[railItems.length - 1]);
     }
     const hidden = App.navHidden(), seen = App.P.settings.navSeen || {};
-    defs.forEach(([view, , key, on], i) => {
+    defs.forEach(([view, key, on], i) => {
       const el = railItems[i], label = App.t(key);
       el.classList.toggle("on", on);
       const isMod = MODULES.includes(view);
@@ -323,6 +318,7 @@
     paintRec();
     paintEq();
     renderRail();
+    App.Report.check();
     // a clip the recorder just finished appears in the library without waiting for the window to regain focus
     const saved = S.recorder ? S.recorder.last_saved : "";
     if (Rec.lastSaved !== undefined && saved && saved !== Rec.lastSaved) {
@@ -830,7 +826,10 @@
         h("div", { class: "card2" },
           U.srow(App.t("about.github"), link("about.open", "")),
           U.srow(App.t("about.releases"), link("about.open", "/releases")),
-          U.srow(App.t("about.issues"), link("about.open", "/issues/new")))),
+          U.srow(App.t("about.issues"), h("button", { class: "linkbtn", text: App.t("rep.look"), title: App.t("rep.D"), onClick: () => App.Report.open() })),
+          U.srow(App.t("rep.hw"), h("button", { class: "linkbtn", text: App.t("rep.look"), title: App.t("rep.hwTip"), onClick: () => App.Report.open("hardware") })),
+          App.S.recorder?.share?.open ? U.trow(App.t("hw.share"), App.t("hw.shareD"), App.S.recorder.share.on === true, (on) => (on ? App.Report.share(() => Settings.render()) : App.Report.answer(false).then(() => Settings.render()))) : null,
+          U.srow(App.t("hw.known"), link("about.open", "/blob/main/HARDWARE.md")))),
       h("div", null, U.cap(App.t("about.legal")),
         h("div", { class: "card2" },
           U.srow(App.t("about.license"), link("about.open", "/blob/main/LICENSE")),

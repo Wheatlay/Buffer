@@ -230,7 +230,7 @@ fn all_reports(st: &St) -> Vec<Value> {
 }
 
 /// The answer to a report, or the text of a page. Through curl.exe, which every Windows has.
-fn curl(args: &[&str], body: Option<&str>) -> Option<String> {
+pub fn curl(args: &[&str], body: Option<&str>) -> Option<String> {
     use std::{io::Write, os::windows::process::CommandExt, process::{Command, Stdio}};
     let mut c = Command::new("curl.exe").args(["-sS", "--proto", "=https", "--max-time", "20"]).args(args)
         .stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::null()).creation_flags(0x0800_0000).spawn().ok()?;
@@ -297,6 +297,17 @@ pub fn shutdown() {
         h.cv.notify_all();
         let _ = h.cv.wait_timeout_while(st, Duration::from_secs(4), |s| !s.done);
     }
+}
+
+/// For a report: the models and how much of each can be set, not the names given to them.
+pub fn hardware() -> String {
+    let Some(h) = HUB.get() else { return String::new() };
+    let st = h.st.lock().unwrap();
+    let list: Vec<String> = st.mons.iter().map(|m| {
+        let (all, read) = (m.settings.len(), m.settings.iter().filter(|s| s.now.is_some()).count());
+        format!("{} {}: {all} settings, {read} read{}{}", m.pnp, m.name, if m.deep { "" } else { ", maker's codes cannot be sent" }, if m.error.is_empty() { String::new() } else { format!(", {}", m.error) })
+    }).collect();
+    format!("monitors: {} | {}", if st.file.enabled { "on" } else { "off" }, list.join("; "))
 }
 
 pub fn enabled() -> bool {

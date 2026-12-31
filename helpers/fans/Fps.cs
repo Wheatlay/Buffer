@@ -60,6 +60,7 @@ static partial class Program
                         foreach (var h in Pc!.Hardware)
                             if (CpuLimit.Read(h) is float w)
                                 a.Add(new JsonObject { ["id"] = "limit" + h.Identifier, ["name"] = "Package", ["hw"] = h.Name, ["hwType"] = "Cpu", ["type"] = "limit", ["value"] = w, ["control"] = false });
+                        Heat.Find(Pc!.Hardware);
                     }
                     o["sensors"] = a;
                 }
@@ -70,8 +71,8 @@ static partial class Program
                 break;
             // the overlay is off: the helper ends too, unless the fans still need it
             case "leave":
-                o["stays"] = FansOn;
-                if (!FansOn) Quit = true;
+                o["stays"] = FansOn || TuneOn;
+                if (!FansOn && !TuneOn) Quit = true;
                 break;
             default: o["ok"] = false; o["error"] = "unknown command"; break;
         }
@@ -91,6 +92,7 @@ static partial class Program
                 if (Environment.TickCount64 - LastUpdate > 900) UpdateAll();
                 var o = new JsonObject();
                 foreach (var (id, s) in More) if (s.Value is float v && float.IsFinite(v)) o[id] = v;
+                Heat.Read(o);
                 FpsValues = o;
                 LastFps = Environment.TickCount64;
             }

@@ -22,8 +22,6 @@ pub struct Stats {
     /// oldest first, in ms
     ms: VecDeque<f64>,
     sum: f64,
-    /// everything since the game was first watched: frames, ms
-    all: (f64, f64),
 }
 
 impl Stats {
@@ -41,7 +39,6 @@ impl Stats {
             self.sum = 0.0;
             return;
         }
-        self.all = (self.all.0 + 1.0, self.all.1 + ms);
         self.ms.push_back(ms);
         self.sum += ms;
         while self.sum > KEEP_MS {
@@ -69,11 +66,6 @@ impl Stats {
     /// The average frame time behind `fps`.
     pub fn frame_ms(&self) -> Option<f64> {
         self.fps().map(|f| 1000.0 / f)
-    }
-
-    /// Since the game was first watched, without its pauses.
-    pub fn average(&self) -> Option<f64> {
-        (self.all.0 >= 100.0).then(|| self.all.0 * 1000.0 / self.all.1)
     }
 
     /// The frame rate of the slowest `1 / part` of the last `span` ms. Needs `part` frames to mean anything.
@@ -214,16 +206,6 @@ mod tests {
     fn pace_is_the_step_from_frame_to_frame() {
         assert_eq!(of(vec![7.0; 500]).pace(), Some(0.0));
         assert!((of([6.0, 8.0].repeat(300)).pace().unwrap() - 2.0).abs() < 0.001);
-    }
-
-    #[test]
-    fn the_average_goes_over_a_pause_but_not_into_the_next_game() {
-        let mut s = of(vec![10.0; 200]);
-        s.push(5_000.0);
-        (0..200).for_each(|_| s.push(30.0));
-        assert!((s.average().unwrap() - 50.0).abs() < 0.01);
-        s.clear();
-        assert_eq!(s.average(), None);
     }
 
     #[test]

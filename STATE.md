@@ -342,7 +342,10 @@ scan bars, the animated logo, the tokens. Read it before adding a screen.
   buoyancy. Heat is moved by finite volumes in 32-bit textures: a MacCormack step made heat out of nothing at fins, and half floats lost nearly half of it. "Auto" times a few
   steps and picks the level; over 45 ms a step on the medium grid (or no WebGL2 float targets) the stage uses `fans-air.js`. It runs only while the stage is drawn, 1/5 of real speed.
   Checked 30.12.2026: air in = air out (dual chamber within 9 %), about 97 % of the watts go into the air and leave with it; six case templates, all cooler types.
-  `sim.energy()` reads the exact balance back (checks only). Not modelled: RAM, drives, cables, the power supply, radiation.
+  The room is simulated 9 cm around the case, 22 cm on a side whose fans blow both ways (`room()`), or air turning round above them would be cut off. New streaks start in front of
+  the intakes, half of them far around: that is how air from the side, or from an exhaust next door, is seen. Measured 31.12.2026 with two top intakes beside a top exhaust:
+  over half of the nearer intake's air leaves again through the exhaust, inside the case; outside only about 5 % comes back in, because the exhaust blows a jet straight up.
+  `sim.energy()` and `sim.field()` read the exact balance and the whole grid back (checks only). Not modelled: RAM, drives, cables, the power supply, radiation.
 - First setup (`ui/js/fans-setup.js`): opens by itself right after the fans are turned on, and from a card on Simple while nothing is known. Case (only if none was ever
   picked: `scene.tpl` missing), cooler, how many fans the card has (NVIDIA lists two channels for many 3-fan cards), find, which is which, mode. "I don't know" is always
   possible; with water cooling an unknown fan stays with the motherboard, because it may be the pump. The case is one for both pages (`RGBAdv.pickCase` moves the lights along).
@@ -421,16 +424,24 @@ Live overlay only, on purpose: no reports, no recording of numbers.
 - **Recorder** (`fps.rs`, thread "fps"; `crates/ml-fps` = settings, statistics, sensor choice, client): asks for frames every 100 ms, draws
   the numbers every `every` ms (250-2000, 500 at first; Advanced). Sensors: once a second at most (the helper reads no faster). Shown over the detected game, over programs on the user's "never record" list (own game builds) and over
   any program the shortcut was pressed in (until it closes). Lets go of the helper 60 s after the last game. `fps.json`, `fps_hotkey`.
-  1% low = rate of the slowest 1% of the last 30 s, red under half the FPS. The graph covers 10 / 30 / 90 s, as frame time (each bar its
+  While the (visible) mouse pointer is over it, it fades out completely (`Card::hover`, looked at every 40 ms); always on, no setting.
+  1% low = rate of the slowest 1% of the last 30 s, red under half the FPS. The graph covers 10 / 30 / 90 s, as frame time (each step its
   slowest frame) or FPS (average, a hitch marks how low it fell). Works with recording off (`recording_on`), not with the recorder closed.
 - **Presets** (`ml-fps/src/model.rs`): `presets: [{id, name, shape, lines}]`, `active` (0 = off). A line = `kind` + the numbers it shows + how it is drawn
-  (numbers / meter / graph `of` load, temp, clock or power). Buffer's own four have an empty name and are named by id in the user's language; `fps-set {"reset":true}`
+  (numbers / meter / graph `of` load, temp, clock or power). `rate: false` = an FPS line without the frame rate itself; RAM and VRAM have percent, used, total; one number always stays (`sane()`). Buffer's own four have an empty name and are named by id in the user's language; `fps-set {"reset":true}`
   brings them back and keeps the user's. The shortcut passes over presets without lines. The shortcut goes through all of them. `sane()` tidies whatever comes in, so the page may send rough lines.
-- **Calculated**: 0.1% low (90 s), average (since the game was first watched, without pauses), stutters per minute (a frame over 1.8x the ones before it, runs count once),
+- **Calculated**: 0.1% low (90 s), stutters per minute (a frame over 1.8x the ones before it, runs count once),
   pacing (mean difference of neighbouring frames, 10 s), limit (GPU >= 94%, else busiest core >= 90%, else none; mean of 4 s, an estimate), FPS per watt
   (GPU + CPU package). NOT done: Gamers Nexus' animation error and GPU Busy (need PresentMon's display and queue tracking).
+- **Throttling** (`Kind::Throttle`, helper 0.3.2, `helpers/fans/Heat.cs`): too hot right now, yes (GPU, CPU) or no; any reading of the last 4 s. NVIDIA: NVML's reasons 0x20 / 0x40; Intel: MSR 0x1B1 bit 0;
+  Ryzen: Tctl at the limit in its power table. Other cards or an unknown table = "–", never "no". Only somebody with that line is asked to update an older helper (`HELPER_HEAT`). NOT tested on Intel, nor on a part that really throttles.
+- **Peak** (`Field::Peak`, GPU and CPU lines): the highest temperature and power of this game as "66°/82°"; starts again with another game. Field names a file has and this version
+  does not (the average, gone since loading screens made it useless) are left out, the line stays.
+- **Recorder line** (`Kind::Rec`, `tray::brief`): the tray icon's state in a word (on, off, waiting, starting, saving, saved, problem, stopped, or REC with the time).
+- **Names**: to the user, `buffer-recorder.exe` is "Buffer's background service" (it also runs with recording off); "recorder" / "recording" means only recording clips. Windows shows
+  "Buffer background service" (`crates/ml-recorder/build.rs`). The file, its Run value and its folder keep their names: updates, the uninstaller and the helper look for them.
 - **On the desktop too**: lines that need no frames (`Kind::of_game`), main screen, work area, twice a second; keeps the helper running all the time.
-- **Page** (`ui/js/fps.js`): Simple = preset cards, position, size, desktop, clips; Advanced = chips (`App.ui.saved`) + line editor + background + how often the numbers change. Graphs of the whole overlay are bars (Buffer's look) or a line (`graphs`), in both. Preference `App.P.fps.level`.
+- **Page** (`ui/js/fps.js`): Simple = preset cards, position, size, desktop, clips; Advanced = chips (`App.ui.saved`) + line editor + background + how often the numbers change. Size is a percentage (50-300, up to 0.6.0 one of three letters; read as 85 / 100 / 135), `opacity` = the background, `text` = everything on it (10-100; drawn on its own sheet, then laid over). Graphs are lines; the bars were removed (cluttered). Preference `App.P.fps.level`.
 - **Sensors**: GPU load = the larger of the driver's and Windows' number; VRAM includes what spilled into system memory (so it can pass the
   total). Power limit of the processor: `helpers/fans/CpuLimit.cs` asks LibreHardwareMonitor's non-public readers (Ryzen power table, checked against the
   measured package power; Intel MSR 0x610, NOT tested on hardware). Unknown = no percentage. 5800X3D: 142 W.
@@ -441,6 +452,87 @@ Live overlay only, on purpose: no reports, no recording of numbers.
   Cost: about 2% of one core in a debug build with everything on.
 - Limits: not above *exclusive* fullscreen; DLSS / FSR generated frames are counted as frames (Steam tells them apart from
   inside the game); a window over a borderless game can cost it the direct path to the screen (independent flip).
+
+## OC page (opt-in; 31.12.2026; `tune` in the code)
+Graphics card (voltage curve, clock cap, core and memory offset, power limit), processor (Curve Optimizer per core, PPT / TDC / EDC), memory (shown only).
+- **Limits and memory, live** (helper 0.3.2, `RyzenTune.Watch`, in the answer to `read`): PPT / TDC / EDC now and allowed (Ryzen 3000 / 5000, APUs: sustained and peak power); timings
+  from the memory controller's registers (ZenTimings' addresses, DDR4 and DDR5); Infinity Fabric and controller clock from the power table, believed only when the memory clock
+  beside them matches the controller's. Intel and unknown layouts: nothing is shown. Checked on a 5800X3D (31.12.2026); no other processor yet.
+- **Drives** (`tune/drives.rs`, command `tune-drives`): NVMe health log without rights (checked: Corsair MP600); SATA through the helper (`Smart.cs`, S.M.A.R.T., sleeping drives are
+  left asleep; checked with 3 disks and an SSD). USB and storage spaces are not listed. A tab of their own. Read when the page opens and every 30 s.
+- **Memory sticks** (helper 0.3.2, `helpers/fans/Ram.cs`, command `ram`, asked once when the Memory tab opens): maker of the chips and month of making, read from the sticks' SPD with
+  RAMSPDToolkit under the lock OpenRGB uses too. Reading only. An older helper = the line stays away. Checked with 4 DDR4 sticks.
+  **Never open and close a second LibreHardwareMonitor `Computer`**: `Close()` closes mutexes all of them share, and fans and tuning fail until the helper restarts.
+- **Helper 0.3.1**: third pipe `buffer-fans-tune` (`helpers/fans/Tune.cs`), independent of the fans' pipe and watchdog. It checks every value itself, because any program of the
+  user may open the pipe. `Nvidia.cs`: NVML for power, cap, memory and live values; NVAPI (undocumented calls) for the curve, 127 points on the RTX 3090, steps of 15 MHz.
+  A curve that does not look like one = only the core offset. **Set the memory offset before the curve**: NVML then rewrites the whole table and wipes the points.
+  NVML's memory offset counts transfers: +200 = +100 MHz of clock; the page shows the clock.
+- `RyzenTune.cs`: see "Any hardware" below. The BIOS values are read once per Windows start, before anything is changed (`tune.json: bios`), and are what "stock" goes back to.
+- **Recorder** (`tune.rs`, thread "tune", `tune-*` commands; `crates/ml-tune` = model and client). Something new is tried for 20 s and goes back unless kept; `trying` is saved first, so a
+  freeze leaves stock behind. What was kept is set again at every start, but goes on hold (`held`) after Kernel-Power 41, a hung driver (Display 4101), another card or
+  processor, a refusal, or when another program keeps changing it. Checked every 10 s. Turning it off or quitting Buffer gives everything back.
+- **Tests**: the card (page, WebGL2 in a worker: the same pictures again and again, compared; stops at 100 °C) and the cores (`tune/check.rs`: each alone, then together).
+- **Simple** (`ui/js/tune-auto.js`): Stock, Quiet (90 % of the clock stock holds under load), Cool (the same clock), Max (no cap, highest power limit, then the graphics memory). The search
+  is a chain of trials (`tune-try` with `search`), 30 MHz a step, 7 s each; it stops at a wrong picture, a lost driver or 100 °C, goes 30 MHz below the last good step and checks that for 25 s. The memory is judged
+  by speed: GDDR6X repeats failed transfers, so too much is slower and never wrong. `App.P.tune.search` is written before each step, so a freeze is known at the next start. Result = a profile with `made` (before, after).
+  Measured on the RTX 3090 (search ended at +135 on purpose): Quiet 1575 MHz +105, 338 -> 245 W, 888 -> 762 mV, -12 % speed. Max was never run on hardware.
+- **Why Advanced works the way it does** (guides and forums read 31.12.2026): guides type "+150", then Shift + drag beside the curve and pull the rest down, so all of that works here (`settle`; a test follows
+  cgdirector.com step by step); settings are passed on as "850 mV at 1800 MHz" (`recipe`); nobody can tell whether it worked (the sentence under the curve, `verdict`); curves change by themselves (checked every 10 s).
+- **No online settings**: the only open list found (iBlessi/gpu-undervolt-db, CC BY) has 9 entries, 3 with voltage and clock, none for a 3090. Sharing our own measured results would need a service like `services/monitor-reports`.
+- Drawing the page must never make a draft (`d()` returns what is set): it froze old values once. Undo = one step per press of the mouse or a key.
+- Memory timings cannot be changed from Windows on AM4. The voltage the BIOS reports is not shown: this board says 1.2 V whatever is set.
+- Checked on the RTX 3090 and 5800X3D: set, go back, time out, the recorder killed in the middle of a trial. Not tested: other cards, other Ryzens, 16 cores, sleep, a real driver hang.
+- Not done: voltage above stock on NVIDIA, a profile per game.
+
+### OC page: how it looks and why (31.12.2026)
+Compared with pictures of MSI Afterburner 4.6 and Ryzen Master 3. Where older text above disagrees, this holds.
+- Files: `tune.js` (state, page, graphics card), `tune-view.js` (device cards = tabs, readings with 2 min of history, the estimate), `tune-more.js`
+  (processor, memory), `tune-auto.js` (Simple, search).
+- **Apply bar** at the bottom: what is not applied yet, undo/redo, Discard, Apply. After Apply the same place asks "Keep?" for 20 s.
+- **Curve**: a point is only taken when the mouse is on it. What dragging does is a visible choice: "Undervolts" (default: up to that point, flat after it),
+  "Moves everything", "One point". Dragging beside the curve picks a stretch (Shift too). Dragged values snap (stock, what is set now, the power limit, the cap, 100 MHz lines; sideways 25 mV; Alt = free). mV and MHz fields = the picked point. The clock cap and
+  the power limit are lines in the graph and can be dragged.
+- **Estimate**: watts = own + by · MHz · V², fitted to full loads measured on this card (searches, stability test: `App.P.tune.cal`). No measurement, no number.
+  Seen: 254 W said, 275 W measured (RTX 3090, 1605 MHz / 768 mV), before that test itself was added to the fit.
+- **Live**: `tune-live` four times a second (NVML and NVAPI each time; the processor's sensors about once a second). ~3 % of one core for the recorder, debug build.
+- **Shortcut** `tune_hotkey`: stock, measured modes from calm to fast, own profiles, stock (`File::next`). Works with the helper asleep. Tried with a real F24 press.
+- **Single keys** (Settings → Shortcuts, `App.P.oneKey`): only the field in the page asks for a modifier; the recorder registers whatever is saved.
+- **Memory**: timings and speed cannot be set from Windows, and the RyzenSMU module does not let the memory controller's registers be read. The page has the
+  speed test (`tune/bench.rs`; 42.6 GB/s read, 19.8 write, 92 ns on 4×8 GB DDR4-3200, optimised build; a debug build reads far too low), an error
+  check, and `restart_to_bios` (`shutdown /r /fw`, never run here).
+- **Curve Optimizer proof** (5800X3D, 6 threads busy, 0 and −30 in turn, three times): −30 = 7-8 W less, 4450 instead of about 4330 MHz at the top, 2 °C cooler.
+  The core check found nothing at −30, the error check nothing in 1173 GB.
+- **Building the dev window**: `cargo build -p buffer` puts the BUNDLED recorder over `target/debug/buffer-recorder.exe`: build `ml-recorder` after it.
+
+### OC page: any hardware (31.12.2026)
+The page and the recorder know no makers. The helper lists what a part can do as **knobs** (`Knob.cs`: key, lowest, own, highest, step, unit, now); sliders, limits,
+"stock" and the search are made from that. Profiles keep wishes by key (`gpu.set`, `cpu.set`); on other hardware what it does not list is dropped. NVIDIA keeps its own path (curve).
+- **Tried on real hardware: only the RTX 3090 and the 5800X3D.** Everything else is written from the sources named in each file and runs only against `ui-test/mock.js` (`M.hw`); such parts carry the chip "New here".
+- **Pawn.cs**: our own access to PawnIO. The library's wrapper answers a REFUSED call with zeros, so a limit that was not taken looked as if it had been. All writes are read back.
+- **Ryzen** (`RyzenTune.cs`, one row per generation): margins and PPT/TDC/EDC on 3000 (limits only), 5000, 7000, 9000; sustained/peak power on APUs, margins on some. 6 and 12 cores: the fuses say which places are
+  empty, believed only if the count agrees with Windows. X3D: nothing above its own limits. A 7000/9000 does not tell its limits, only what it was made for: there "own" is that.
+- **Intel** (`IntelTune.cs`): PL1/PL2, voltage offset (core and cache together), turbo steps. Needs the newer signed `modules/IntelMSR.bin` (the library's cannot write). Locked by the BIOS = not listed or refused.
+  The registers as found go to `tune.json: first` and come back with each order, as the helper may have been restarted since.
+- **AMD cards** (`Radeon.cs`, ADLX), **Intel cards** (`Arc.cs`, IGCL; asks once for Intel's waiver). Anything else, e.g. graphics inside the processor: readings only.
+- **Any processor** (`tune/plan.rs`, no driver): highest clock and boost in the active Windows power plan. Unlike the rest it survives a restart: the plan's own values are saved in `tune.json: plan` before the
+  first change and put back by the next start if need be. 5800X3D: 4000 -> 4000 MHz, 3500 -> 3500, below the base clock nothing while the plan's minimum state is 100 % (so the slider starts there). 91 -> 46 W at 3500.
+- **Notebooks**: a profile for battery (`tune-battery`; picked by hand = counts until the plug changes); on battery the graphics card is only asked while the page is open, so it can sleep; firmware that resets limits is overruled, logged once.
+- **Power limits proven** (5800X3D, 12 threads): PPT 60 / TDC 45 / EDC 65 = 62 W, 4133 MHz, 71 °C; own limits 87 W, 4400 MHz, 81 °C.
+- **Search without a curve** (`lever` in `tune-auto.js`): AMD goes down in voltage, Intel up in clock offset; same rules, two steps back.
+- **Curve editing**: "Undervolts" has two parts that move apart from each other, the rise and the flat top, and their corner for both. "Points" = handles (`handles`, `through`): click adds, drag moves, double-click / right-click / Delete
+  removes, "Curve between" makes one bend of a picked stretch. Handles are not saved but found again from the curve.
+
+## Reports from users (31.12.2026)
+`trouble.rs` counts failures (recording, saving, tuning, fans, rgb, fps, eq; `trouble.json`). Three in a day: the window offers a report, once a week per kind. It is also under Settings, About. The text (versions, hardware, failures, end of the logs) has the user's name,
+PC name, home folder, mail addresses and serial numbers taken out; the user reads and edits it, and "Open on GitHub" fills in an issue they submit themselves. Nothing is ever sent by Buffer.
+"What works on this PC" (same place, `report hardware`) is the first block alone, for people without a problem: board, processor, card, limits, timings, sticks, drives, fan chips, missing overlay sensors,
+lights, monitors, Equalizer APO. Each section writes its line in `hardware()`. When the memory clock's place in the power table is unknown, `memory` lists the candidates (`at`): that is what a new layout needs.
+
+## Known hardware (`share.rs`, 31.12.2026)
+`HARDWARE.md` lists what works on which part. Rows come from `works()` of tune, fans, fps and rgb, only from what was really asked this session. Asked once (bar, then the exact list), sent only
+after a yes: new or changed rows, at most every 25 h, to `/v1/hardware` of `services/monitor-reports`. The service adds to totals per model and never keeps which parts came together.
+Weekly workflow -> `scripts/pull-hardware-reports.js` (at least 2 reports on 2 days) -> a person merges. **The switch for everybody is `docs/hardware.json`** (`open`; copies look every 3 days):
+closed = nobody is asked and nothing is sent. To open it: `schema.sql` and `wrangler deploy` first (the service's README), then `"open":true` on main. No release is needed.
 
 ## Not verified by hand / known gaps
 - The installer itself was built but not run end-to-end on a clean machine (no sandbox available here).

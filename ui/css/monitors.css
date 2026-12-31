@@ -17,7 +17,6 @@
 .montag { min-height: 22px; padding: 1px 9px; } .montag[hidden] { display: none; } .monask { display: flex; align-items: center; gap: 8px; } .monask[hidden] { display: none; } .monask .btn { padding: 5px 14px; }
 .monsharebody { padding: 30px 32px 26px; display: flex; flex-direction: column; gap: 18px; } .monsharebody h2 { font: 600 24px "Instrument Sans"; margin: 0; } .monsharebody p { margin: 0; font-size: 15px; line-height: 1.5; color: var(--text2); }
 .monwhat { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; } .monwhat > div { display: flex; flex-direction: column; gap: 4px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 12px; line-height: 1.45; }
-.navmon { display: block; margin: 0 auto; }
 .monttl { display: flex; align-items: center; gap: 2px; min-width: 0; } .monttl .fico { flex: none; opacity: 0; transition: opacity .15s; } .monhd:hover .fico, .monttl .fico:focus-visible { opacity: 1; } .monname { width: 180px; max-width: 100%; }
 .monidle .monpic { opacity: .4; } .monidle { align-self: start; }
 .monbtns { display: flex; gap: 8px; margin-left: auto; flex: none; } .monhd { flex-wrap: wrap; } .fans .monhd > div:nth-child(2) { flex: 1 1 160px; } .monttl b { min-width: 0; } .monhd .btn[disabled] { opacity: .4; }

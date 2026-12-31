@@ -281,7 +281,7 @@ const App = {};
     },
     /** The row of saved setups, the same on EQ (presets), RGB and Fans (profiles): caption, one chip each, "Save changes" while
      *  the active one differs from what was saved, × (asks once more) and +, which turns into a name field.
-     *  o: { cap, items: [{ id, name, title, empty }], active, dirty, dirtyTip, saveTip, onPick(id), onSave(),
+     *  o: { cap, items: [{ id, name, title, empty, icon, sep (a line before it) }], active, dirty, dirtyTip, saveTip, onPick(id), onSave(),
      *       addTip, placeholder, onAdd(name), delTip, onDelete() (none = no ×), more: [elements after +] }
      *  The row has setDirty(on), for a page that learns it later. */
     saved: (o) => {
@@ -289,7 +289,8 @@ const App = {};
       const dot = h("i", { class: "savedot", "aria-hidden": "true" });
       for (const it of o.items) {
         const on = it.id === o.active;
-        bar.append(h("button", { class: "chip" + (on ? " on" : "") + (it.empty ? " blank" : ""), title: it.title || null, "aria-pressed": on, onClick: () => o.onPick(it.id) }, it.name, on ? dot : null));
+        if (it.sep) bar.append(h("i", { class: "savesep", "aria-hidden": "true" }));
+        bar.append(h("button", { class: "chip" + (on ? " on" : "") + (it.empty ? " blank" : ""), title: it.title || null, "aria-pressed": on, onClick: () => o.onPick(it.id) }, it.icon ? App.icon(it.icon, 15) : null, it.name, on ? dot : null));
       }
       const keep = o.onSave ? h("button", { class: "chip hot", text: App.t("rgb.profileSaveChanges"), title: o.saveTip || null, onClick: o.onSave }) : null;
       bar.setDirty = (on) => { dot.hidden = !on; if (keep) keep.hidden = !on; };

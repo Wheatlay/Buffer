@@ -165,8 +165,8 @@
 .fmode:hover { border-color: var(--muted); } .fmode:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
 .fmode b { font-size: 18px; font-weight: 600; } .fmode > span:last-child { color: var(--muted); font-size: 13px; line-height: 1.4; }
 .fmode.on { border-color: var(--acc); background: var(--acc-dim); } .fmode.on > span:last-child { color: var(--text2); }
-.fm-ic { display: flex; align-items: center; gap: 3px; height: 24px; margin-bottom: 6px; } .fm-ic i { width: 4px; border-radius: 2px; background: var(--subtle); transition: background var(--t) ease; }
-.fmode.on .fm-ic i { background: var(--acc); }
+.fm-ic { display: flex; align-items: center; gap: 3px; height: 32px; margin-bottom: 6px; }
+.fm-ic { color: var(--text2); } .fmode.on .fm-ic { color: var(--acc); }
 .fs-key { display: flex; align-items: center; gap: 12px; font-size: 13px; } .fs-key .field { width: 230px; }
 .ftiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px; }
 .ftile { display: flex; flex-direction: column; gap: 12px; padding: 16px 18px; }
@@ -228,7 +228,7 @@
 .holdbtn span { position: relative; }
 
 /* Fans · the fluid simulation's controls and what it measures */
-.fsimbar { align-items: center; } .fsimq { width: auto; padding: 4px 8px; font-size: 12px; } .fsimbar .fcut { flex: 0 0 150px; width: 150px; accent-color: var(--acc); }
+.fsimbar { align-items: center; } .fsimq { width: auto; padding: 4px 8px; font-size: 12px; } .fsimlb { display: inline-flex; align-items: center; gap: 7px; font-size: 12px; color: var(--muted); white-space: nowrap; } .fsimlb[hidden] { display: none; } .fsimbar .fcut { flex: 0 0 150px; width: 150px; accent-color: var(--acc); }
 .fsimout { display: flex; flex-wrap: wrap; gap: 4px 18px; font-size: 11.5px; color: var(--muted); min-height: 17px; } .fsimout b { color: var(--text); font-weight: 500; }
 .fpanel .fp-right { overflow: hidden auto; } .fpanel .fcase2, .fpanel .fstage { flex: 1; min-height: 0; display: flex; flex-direction: column; } .fpanel .fstage .ra-cvwrap { flex: 1; min-height: 240px; } .fpanel .fstage .ra-cv { position: absolute; inset: 0; height: 100%; } .fstage.full .ra-cv { height: 100% !important; }
 

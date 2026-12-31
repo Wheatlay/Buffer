@@ -26,6 +26,9 @@ mod monitors;
 mod rgb;
 mod session;
 mod tray;
+mod share;
+mod trouble;
+mod tune;
 mod update;
 mod win;
 
@@ -227,6 +230,8 @@ fn run() {
     fans::init();
     fps::init(shared.clone());
     monitors::init();
+    tune::init();
+    share::init();
     keepawake::start(shared.clone());
     {
         let cfg = cfg.clone();
@@ -263,6 +268,7 @@ fn run() {
     // closing the recorder must not lose a long recording in progress
     let _ = longrec::stop(&shared);
     rgb::shutdown();
+    tune::shutdown();
     fps::shutdown();
     monitors::shutdown();
     fans::shutdown();

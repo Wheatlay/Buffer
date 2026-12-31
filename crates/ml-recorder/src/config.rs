@@ -94,6 +94,8 @@ pub struct Config {
     pub bright_down_hotkey: String,
     pub mon_mode_hotkey: String,
     pub mon_off_hotkey: String,
+    /// The next OC profile (stock, then each saved one).
+    pub tune_hotkey: String,
     /// Output endpoint ids left out of the flyout, the tray menu and the switch cycle (the SoundSwitcher page
     /// lists them folded away).
     pub hidden_outputs: Vec<String>,
@@ -153,6 +155,7 @@ impl Default for Config {
             bright_down_hotkey: String::new(),
             mon_mode_hotkey: String::new(),
             mon_off_hotkey: String::new(),
+            tune_hotkey: String::new(),
             hidden_outputs: Vec::new(),
             game: SourceCfg::default(),
             chat: SourceCfg::default(),

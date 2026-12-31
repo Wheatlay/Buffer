@@ -212,6 +212,24 @@ pub struct Hub {
 
 static HUB: OnceLock<Arc<Hub>> = OnceLock::new();
 
+/// For the table of known hardware. Lamps, strips and virtual devices stay out: people give those names of their own.
+pub fn works() -> Vec<crate::share::Row> {
+    let Some(h) = HUB.get() else { return vec![] };
+    let st = h.lock();
+    if !st.connected {
+        return vec![];
+    }
+    st.devices.iter().filter(|d| (0..=10).contains(&d.kind) && d.kind != 4).map(|d| ("light", d.name.clone(), "colors", d.direct_mode().is_some())).collect()
+}
+
+/// For a report: the devices, without where they are plugged in or their serial numbers.
+pub fn hardware() -> String {
+    let Some(h) = HUB.get() else { return String::new() };
+    let st = h.lock();
+    let list: Vec<String> = st.devices.iter().map(|d| format!("{} ({} lights{})", d.name, d.colors.len(), if d.direct_mode().is_none() { ", no direct mode" } else { "" })).collect();
+    format!("lights: {} | {}{}", if !st.file.enabled { "off" } else if st.connected { "connected" } else { "not connected" }, list.join("; "), if st.error.is_empty() { String::new() } else { format!(" | {}", st.error) })
+}
+
 /// The shortcut: all lights off, or on again. Returns whether they are on now; `None` when RGB is not running.
 pub fn toggle_dark() -> Option<bool> {
     let h = HUB.get()?;
@@ -852,6 +870,9 @@ impl Worker {
                     }
                     Err(e) => {
                         log(&format!("rgb: {e}"));
+                        if self.hub.lock().error != e {
+                            crate::trouble::note("rgb", &e);
+                        }
                         self.set_error(&e);
                         let d = Duration::from_secs(self.backoff);
                         self.backoff = (self.backoff * 2).min(30);

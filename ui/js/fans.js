@@ -651,11 +651,8 @@
   let repaint = () => {};
 
   const FAN_SVG = '<svg viewBox="-12 -12 24 24" aria-hidden="true"><circle r="11" class="ring"/><g class="bl">' + [0, 1, 2, 3, 4, 5, 6].map((i) => `<path transform="rotate(${(i * 360) / 7})" d="M0 -2 L-2.4 -9 Q0.4 -10.4 3.2 -8.4 L1.1 -1.7 Z"/>`).join("") + '</g><circle r="2.2" class="hub"/></svg>';
-  /** how loud a mode is, in the scan-line language: more and taller bars = more sound */
-  function modeIcon(m) {
-    const hs = { quiet: [3, 5, 3], normal: [4, 8, 12, 8, 4], performance: [6, 11, 16, 20, 16, 11, 6], own: [10, 5, 14, 8, 12] }[m];
-    return h("span", { class: "fm-ic", "aria-hidden": "true" }, hs.map((x) => h("i", { style: { height: x + "px" } })));
-  }
+  /** a sign for each mode, the same ones the OC page uses */
+  const modeIcon = (m) => h("span", { class: "fm-ic" }, App.icon({ quiet: "quiet", normal: "balance", performance: "max", own: "own" }[m], m === "own" ? 20 : 30));
 
   /** a control's name the way a person would say it: "NCT6797D · Fan #2" → "Fan 2", "Control 1 - NVIDIA GeForce RTX 3090 Near"
       → "GPU · Near"; names the user gave stay */

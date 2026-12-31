@@ -58,6 +58,17 @@ pub async fn helper_install() -> Result<(), String> {
     r?
 }
 
+/// Restarts the PC straight into its BIOS setup (OC page, Memory): one permission prompt, then 5 s. Not every PC can do it.
+#[tauri::command]
+pub async fn restart_to_bios() -> Result<(), String> {
+    let r = tauri::async_runtime::spawn_blocking(|| ml_core::elevate::elevated("shutdown.exe /r /fw /t 5; exit $LASTEXITCODE")).await.map_err(|e| e.to_string())??;
+    match r {
+        0 => Ok(()),
+        99 => Err("uac_declined".into()),
+        _ => Err("no_firmware".into()),
+    }
+}
+
 /// Hands every fan back, stops the helper and removes it (one prompt). The PawnIO driver stays.
 #[tauri::command]
 pub async fn fans_uninstall() -> Result<Value, String> {

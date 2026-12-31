@@ -646,6 +646,7 @@ pub fn supervise(shared: Arc<Shared>) {
             }
             Err(e) => {
                 log(&format!("session ended: {e}"));
+                crate::trouble::note("recording", &e);
                 *shared.last_error.lock().unwrap() = e;
                 shared.restarts.fetch_add(1, Ordering::Relaxed);
                 if began.elapsed() > Duration::from_secs(60) {

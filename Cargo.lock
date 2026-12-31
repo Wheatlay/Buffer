@@ -2370,8 +2370,10 @@ dependencies = [
  "ml-fps",
  "ml-monitors",
  "ml-rgb",
+ "ml-tune",
  "serde",
  "serde_json",
+ "tauri-winres",
  "tray-icon 0.26.1",
  "wasapi",
  "windows 0.62.2",
@@ -2384,6 +2386,15 @@ version = "0.6.0"
 dependencies = [
  "hidapi",
  "ml-core",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "ml-tune"
+version = "0.6.0"
+dependencies = [
+ "ml-fans",
  "serde",
  "serde_json",
 ]

@@ -21,6 +21,41 @@
     s.active = Math.min(s.active, s.presets.length);
     return { ok: true, settings: s };
   };
+  /* an RTX-like card and an 8-core Ryzen, as ml-recorder/src/tune.rs answers */
+  const none = () => ({ gpu: { power: null, cap: null, core: 0, mem: 0 }, cpu: { co: [] } });
+  const K = (k, lo, own, hi, step, unit) => ({ k, lo, own, hi, step, unit, now: own }), plan = [K("mhz", 1400, 4600, 4600, 100, "MHz"), K("boost", 0, 1, 1, 1, "")];
+  /* other people's hardware, as helpers/fans (Radeon.cs, Arc.cs, IntelTune.cs, RyzenTune.cs) lists it */
+  M.hw = {
+    amd: { id: "AMD-1", name: "AMD Radeon Demo 7800", vendor: "amd", waiver: false, knobs: [K("power", -10, 0, 15, 1, "%"), K("clock", 500, 2565, 3000, 5, "MHz"), K("volt", 700, 1150, 1150, 5, "mV"), K("vram", 2400, 2425, 2600, 5, "MHz")] },
+    arc: { id: "INTEL-1", name: "Intel(R) Arc(TM) Demo", vendor: "intel", waiver: true, knobs: [K("power", 95, 190, 228, 1, "W"), K("clock", 0, 0, 300, 1, "MHz")] },
+    igpu: { id: "/gpu-intel-integrated/0", name: "Intel UHD Demo", vendor: "", knobs: [] },
+    core: { name: "Intel Core i7 Demo", can: true, knobs: [K("pl1", 50, 4095, 375, 1, "W"), K("pl2", 50, 253, 253, 1, "W"), K("volt", -150, 0, 50, 5, "mV"), K("turbo", -1000, 0, 500, 100, "MHz"), ...plan] },
+    zen4: { name: "AMD Ryzen 9 7900X", can: true, co: Array(12).fill(0), range: [-50, 10], knobs: [K("ppt", 64, 162, 226, 1, "W"), ...plan] },
+    plain: { name: "Some CPU", can: false, knobs: plan },
+  };
+  const tune = M.tune = { ok: true, installed: true, current: true, can_install: true, enabled: true, connected: true, ready: true, error: "", note: "", held: "", active: null, profiles: [], trial: null, afterburner: false,
+    now: none(), kept: none(), bios: { co: Array(8).fill(-30), set: {} }, battery: { has: false, on: false, used: false, profile: null }, check: { running: false, core: 0, cores: 0, pct: 0, bad: [], done: false },
+    info: { gpu: { id: "GPU-1", name: "Demo RTX", power: [100, 350, 365], core: [-1000, 1000], memory: [-2000, 6000], top: 2100, curve: Array.from({ length: 127 }, (_, i) => [450 + Math.round(i * 6.25), 210 + Math.round(1770 * Math.sin(Math.min(1, i / 105) * 1.57) / 15) * 15]) }, cpu: { name: "Demo Ryzen", can: true, co: Array(8).fill(-30), range: [-30, 10], knobs: [K("ppt", 56, 142, 142, 1, "W"), K("tdc", 38, 95, 95, 1, "A"), K("edc", 56, 140, 140, 1, "A"), ...plan] } },
+    live: { gpu: { mhz: 1590, mem: 9751, w: 281, temp: 66, hot: 79, fan: 48, vram: 72, mv: 781, load: 98, why: "power" }, cpu: { w: 88, temp: 81, load: 64, mhz: 4420, cores: [4420, 4445, 4400, 4450, 4380, 4420, 4445, 4430], limits: { ppt: [88, 142], tdc: [94, 95], edc: [104, 140] }, mem: { ddr: 4, cl: 16, rcd: 18, rp: 18, ras: 36, rate: "GDM", mclk: 1600, fclk: 1600, uclk: 1600 } } },
+    ram: [{ slot: "DIMM_A1", part: "DEMO3200", gb: 8, speed: 3200, rated: 3200, maker: "Demo", kind: "DDR4" }], memory: [11.4, 32], bench: { running: false, what: "", pct: 0, read: 0, write: 0, ns: 0, gb: 0, bad: 0, done: false } };
+  const tuneCmd = (name, arg) => {
+    const t = tune, q = name === "tune-try" ? JSON.parse(arg) : null;
+    if (q) { const known = !q.search && (q.profile || JSON.stringify(q.tune.gpu.points) === "{}" && !q.tune.gpu.power && !q.tune.gpu.cap && !q.tune.gpu.core && !q.tune.gpu.mem && !Object.keys(q.tune.gpu.set || {}).length && !q.tune.cpu.co.length && !Object.keys(q.tune.cpu.set || {}).length); t.now = q.tune; if (known) { t.kept = q.tune; t.active = q.profile; t.trial = null; t.held = ""; } else t.trial = 20; }
+    if (name === "tune-drives") return { ok: true, drives: [{ n: 0, name: "Demo NVMe 990", gb: 2000, kind: "NVMe", temp: 52, life: 98, bad: false, asleep: false, written: 56.2, hours: 5637 }, { n: 1, name: "Demo SSD 500", gb: 240, kind: "SSD", temp: 34, life: 41, bad: false, asleep: false, written: null, hours: 21000 },
+      { n: 2, name: "Demo Disk", gb: 1000, kind: "HDD", temp: 38, life: null, bad: true, asleep: false, written: null, hours: 40210 }, { n: 3, name: "Demo Archive", gb: 1000, kind: "HDD", temp: null, life: null, bad: null, asleep: true, written: null, hours: null }] };
+    if (name === "tune-ram") t.chips = [{ at: 0, chips: "Micron Technology", made: "11.2020", part: "DEMO3200" }];
+    if (name === "tune-live") return { ok: true, live: t.live, memory: t.memory };
+    if (name === "tune-memory") t.bench = arg === "speed" ? { ...t.bench, what: "speed", read: 40.1, write: 24.6, ns: 81, pct: 100, done: true } : { ...t.bench, what: "errors", gb: 312, bad: 0, pct: 100, done: true };
+    if (name === "tune-store") { const p = JSON.parse(arg); t.profiles = [...t.profiles.filter((x) => x.name !== p.name), p]; }
+    if (name === "tune-keep") { if (arg === "true") { t.kept = t.now; t.active = null; } else t.now = t.kept; t.trial = null; }
+    if (name === "tune-resume") { t.held = ""; if (arg === "true") t.now = t.kept; else t.kept = t.now = none(); }
+    if (name === "tune-battery") { t.battery.profile = JSON.parse(arg); t.battery.used = t.battery.on && t.battery.profile != null; }
+    if (name === "tune-enable") t.enabled = arg === "true";
+    if (name === "tune-save") { const p = t.profiles.find((x) => x.name === arg); if (p) p.tune = copy(t.kept); else t.profiles.push({ name: arg, tune: copy(t.kept) }); t.active = arg; }
+    if (name === "tune-delete") { t.profiles = t.profiles.filter((p) => p.name !== arg); t.active = null; }
+    if (name === "tune-check") t.check = arg === "true" ? { running: false, core: 8, cores: 8, pct: 100, bad: [2], done: true } : t.check;
+    return t;
+  };
   /* two monitors, as ml-recorder/src/monitors.rs answers */
   const choices = (o) => Object.entries(o).map(([v, name]) => ({ v: +v, name, own: false }));
   const setting = (code, name, group, now, max, list = [], x = {}) => ({ code, name, group, choices: list, standard: code.length === 2, common: code.length === 2, confirmed: false, long: false, now, max, tried: null, ...x });
@@ -58,6 +93,12 @@
   const line = (cmd) => {
     const at = cmd.indexOf(" "), name = at < 0 ? cmd : cmd.slice(0, at), arg = at < 0 ? "" : cmd.slice(at + 1);
     if (pc["recorder_cmd:" + name]) return pc["recorder_cmd:" + name];
+    if (name.startsWith("tune-")) return tuneCmd(name, arg);
+    if (name === "share-rows") return { ok: true, items: [{ kind: "cpu", name: "Made-up CPU", what: "limits", ok: true }, { kind: "chip", name: "Made-up chip", what: "control", ok: false }] };
+    if (name === "share-set") { M.shared = arg; return { ok: true, share: { ask: false, open: true, on: arg === "on" } }; }
+    if (name === "report" && arg === "hardware") return { ok: true, text: "Buffer 0.0.0\nboard: a made-up one" };
+    if (name === "report") return { ok: true, text: "Buffer 0.0.0\n" + Array.from({ length: 200 }, (_, i) => `line ${i} of the log, long enough to matter`).join("\n") };
+    if (name === "report-quiet") { M.quieted = true; return { ok: true }; }
     if (name.startsWith("mon-")) return monCmd(name, arg ? JSON.parse(arg) : {});
     switch (name) {
       case "eq-set": eq.state = JSON.parse(arg); return { ok: true };

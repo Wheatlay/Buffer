@@ -1,0 +1,33 @@
+{
+ "cpu": {
+  "AMD Ryzen 7 5800X3D": {
+   "load": true,
+   "temperature": true,
+   "power": true,
+   "limits": true,
+   "timings": true,
+   "fabric": true,
+   "tuning": true
+  }
+ },
+ "gpu": {
+  "NVIDIA GeForce RTX 3090": {
+   "load": true,
+   "temperature": true,
+   "power": true,
+   "tuning": true
+  }
+ },
+ "board": {
+  "Micro-Star International Co. Ltd B450 TOMAHAWK (MS-7C02)": {
+   "fans": true,
+   "control": true
+  }
+ },
+ "chip": {
+  "Nuvoton NCT6797D": {
+   "fans": true,
+   "control": true
+  }
+ }
+}

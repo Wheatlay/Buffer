@@ -316,6 +316,25 @@ fn state_of(shared: &session::Shared) -> (State, String) {
     )
 }
 
+/// The same for the FPS overlay, in a word (English there in every language).
+pub fn brief(shared: &session::Shared) -> (String, crate::fps::Tone) {
+    use crate::fps::Tone::*;
+    let (state, _) = state_of(shared);
+    let (s, tone) = match state {
+        State::Recording => ("on", Good),
+        State::Problem => ("problem", Warn),
+        State::Stopped => ("stopped", Bad),
+        State::Idle if session::switched_off(shared) => ("off", Quiet),
+        State::Idle => ("waiting", Quiet),
+        State::Starting => ("starting", Quiet),
+        State::Saving => ("saving", Good),
+        State::Saved => ("saved", Good),
+        State::SaveFailed => ("not saved", Bad),
+        State::LongRec => return (format!("REC {}", clock(crate::longrec::elapsed_secs(shared).unwrap_or(0))), Bad),
+    };
+    (s.into(), tone)
+}
+
 /// What the health watcher sees each tick. `Neutral` (starting, waiting for a game) neither alarms nor re-arms.
 #[derive(Clone, PartialEq, Eq, Debug)]
 enum Health {
@@ -518,6 +537,7 @@ fn save_async(shared: &Arc<session::Shared>, announced: bool) {
         }
         Err(e) => {
             session::log(&format!("save failed: {e}"));
+            crate::trouble::note("saving", &e);
             *s.last_error.lock().unwrap() = format!("save failed: {e}");
             s.popup(Event::SaveFailed, crate::lang::t("pop.save_failed"), e);
         }
@@ -553,25 +573,25 @@ fn announce_game(shared: &session::Shared, game: &str) {
 /// Never returns while the recorder runs.
 /// Registers the save, record-everything and output-switch shortcuts, replacing the previous ones when the
 /// settings changed.
-fn apply_hotkeys(shared: &session::Shared, current: &mut [String; 11]) {
+fn apply_hotkeys(shared: &session::Shared, current: &mut [String; 12]) {
     let next = {
         let c = shared.cfg.lock().unwrap();
-        [&c.hotkey, &c.record_hotkey, &c.output_hotkey, &c.mic_hotkey, &c.fans_hotkey, &c.rgb_hotkey, &c.fps_hotkey, &c.bright_up_hotkey, &c.bright_down_hotkey, &c.mon_mode_hotkey, &c.mon_off_hotkey].map(|s| s.trim().to_string())
+        [&c.hotkey, &c.record_hotkey, &c.output_hotkey, &c.mic_hotkey, &c.fans_hotkey, &c.rgb_hotkey, &c.fps_hotkey, &c.bright_up_hotkey, &c.bright_down_hotkey, &c.mon_mode_hotkey, &c.mon_off_hotkey, &c.tune_hotkey].map(|s| s.trim().to_string())
     };
     if *current == next {
         return;
     }
-    let [save, rec, out, mic, fans, rgb, fps, up, down, mode, off] = next.clone();
+    let [save, rec, out, mic, fans, rgb, fps, up, down, mode, off, tune] = next.clone();
     win::unregister_hotkey_id(1);
     win::unregister_hotkey_id(crate::input::RECORD as i32);
     win::unregister_hotkey_id(crate::input::OUTPUT as i32);
     win::unregister_hotkey_id(crate::input::MIC as i32);
     win::unregister_hotkey_id(crate::input::FANS as i32);
     win::unregister_hotkey_id(crate::input::RGB as i32);
-    for id in crate::input::FPS..=crate::input::MON_OFF {
+    for id in crate::input::FPS..=crate::input::TUNE {
         win::unregister_hotkey_id(id as i32);
     }
-    for (spec, id) in [(&out, crate::input::OUTPUT), (&mic, crate::input::MIC), (&fans, crate::input::FANS), (&rgb, crate::input::RGB), (&fps, crate::input::FPS), (&up, crate::input::BRIGHT_UP), (&down, crate::input::BRIGHT_DOWN), (&mode, crate::input::MON_MODE), (&off, crate::input::MON_OFF)] {
+    for (spec, id) in [(&out, crate::input::OUTPUT), (&mic, crate::input::MIC), (&fans, crate::input::FANS), (&rgb, crate::input::RGB), (&fps, crate::input::FPS), (&up, crate::input::BRIGHT_UP), (&down, crate::input::BRIGHT_DOWN), (&mode, crate::input::MON_MODE), (&off, crate::input::MON_OFF), (&tune, crate::input::TUNE)] {
         if !spec.is_empty() {
             if let Err(e) = win::register_hotkey_id(spec, id as i32) {
                 session::log(&e);
@@ -640,6 +660,22 @@ fn switch_fans(shared: &session::Shared) {
         // a shortcut that does nothing looks broken: say why
         None => shared.popup(Event::GameWarn, crate::lang::t("pop.fans_off"), crate::lang::t("pop.fans_off_sub")),
     }
+}
+
+/// The OC shortcut: stock, then each profile, named in a popup. Setting it can take a second, and the tray must not wait for it.
+fn switch_tune(shared: &Arc<session::Shared>) {
+    static BUSY: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+    if BUSY.swap(true, Ordering::Relaxed) {
+        return;
+    }
+    let shared = shared.clone();
+    std::thread::spawn(move || {
+        match crate::tune::next_profile() {
+            Some(n) => shared.popup_with_sound(Event::Game, crate::win::Sound::Game, crate::lang::t("pop.tune"), if n.is_empty() { crate::lang::t("tune.stock") } else { n }),
+            None => shared.popup(Event::GameWarn, crate::lang::t("pop.tune_off"), crate::lang::t("pop.tune_off_sub")),
+        }
+        BUSY.store(false, Ordering::Relaxed);
+    });
 }
 
 /// The FPS shortcut: one preset after the other, then off. In a game the overlay itself is the answer.
@@ -898,7 +934,7 @@ pub fn run(shared: Arc<session::Shared>, _hotkey: String, popups: Receiver<Popup
     }));
 
     // keyboard shortcuts are (re)registered whenever the settings change; an empty one means "none"
-    let mut registered: [String; 11] = Default::default();
+    let mut registered: [String; 12] = Default::default();
     apply_hotkeys(&shared, &mut registered);
     crate::input::spawn(shared.clone(), unsafe { windows_sys::Win32::System::Threading::GetCurrentThreadId() });
 
@@ -933,6 +969,8 @@ pub fn run(shared: Arc<session::Shared>, _hotkey: String, popups: Receiver<Popup
                 crate::monitors::step(&hk_shared, id == crate::input::BRIGHT_UP);
             } else if id == crate::input::MON_MODE {
                 crate::monitors::next_mode(&hk_shared);
+            } else if id == crate::input::TUNE {
+                switch_tune(&hk_shared);
             } else if id == crate::input::MON_OFF {
                 crate::monitors::turn_off(&hk_shared);
             } else {

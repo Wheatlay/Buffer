@@ -27,6 +27,10 @@ pub struct Picks {
     vram_shared: Option<String>,
     vram_total: Option<String>,
     gpu_clock: Option<String>,
+    /// the helper's answer about heat is about an NVIDIA card
+    nvidia: bool,
+    /// the models the numbers come from
+    pub names: (String, String),
 }
 
 /// One moment's readings; None = this PC does not report it.
@@ -54,6 +58,9 @@ pub struct Hardware {
     pub vram_total: Option<f32>,
     pub ram: Option<f32>,
     pub ram_total: Option<f32>,
+    /// too hot to run at full speed right now; None = the hardware does not tell
+    pub gpu_hot: Option<bool>,
+    pub cpu_hot: Option<bool>,
 }
 
 /// What holds the frame rate back.
@@ -85,6 +92,13 @@ pub fn limit(last: &[Hardware]) -> Option<Limit> {
     };
     let gpu = mean(|h| h.gpu)?;
     Some(if gpu >= 94.0 { Limit::Gpu } else if mean(|h| h.cpu_peak).is_some_and(|c| c >= 90.0) { Limit::Cpu } else { Limit::Neither })
+}
+
+/// What is slowed down by heat, (graphics card, processor), at any moment of the last few seconds; None = nobody can tell.
+pub fn throttled(last: &[Hardware]) -> Option<(bool, bool)> {
+    let any = |f: fn(&Hardware) -> Option<bool>| last.iter().filter_map(f).reduce(|a, b| a || b);
+    let (gpu, cpu) = (any(|h| h.gpu_hot), any(|h| h.cpu_hot));
+    (gpu.is_some() || cpu.is_some()).then(|| (gpu == Some(true), cpu == Some(true)))
 }
 
 fn find<'a>(list: &[&'a SensorInfo], kind: &str, names: &[&str]) -> Option<&'a SensorInfo> {
@@ -143,6 +157,8 @@ pub fn pick(all: &[SensorInfo]) -> Picks {
         vram: id(find(&gpu, "smalldata", &["GPU Memory Used", "D3D Dedicated Memory Used"])),
         vram_total: id(find(&gpu, "smalldata", &["GPU Memory Total", "D3D Dedicated Memory Total"])),
         gpu_clock: id(find(&gpu, "clock", &["GPU Core"])),
+        names: (cpu.first().map(|s| s.hw.clone()).unwrap_or_default(), gpu.first().map(|s| s.hw.clone()).unwrap_or_default()),
+        nvidia: gpu.iter().any(|s| s.hw_type == "GpuNvidia"),
     }
 }
 
@@ -152,6 +168,15 @@ fn card(id: &str) -> &str {
 }
 
 impl Picks {
+    /// What this PC has no sensor for, for a report.
+    pub fn missing(&self) -> Vec<&'static str> {
+        [("processor load", self.cpu_load.is_some()), ("busiest core", self.cpu_peak.is_some()), ("core loads", !self.cores.is_empty()), ("processor clock", !self.cpu_clocks.is_empty()),
+            ("processor temperature", self.cpu_temp.is_some()), ("processor power", self.cpu_power.is_some()), ("processor power limit", self.cpu_limit.is_some()),
+            ("graphics load", !self.gpu_load.is_empty()), ("graphics temperature", self.gpu_temp.is_some()), ("graphics clock", self.gpu_clock.is_some()), ("graphics power", self.gpu_power.is_some()),
+            ("graphics power limit", self.gpu_power_pct.is_some()), ("graphics memory", self.vram.is_some()), ("graphics memory size", self.vram_total.is_some())]
+            .into_iter().filter(|(_, there)| !there).map(|(n, _)| n).collect()
+    }
+
     /// Some processors report every thread as a core of its own. `core_of` = which core each of Windows' processors belongs to.
     pub fn pair_threads(&mut self, core_of: &[usize]) {
         if self.cores.len() != core_of.len() || self.cores.iter().any(|c| c.len() != 1) {
@@ -185,6 +210,8 @@ impl Picks {
             gpu_power_pct: get(&self.gpu_power_pct),
             cpu_clock: self.cpu_clocks.iter().filter_map(|c| v.get(c)).copied().reduce(f32::max).filter(|m| *m > 0.0).map(|m| m / 1000.0),
             gpu_clock: temp(&self.gpu_clock).map(|m| m / 1000.0),
+            gpu_hot: v.get("heat/gpu").filter(|_| self.nvidia).map(|x| *x > 0.5),
+            cpu_hot: v.get("heat/cpu").map(|x| *x > 0.5),
         }
     }
 }
@@ -255,6 +282,17 @@ mod tests {
         let w = Hardware { gpu_power: Some(250.0), cpu_power: Some(50.0), ..Hardware::default() };
         assert_eq!((w.watts(), w.efficiency(150.0)), (Some(300.0), Some(0.5)));
         assert_eq!(Hardware { cpu_power: None, ..w }.efficiency(150.0), None);
+    }
+
+    #[test]
+    fn heat_is_told_by_the_hardware_or_not_at_all() {
+        let all = [s("/gpu-nvidia/0/smalldata/1", "GPU Memory Total", "GpuNvidia", "smalldata", 24576.0)];
+        let of = |v: &[(&str, f32)]| pick(&all).read(&v.iter().map(|x| (x.0.to_string(), x.1)).collect());
+        assert_eq!(throttled(&[of(&[])]), None);
+        assert_eq!(throttled(&[of(&[("heat/gpu", 0.0)])]), Some((false, false)));
+        assert_eq!(throttled(&[of(&[("heat/gpu", 1.0), ("heat/cpu", 0.0)]), of(&[("heat/gpu", 0.0), ("heat/cpu", 0.0)])]), Some((true, false)), "a moment ago counts");
+        assert_eq!(throttled(&[of(&[("heat/cpu", 1.0)])]), Some((false, true)));
+        assert_eq!(pick(&[]).read(&Values::from([("heat/gpu".into(), 1.0)])).gpu_hot, None, "about another card");
     }
 
     #[test]

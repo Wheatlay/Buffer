@@ -10,9 +10,21 @@ pub fn init(shared: &Shared) {
     let st = shared.eq.lock().unwrap();
     shared.eq_on.store(st.enabled, std::sync::atomic::Ordering::Relaxed);
     match ml_eq::apply(&st, &shared.eq_live.lock().unwrap()) {
-        Err(e) if e.kind() != std::io::ErrorKind::NotFound => crate::session::log(&format!("eq: cannot write buffer.txt: {e}")),
+        Err(e) if e.kind() != std::io::ErrorKind::NotFound => {
+            crate::session::log(&format!("eq: cannot write buffer.txt: {e}"));
+            crate::trouble::note("eq", &format!("cannot write buffer.txt: {e}"));
+        }
         _ => {}
     }
+}
+
+/// For a report.
+pub fn hardware() -> String {
+    let s = ml_eq::apo::status();
+    if !s.installed {
+        return "equalizer: Equalizer APO is not installed".into();
+    }
+    format!("equalizer: Equalizer APO on {} devices | {}{}", s.devices.len(), if s.hooked { "reads Buffer's file" } else { "does not read Buffer's file" }, if s.restart_pending { " | audio not restarted since" } else { "" })
 }
 
 fn reply(r: std::io::Result<()>) -> Value {

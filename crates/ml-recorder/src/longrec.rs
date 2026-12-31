@@ -229,6 +229,7 @@ pub fn stop_async(shared: &Arc<Shared>, reason: Option<String>) {
             Ok(None) => {}
             Err(e) => {
                 log(&format!("long recording failed: {e}"));
+                crate::trouble::note("recording", &e);
                 *s.last_error.lock().unwrap() = format!("long recording failed: {e}");
                 s.popup(Event::SaveFailed, crate::lang::t("lr.save_failed"), e);
             }

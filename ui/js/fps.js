@@ -6,8 +6,10 @@
 App.Fps = (function () {
   const { h, S, api } = App;
   // what a line can be, and the numbers it can show (ml-fps/src/model.rs)
-  const KINDS = ["fps", "frames", "gpu", "cpu", "cores", "ram", "vram", "limit", "stutters", "pace", "eff"];
-  const FIELDS = { fps: ["low", "low01", "avg", "ms"], gpu: ["load", "temp", "clock", "power", "pct"], cpu: ["load", "core", "temp", "clock", "power", "pct"] };
+  const KINDS = ["fps", "frames", "gpu", "cpu", "cores", "ram", "vram", "limit", "stutters", "pace", "eff", "throttle", "rec"];
+  const FIELDS = { fps: ["low", "low01", "ms"], gpu: ["load", "temp", "clock", "power", "pct", "peak"], cpu: ["load", "core", "temp", "clock", "power", "pct", "peak"], cores: ["core"], ram: ["full", "used", "total"], vram: ["full", "used", "total"] };
+  // what a new line shows at first
+  const FIRST = { fps: ["low"], gpu: ["load", "temp"], cpu: ["load", "temp"], cores: ["core"], ram: ["used", "total"], vram: ["used", "total"] };
   const DRAWS = ["none", "meter", "graph"], GRAPHED = ["load", "temp", "clock", "power"];
   const OWN = { fps: 1, low: 2, graph: 3, all: 4 };           // Buffer's own presets have no name of their own
   let page = null, st = {}, timer = 0, repaint = () => {}, edit = 0, asked = 0, waiting = 0;
@@ -24,7 +26,7 @@ App.Fps = (function () {
   const pref = () => (App.P.fps ||= { level: "simple" });
   const toLevel = (v) => { pref().level = v; App.persist(); draw(); };
   const presets = () => set().presets || [];
-  const shows = (p) => [...new Set(p.lines.flatMap((l) => (l.kind === "fps" ? ["fps", ...l.show] : [l.kind])))].map(about).join(", ") || App.t("fps.empty");
+  const shows = (p) => [...new Set(p.lines.flatMap((l) => (l.kind === "fps" ? [...(l.rate === false ? [] : ["fps"]), ...l.show] : [l.kind])))].map(about).join(", ") || App.t("fps.empty");
   const name = (p, i) => p.name || App.t(OWN[p.id] ? "fps.l" + OWN[p.id] : "fps.mine", { n: i + 1 });
   const about = (kind) => App.t("fps.part." + kind);
 
@@ -53,9 +55,11 @@ App.Fps = (function () {
     const q = JSON.stringify({ preset, scale: scale * dpr, fit: fit.map((x) => Math.floor(x * dpr)), settings: look });
     if (cv.dataset.q === q) return;
     cv.dataset.q = q;
-    let r;
-    try { r = await call("fps-picture " + q); } catch { cv.dataset.q = ""; return; }
-    if (cv.dataset.q !== q) return;
+    // one at a time: a slider asks faster than large pictures are drawn, and only the last one matters
+    if (cv.busy) return;
+    cv.busy = true;
+    let r, now;
+    try { do { now = cv.dataset.q; r = await call("fps-picture " + now); } while (now !== cv.dataset.q); } catch { cv.dataset.q = ""; return; } finally { cv.busy = false; }
     cv.hidden = !r.px;
     if (!r.px) return;
     const px = Uint8ClampedArray.from(atob(r.px), (c) => c.charCodeAt(0));
@@ -75,7 +79,7 @@ App.Fps = (function () {
       desc.textContent = p ? shows(p) : App.t("fps.l0D");
       el.classList.toggle("on", on); el.setAttribute("aria-checked", on);
       // a line is cut off at the card's edge: made to fit, nobody could read it
-      if (cv) picture(cv, p, { opacity: 0, graphs: set().graphs }, 0.8, [p.shape === "bar" ? 4000 : w, (pic.clientHeight || 158) - 12]);
+      if (cv) picture(cv, p, { opacity: 0 }, 0.8, [p.shape === "bar" ? 4000 : w, (pic.clientHeight || 158) - 12]);
     };
     return el;
   };
@@ -164,17 +168,25 @@ App.Fps = (function () {
     const line = () => (presets()[edit] || { lines: [] }).lines[k] || {}, { kind } = line();
     const paints = [], opts = h("div", { class: "fpsopt" });
     const put = (el) => { paints.push(el); return el; };
+    // the frame rate itself, and memory, may not lose their last number: nothing would be left of the line
+    const lone = (on, others) => on && !others && ["fps", "ram", "vram"].includes(kind);
+    if (kind === "fps") {
+      const b = h("button", { class: "chip", text: about("now"), title: App.t("fps.part.nowD"), onClick: () => editLine(k, { rate: line().rate === false }) });
+      b.paint = () => { const on = line().rate !== false; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); b.disabled = lone(on, (line().show || []).length); };
+      opts.append(put(b));
+    }
     for (const f of FIELDS[kind] || []) {
       const b = h("button", { class: "chip", text: about(f), title: App.t("fps.part." + f + "D"), onClick: () => { const s = line().show || []; editLine(k, { show: s.includes(f) ? s.filter((x) => x !== f) : [...s, f] }); } });
       b.paint = () => {
         const l = line(), must = l.draw === "graph" && l.of === f, on = must || (l.show || []).includes(f);
-        b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); b.disabled = must;
+        b.classList.toggle("on", on); b.setAttribute("aria-pressed", on);
+        b.disabled = must || lone(on, (l.show || []).length - 1 + (kind === "fps" && l.rate !== false ? 1 : 0));
       };
       opts.append(put(b));
     }
     const drawable = ["gpu", "cpu", "ram", "vram"].includes(kind);
     const draw = drawable ? put(choice(DRAWS.map((d) => [d, App.t("fps.draw." + d)]), () => line().draw, (v) => editLine(k, { draw: v }), App.t("fps.draw"))) : null;
-    if (FIELDS[kind] && drawable) {
+    if (kind === "gpu" || kind === "cpu") {
       const of = h("div", { class: "fpsof" }, h("span", { class: "muted", text: App.t("fps.of") }), put(choice(GRAPHED.map((f) => [f, about(f)]), () => line().of, (v) => editLine(k, { of: v, show: [...new Set([...(line().show || []), v])] }), App.t("fps.of"))));
       of.paint = () => { of.hidden = line().draw !== "graph"; };
       opts.append(put(of));
@@ -207,7 +219,7 @@ App.Fps = (function () {
     const list = h("div", { class: "fpslines" });
     const add = h("button", { class: "btn fpsaddln", text: "+ " + App.t("fps.addLine"), onClick: (e) => App.ctxMenu(e, KINDS.map((k) => [about(k), () => {
       const p = presets()[edit], hw = ["gpu", "cpu", "ram", "vram"].includes(k);
-      editPreset({ lines: [...p.lines, { kind: k, show: k === "fps" ? ["low"] : ["load", "temp"], draw: hw ? "meter" : "none" }] });
+      editPreset({ lines: [...p.lines, { kind: k, show: FIRST[k] || [], draw: hw ? "meter" : "none" }] });
     }])) });
     const el = h("section", { class: "card2 fpsed", "aria-label": App.t("fps.lines") },
       h("div", { class: "fpsedh" }, nm, shape, h("span", { class: "sp" }), h("button", { class: "fico", text: "⋯", title: App.t("fans.more"), "aria-label": App.t("fans.more"), onClick: (e) => presetMenu(e, edit) })), list, add);
@@ -240,7 +252,7 @@ App.Fps = (function () {
       if (!p) return;
       const bar = p.shape === "bar";
       slot.className = "fpsslot at-" + s.corner + (bar ? " bar" : "") + (s.active ? "" : " off");
-      picture(cv, p, s, 1, [(el.clientWidth || 640) - (bar ? 0 : 24), (el.clientHeight || 340) - 24]);
+      picture(cv, p, s, (s.size || 100) / 100, [(el.clientWidth || 640) - (bar ? 0 : 24), (el.clientHeight || 340) - 24]);
       spots.forEach((b, i) => { b.classList.toggle("on", CORNERS[i] === s.corner); b.setAttribute("aria-pressed", CORNERS[i] === s.corner); });
     };
     return el;
@@ -262,23 +274,29 @@ App.Fps = (function () {
       el.paint = () => [...el.children].forEach((b, i) => b.classList.toggle("on", items[i][0] === set()[key]));
       return el;
     };
-    const size = seg("size", [["s", "S"], ["m", "M"], ["l", "L"]]);
-    const graphs = seg("graphs", ["bars", "line"].map((g) => [g, App.t("fps.graphs." + g)]));
+    // a percentage: the picture follows while it is dragged, saved when it is let go
+    const slider = (key, text, tip, min) => {
+      const max = key === "size" ? 300 : 100, n = h("span", { class: "mono" });
+      const r = h("input", { type: "range", class: "rline", min, max, step: 5, value: s[key], "aria-label": App.t(text),
+        onInput: () => { st.settings = { ...set(), [key]: +r.value }; repaint(); }, onChange: () => change({ [key]: +r.value }) });
+      const el = U.srow(App.t(text), h("div", { class: "pathrow" }, r, n));
+      if (tip) el.title = App.t(tip);
+      el.paint = () => { const v = set()[key]; if (document.activeElement !== r) r.value = v; r.style.setProperty("--p", ((v - min) / (max - min)) * 100 + "%"); n.textContent = v + "%"; };
+      return el;
+    };
+    const size = slider("size", "fps.size", "", 50);
+    const back = adv ? slider("opacity", "fps.back", "fps.backTip", 0) : null, text = adv ? slider("text", "fps.text", "fps.textTip", 10) : null;
     const secs = (ms) => App.t("unit.s", { n: (ms / 1000).toLocaleString(App.i18n.META[App.i18n.current()].tag) });
     const every = adv ? seg("every", [250, 500, 1000, 2000].map((ms) => [ms, secs(ms)])) : null;
     const corner = seg("corner", CORNERS.map((c) => [c, ""]));
     corner.classList.add("fpscorners");
     [...corner.children].forEach((b, i) => { b.className += " at-" + CORNERS[i]; b.title = App.t("fps.corner." + CORNERS[i]); b.setAttribute("aria-label", b.title); });
-    const backN = h("span", { class: "mono" });
-    const back = h("input", { type: "range", class: "rline", min: 0, max: 100, step: 5, value: s.opacity, "aria-label": App.t("fps.back"),
-      onInput: () => { st.settings = { ...set(), opacity: +back.value }; repaint(); }, onChange: () => change({ opacity: +back.value }) });
     const toggle = (key, text, tip) => {
       const el = h("div", { class: "trow", title: App.t(tip), onClick: () => change({ [key]: !set()[key] }) }, h("div", null, h("div", { class: "tt", text: App.t(text) })), h("span", { class: "toggle lg" }));
       el.paint = () => el.lastChild.classList.toggle("on", !!set()[key]);
       return el;
     };
     const desk = toggle("desktop", "fps.desktop", "fps.desktopTip"), clips = toggle("in_clips", "fps.clips", "fps.clipsTip");
-    const backRow = U.srow(App.t("fps.back"), h("div", { class: "pathrow" }, back, backN)); backRow.title = App.t("fps.backTip");
     const everyRow = every && U.srow(App.t("fps.every"), every);
     if (every) everyRow.title = App.t("fps.everyTip");
     const keys = h("div");
@@ -292,14 +310,12 @@ App.Fps = (function () {
       const n = set();
       // off: the one looked at last stays open
       edit = n.active ? n.active - 1 : Math.min(edit, presets().length - 1);
-      [cards, lines, scene, size, graphs, every, corner, desk, clips].forEach((x) => x && x.paint());
-      if (document.activeElement !== back) back.value = n.opacity;
-      back.style.setProperty("--p", n.opacity + "%"); backN.textContent = n.opacity + "%";
+      [cards, lines, scene, size, back, text, every, corner, desk, clips].forEach((x) => x && x.paint());
       old.hidden = st.current !== false;
       warn.hidden = !st.error || !old.hidden; warn.textContent = st.error ? App.t("fps.err") : ""; warn.title = st.error || "";
     };
-    // how dark the background is belongs to the fine tuning
-    const look = h("div", { class: "card2 sopts fpsopts" }, U.srow(App.t("fps.corner"), corner), U.srow(App.t("fps.size"), size), U.srow(App.t("fps.graphs"), graphs), adv ? everyRow : null, adv ? backRow : null, desk, clips, keys,
+    // how solid the background and the numbers are belongs to the fine tuning
+    const look = h("div", { class: "card2 sopts fpsopts" }, U.srow(App.t("fps.corner"), corner), size, adv ? everyRow : null, back, text, desk, clips, keys,
       h("p", { class: "muted fpsnote", text: App.t("fps.full"), title: App.t("fps.fullTip") }));
     const body = adv
       ? [cards, h("div", { class: "fpslook" }, lines, h("div", { class: "fpsside" }, scene, look))]

@@ -53,6 +53,8 @@
   }
   /** the case, picked on the Fans page: kept in the RGB scene, so both pages show the same one */
   async function setCase(tpl) { const was = await App.RGBAdv.pickCase(tpl); saved = null; return was; }
+  /** a small dropdown with its name in front: what is picked does not say what it is about */
+  const labelled = (text, el) => h("label", { class: "fsimlb" }, h("span", { text }), el);
   const caseSelect = (cur, on, chosen = true) => h("select", { class: "field fsimq" + (chosen ? "" : " ask"), title: t("fans.case.tip"), "aria-label": t("fans.g.case"), onChange: async (e) => { let was; try { was = await setCase(e.target.value); } catch (err) { App.toast(t("rgb.err", { err }), "err"); return; }
     on();
     // a smaller case has fewer places for the lights: one click brings them back as they stood
@@ -245,8 +247,8 @@
     const simSeg = h("span", { class: "seg ra-s" }, VIEWS.map((v) => h("button", { text: t("fans.sim." + v), title: t("fans.sim." + v + "D"), onClick: () => { pref.simView = v; App.persist(); sync(); } })));
     const puffB = h("button", { class: "ra-chip", text: t("fans.sim.puff"), title: t("fans.sim.puffD"), onClick: () => sim && sim.gpu && sim.puff() });
     const levelS = h("select", { class: "field fsimq", title: t("fans.sim.detailD"), "aria-label": t("fans.sim.detail"), onChange: (e) => { pref.simQ = e.target.value; App.persist(); try { sim.quality(pref.simQ); } catch (_) { fallback(); } } }, ["auto", ...App.FansCFD.LEVELS].map((q) => h("option", { value: q, text: t("fans.sim.q." + q), selected: (pref.simQ || "auto") === q })));
-    const coolS = h("select", { class: "field fsimq", title: t("fans.cool.tip"), "aria-label": t("fans.slot.cpu1"), onChange: (e) => { pref.cooler = e.target.value; App.persist(); load(); } }, COOLERS.map((q) => h("option", { value: q, text: t("fans.cool." + q), selected: (pref.cooler || "auto") === q })));
-    const caseHost = h("span");
+    const coolS = h("select", { class: "field fsimq", title: t("fans.cool.tip"), "aria-label": t("fans.cool"), onChange: (e) => { pref.cooler = e.target.value; App.persist(); load(); } }, COOLERS.map((q) => h("option", { value: q, text: t("fans.cool." + q), selected: (pref.cooler || "auto") === q })));
+    const coolL = labelled(t("fans.cool"), coolS), levelL = labelled(t("fans.sim.detail"), levelS), caseHost = h("span");
     const simBar = h("div", { class: "ra-tb fsimbar", hidden: true }, simSeg, cutS, puffB);
     const simOut = h("div", { class: "fsimout mono", hidden: true });
     const legend = h("div", { class: "fleg" },
@@ -259,7 +261,7 @@
     if (compact) wrap.append(h("div", { class: "ra-tb" }, vSeg, pSeg, fitB), h("div", { class: "ra-cvwrap" }, cv));
     else {
       // what is used while looking stays in sight; how it is shown opens with ⋯
-      const more = h("div", { class: "ra-tb fsimbar" }, vSeg, pSeg, fitB, h("span", { class: "sp" }), ambB, airB, caseHost, coolS, levelS);
+      const more = h("div", { class: "ra-tb fsimbar" }, vSeg, pSeg, fitB, h("span", { class: "sp" }), ambB, airB, caseHost, coolL, levelL);
       const moreB = h("button", { class: "fico", text: "⋯", title: t("fans.viewOpts"), "aria-label": t("fans.viewOpts"), onClick: () => { pref.stageMore = !pref.stageMore; App.persist(); showMore(); } });
       const showMore = () => { more.hidden = legend.hidden = !pref.stageMore; moreB.classList.toggle("on", !!pref.stageMore); };
       showMore();
@@ -328,8 +330,8 @@
       if (!P.cam || (P.spot && P.spot !== spot)) { P.pan2 = null; fit(); }
       P.spot = spot;
       if (sim && sim.gpu) sim.destroy(); sim = null;
-      caseHost.replaceChildren(caseSelect(cs.tpl, () => { P.cam = null; load(); }, sv.chosen));
-      if (!compact) (sv.chosen ? coolS : balB).before(caseHost);     // never picked: asked in plain sight, not under ⋯
+      caseHost.replaceChildren(labelled(t("fans.g.case"), caseSelect(cs.tpl, () => { P.cam = null; load(); }, sv.chosen)));
+      if (!compact) (sv.chosen ? coolL : balB).before(caseHost);     // never picked: asked in plain sight, not under ⋯
       if (!compact && !tooSlow && App.FansCFD.supported()) {
         try { sim = App.FansCFD.create({ slots, walls: cs.tpl !== "open" && cs.tpl !== "none", quality: pref.simQ || "auto" }); } catch (e) { console.warn("fluid simulation:", e); sim = null; }
       }
@@ -344,7 +346,7 @@
 
     function sync() {
       const g = !!(sim && sim.gpu && pref.air) && !compact;
-      simBar.hidden = simOut.hidden = levelS.hidden = !g;
+      simBar.hidden = simOut.hidden = levelL.hidden = !g;
       [...simSeg.children].forEach((b, i) => b.classList.toggle("on", VIEWS[i] === pref.simView));
       cutS.hidden = pref.simView !== "speed" && pref.simView !== "pressure"; puffB.hidden = !cutS.hidden;
       [...vSeg.children].forEach((b) => b.classList.toggle("on", b.textContent.toLowerCase() === P.view));

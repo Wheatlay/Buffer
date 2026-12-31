@@ -3,6 +3,8 @@
 Takes "this setting works on this monitor" from Buffer, only from people who said yes. A Cloudflare Worker with a D1 database; free plan.
 
 - `POST /v1/report`: one checked report. `GET /v1/export`: the totals, public.
+- `POST /v1/hardware`: which parts of a PC work with Buffer, once a day per address (409 = already told). `GET /v1/hardware`: the totals per
+  model, public. Which parts came together is not kept. Buffer asks nobody while `docs/hardware.json` says `"open":false`.
 - It knows no secrets and can change nothing in Buffer. `scripts/pull-monitor-reports.js` fetches the totals (weekly in `monitor-reports.yml`),
   a person merges them, and `docs/monitors.json` carries them to running copies, which take only confirmations from it, never a code.
 - Kept: model, its list of codes, code, value name, how many people and days. Not kept: IP addresses, anything about a person. A salted hash

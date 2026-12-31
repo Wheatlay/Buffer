@@ -15,23 +15,14 @@ pub enum Corner {
     Br,
 }
 
-#[derive(Serialize, Deserialize, Clone, Copy, PartialEq, Debug, Default)]
-#[serde(rename_all = "lowercase")]
-pub enum Size {
-    S,
-    #[default]
-    M,
-    L,
-}
-
-impl Size {
-    pub fn scale(self) -> f64 {
-        match self {
-            Size::S => 0.85,
-            Size::M => 1.0,
-            Size::L => 1.35,
-        }
-    }
+/// Percent of the normal size; up to 0.6.0 it was one of three letters.
+fn size<'de, D: serde::Deserializer<'de>>(d: D) -> Result<u16, D::Error> {
+    let v = serde_json::Value::deserialize(d)?;
+    Ok(match v.as_str() {
+        Some("s") => 85,
+        Some("l") => 135,
+        _ => v.as_f64().map_or(100, |n| n.round() as u16),
+    })
 }
 
 /// A block with a row for each part, or one slim line along the edge of the screen.
@@ -41,15 +32,6 @@ pub enum Shape {
     #[default]
     Card,
     Bar,
-}
-
-/// How every graph of the overlay is drawn: bars that fade into the past (Buffer's own look), or a plain line.
-#[derive(Serialize, Deserialize, Clone, Copy, PartialEq, Debug, Default)]
-#[serde(rename_all = "lowercase")]
-pub enum Graphs {
-    #[default]
-    Bars,
-    Line,
 }
 
 /// What a line of the overlay is about.
@@ -74,6 +56,10 @@ pub enum Kind {
     Pace,
     /// calculated: frames per second for every watt
     Eff,
+    /// is heat holding something back: yes (what) or no
+    Throttle,
+    /// what Buffer's recording does right now
+    Rec,
 }
 
 impl Kind {
@@ -84,7 +70,7 @@ impl Kind {
 
     /// Needs the sensors.
     pub fn hardware(self) -> bool {
-        !matches!(self, Kind::Fps | Kind::Frames | Kind::Stutters | Kind::Pace)
+        !matches!(self, Kind::Fps | Kind::Frames | Kind::Stutters | Kind::Pace | Kind::Rec)
     }
 
     /// Can be drawn as a meter or a graph.
@@ -96,9 +82,11 @@ impl Kind {
     pub fn fields(self) -> &'static [Field] {
         use Field::*;
         match self {
-            Kind::Fps => &[Low, Low01, Avg, Ms],
-            Kind::Gpu => &[Load, Temp, Clock, Power, Pct],
-            Kind::Cpu => &[Load, Core, Temp, Clock, Power, Pct],
+            Kind::Fps => &[Low, Low01, Ms],
+            Kind::Gpu => &[Load, Temp, Clock, Power, Pct, Peak],
+            Kind::Cpu => &[Load, Core, Temp, Clock, Power, Pct, Peak],
+            Kind::Cores => &[Core],
+            Kind::Ram | Kind::Vram => &[Full, Used, Total],
             _ => &[],
         }
     }
@@ -109,8 +97,6 @@ impl Kind {
 pub enum Field {
     Low,
     Low01,
-    /// since the game started
-    Avg,
     Ms,
     Load,
     /// load of the busiest core
@@ -120,6 +106,14 @@ pub enum Field {
     Power,
     /// of the power limit
     Pct,
+    /// the highest temperature and power of this game, beside the ones of now
+    Peak,
+    /// memory: how full, in percent
+    Full,
+    /// memory: GB in use
+    Used,
+    /// memory: GB there are
+    Total,
 }
 
 #[derive(Serialize, Deserialize, Clone, Copy, PartialEq, Debug, Default)]
@@ -135,12 +129,12 @@ pub enum Draw {
 #[derive(Serialize, Deserialize, Clone, PartialEq, Debug)]
 pub struct Line {
     pub kind: Kind,
-    #[serde(default)]
+    #[serde(default, deserialize_with = "known_fields")]
     pub show: Vec<Field>,
     #[serde(default)]
     pub draw: Draw,
     /// what the graph of a processor or card shows
-    #[serde(default = "load")]
+    #[serde(default = "load", deserialize_with = "field_or_load")]
     pub of: Field,
     /// graph of the frames: frames per second instead of milliseconds per frame
     #[serde(default)]
@@ -148,6 +142,22 @@ pub struct Line {
     /// graph of the frames: how far back
     #[serde(default = "ten")]
     pub secs: u32,
+    /// the frame rate itself; false = only the details picked in `show`
+    #[serde(default = "yes")]
+    pub rate: bool,
+}
+
+fn yes() -> bool {
+    true
+}
+
+/// The numbers this version knows: one that is gone (the average, up to 0.6.0) must not cost the whole line.
+fn known_fields<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Vec<Field>, D::Error> {
+    Ok(Vec::<serde_json::Value>::deserialize(d)?.into_iter().filter_map(|f| serde_json::from_value(f).ok()).collect())
+}
+
+fn field_or_load<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Field, D::Error> {
+    Ok(serde_json::from_value(serde_json::Value::deserialize(d)?).unwrap_or(Field::Load))
 }
 
 fn load() -> Field {
@@ -160,7 +170,7 @@ fn ten() -> u32 {
 
 impl Line {
     pub fn new(kind: Kind, draw: Draw, show: &[Field]) -> Line {
-        Line { kind, show: show.to_vec(), draw, of: Field::Load, fps: false, secs: 10 }
+        Line { kind, show: show.to_vec(), draw, of: Field::Load, fps: false, secs: 10, rate: true }
     }
 
     pub fn has(&self, f: Field) -> bool {
@@ -181,6 +191,13 @@ impl Line {
         }
         let had = std::mem::take(&mut self.show);
         self.show = self.kind.fields().iter().copied().filter(|f| had.contains(f)).collect();
+        if self.show.is_empty() {
+            // nothing at all would look broken (and memory had no choice up to 0.6.0)
+            self.rate = true;
+            if matches!(self.kind, Kind::Ram | Kind::Vram) {
+                self.show = vec![Field::Used, Field::Total];
+            }
+        }
         self
     }
 }
@@ -219,13 +236,16 @@ pub fn own_presets() -> Vec<Preset> {
     use Field::*;
     let fps = |show: &[Field]| Line::new(Kind::Fps, Draw::None, show);
     let frames = || Line::new(Kind::Frames, Draw::None, &[]);
-    let hw = |kind: Kind| Line::new(kind, Draw::Meter, kind.fields());
+    // all but the peaks: they make it wide, and are one click away
+    let hw = |kind: Kind| Line::new(kind, Draw::Meter, &kind.fields().iter().copied().filter(|f| *f != Peak).collect::<Vec<_>>());
+    let memory = |kind: Kind| Line::new(kind, Draw::Meter, &[Used, Total]);
     let p = |id: &str, lines| Preset { id: id.into(), name: String::new(), shape: Shape::Card, lines };
     vec![
-        p("fps", vec![fps(&[])]),
+        // one number is a slim strip at the edge, not a box
+        Preset { shape: Shape::Bar, ..p("fps", vec![fps(&[])]) },
         p("low", vec![fps(&[Low])]),
         p("graph", vec![fps(&[Low, Ms]), frames()]),
-        p("all", vec![fps(&[Low, Ms]), frames(), hw(Kind::Gpu), hw(Kind::Cpu), Line::new(Kind::Cores, Draw::None, &[]), hw(Kind::Ram), hw(Kind::Vram)]),
+        p("all", vec![fps(&[Low, Ms]), frames(), hw(Kind::Gpu), hw(Kind::Cpu), Line::new(Kind::Cores, Draw::None, &[Core]), memory(Kind::Ram), memory(Kind::Vram), Line::new(Kind::Throttle, Draw::None, &[]), Line::new(Kind::Rec, Draw::None, &[])]),
     ]
 }
 
@@ -243,21 +263,24 @@ pub struct Settings {
     pub active: usize,
     pub presets: Vec<Preset>,
     pub corner: Corner,
-    pub size: Size,
+    /// percent of the normal size
+    #[serde(deserialize_with = "size")]
+    pub size: u16,
     /// how dark the card behind the numbers is, 0-100 %
     pub opacity: u8,
+    /// how solid everything on it is (numbers, bars, graphs), 10-100 %
+    pub text: u8,
     /// the overlay is part of clips and screenshots
     pub in_clips: bool,
     /// the hardware lines are shown without a game too
     pub desktop: bool,
-    pub graphs: Graphs,
     /// how often the numbers change, in ms (every frame is measured whatever this says)
     pub every: u32,
 }
 
 impl Default for Settings {
     fn default() -> Self {
-        Settings { enabled: false, active: 0, presets: own_presets(), corner: Corner::Tl, size: Size::M, opacity: 70, in_clips: false, desktop: false, graphs: Graphs::Bars, every: 500 }
+        Settings { enabled: false, active: 0, presets: own_presets(), corner: Corner::Tl, size: 100, opacity: 70, text: 100, in_clips: false, desktop: false, every: 500 }
     }
 }
 
@@ -275,6 +298,8 @@ impl Settings {
         }
         self.active = self.active.min(self.presets.len());
         self.opacity = self.opacity.min(100);
+        self.text = self.text.clamp(10, 100);
+        self.size = self.size.clamp(50, 300);
         self.every = self.every.clamp(250, 2000);
         self
     }
@@ -351,6 +376,24 @@ mod tests {
     }
 
     #[test]
+    fn settings_of_0_6_0_keep_their_look() {
+        let of = |s: &str| serde_json::from_str::<Settings>(s).unwrap().sane();
+        let old = of(r#"{"size":"l","graphs":"bars","presets":[{"lines":[{"kind":"fps","show":["low","avg"]},{"kind":"ram","show":[]}]}]}"#);
+        assert_eq!((old.size, old.text), (135, 100));
+        assert!(old.presets[0].lines[0].rate);
+        assert_eq!(old.presets[0].lines[0].show, [Field::Low], "the average is gone, the line is not");
+        assert_eq!(old.presets[0].lines[1].show, [Field::Used, Field::Total]);
+        assert_eq!([of(r#"{"size":"s"}"#).size, of(r#"{"size":"m"}"#).size, of(r#"{"size":999}"#).size, of(r#"{"size":180}"#).size], [85, 100, 300, 180]);
+        assert_eq!(of(r#"{"text":0}"#).text, 10, "never invisible");
+    }
+
+    #[test]
+    fn the_frame_rate_can_be_left_out_beside_other_numbers() {
+        let of = |show: &[Field]| Line { rate: false, ..Line::new(Kind::Fps, Draw::None, show) }.sane().rate;
+        assert!(!of(&[Field::Low]) && of(&[]));
+    }
+
+    #[test]
     fn a_line_of_another_version_is_left_out_and_the_rest_stays() {
         let p: Preset = serde_json::from_str(r#"{"id":"x","lines":[{"kind":"watts"},{"kind":"gpu","show":["load"]},7]}"#).unwrap();
         assert_eq!(p.lines, [Line::new(Kind::Gpu, Draw::None, &[Field::Load])]);
@@ -360,6 +403,6 @@ mod tests {
     fn the_desktop_keeps_what_needs_no_game() {
         let own = own_presets();
         assert!(own[2].on_desktop().lines.is_empty() && !own[2].hardware());
-        assert_eq!(own[3].on_desktop().lines.len(), 5);
+        assert_eq!(own[3].on_desktop().lines.len(), 7);
     }
 }

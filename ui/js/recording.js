@@ -18,7 +18,7 @@ App.RecUI = (function () {
     recording_on: true,
     output_dir: "", per_game_folders: true, post_roll_seconds: 15, game_only: false, follow_game_monitor: true, chat_app: "",
     buffer_seconds: 120, fps: 30, width: 1920, video_kbps: 14000, quality: "std", monitor: 0,
-    encoder: "auto", audio_offset_ms: 0, hotkey: "Alt+Q", record_hotkey: "Alt+R", output_hotkey: "", output_cycle: [], audio_tray: true, keep_volume: false, wake_display_audio: true, output_popup: true, mic_hotkey: "", fans_hotkey: "", rgb_hotkey: "", fps_hotkey: "", bright_up_hotkey: "", bright_down_hotkey: "", mon_mode_hotkey: "", mon_off_hotkey: "", hidden_outputs: [], popup: true, sounds: true, game_sound: true, sound_level: "normal", extra_games: [], ignore_apps: [],
+    encoder: "auto", audio_offset_ms: 0, hotkey: "Alt+Q", record_hotkey: "Alt+R", output_hotkey: "", output_cycle: [], audio_tray: true, keep_volume: false, wake_display_audio: true, output_popup: true, mic_hotkey: "", fans_hotkey: "", rgb_hotkey: "", fps_hotkey: "", bright_up_hotkey: "", bright_down_hotkey: "", mon_mode_hotkey: "", mon_off_hotkey: "", tune_hotkey: "", hidden_outputs: [], popup: true, sounds: true, game_sound: true, sound_level: "normal", extra_games: [], ignore_apps: [],
     game: { primary: null, secondary: null }, chat: { primary: null, secondary: null }, mic: { primary: null, secondary: null },
   };
   const RES = () => [[1280, "720p"], [1920, "1080p"], [2560, "1440p"], [0, App.t("res.native")]];
@@ -106,7 +106,8 @@ App.RecUI = (function () {
     ScrollLock: "ScrollLock", NumpadAdd: "NumAdd", NumpadSubtract: "NumSub", NumpadMultiply: "NumMul", NumpadDivide: "NumDiv",
     // media keys, also what a keyboard's remapped key sends (e.g. PgDn set to "volume down", as EarTrumpet took it)
     AudioVolumeDown: "VolDown", AudioVolumeUp: "VolUp", AudioVolumeMute: "VolMute", MediaTrackNext: "MediaNext",
-    MediaTrackPrevious: "MediaPrev", MediaPlayPause: "MediaPlay", MediaStop: "MediaStop" };
+    MediaTrackPrevious: "MediaPrev", MediaPlayPause: "MediaPlay", MediaStop: "MediaStop",
+    ContextMenu: "Menu", BrowserHome: "BrowserHome", LaunchMail: "Mail", MediaSelect: "Player", LaunchApp1: "App1", LaunchApp2: "Calc", LaunchApplication1: "App1", LaunchApplication2: "Calc", LaunchMediaPlayer: "Player" };
   const keyName = (code) => {
     let m;
     if ((m = /^Key([A-Z])$/.exec(code)) || (m = /^Digit(\d)$/.exec(code))) return m[1];
@@ -154,9 +155,11 @@ App.RecUI = (function () {
           onSet(cur, true);
           return;
         }
-        if (!mods.length) { App.toast(App.t("hk.needMod"), "err"); return; }
         const k = keyName(e.code) || keyName(e.key);   // media keys may come without a code
+        if (!mods.length && !App.P.oneKey) { if (k) App.toast(App.t("hk.needMod") + " " + App.t("hk.orOne"), "err"); return; }
         if (!k) { App.toast(App.t("hk.allowed"), "err"); return; }
+        // Windows gives the key to Buffer alone: it types nothing any more
+        if (!mods.length && /^([A-Z0-9]|Space|Num\d)$/.test(k)) App.toast(App.t("hk.typing", { k }));
         set("key", [...mods, k].join("+"));
       },
       onMousedown: (e) => {
@@ -604,9 +607,11 @@ App.RecUI = (function () {
       const pcBox = h("div", { class: "card2" }), monBox = h("div", { class: "card2" });
       put(recBox, shortcutRow("key.save", "key.saveTip", "hotkey"), takenWarn("hkTaken", () => App.$("#hkSave")?.focus()), shortcutRow("key.record", "long.tip", "record_hotkey"));
       put(devBox, shortcutRow("key.output", "key.outputTip", "output_hotkey"), shortcutRow("key.mic", "key.micTip", "mic_hotkey"));
-      put(pcBox, shortcutRow("key.fans", "key.fansTip", "fans_hotkey"), shortcutRow("key.rgb", "key.rgbTip", "rgb_hotkey"), shortcutRow("key.fps", "key.fpsTip", "fps_hotkey"));
+      put(pcBox, shortcutRow("key.fans", "key.fansTip", "fans_hotkey"), shortcutRow("key.rgb", "key.rgbTip", "rgb_hotkey"), shortcutRow("key.fps", "key.fpsTip", "fps_hotkey"), shortcutRow("key.tune", "key.tuneTip", "tune_hotkey"));
+      const oneBox = h("div", { class: "card2 tgl" }), drawOne = () => put(oneBox, U.trow(App.t("hk.one"), App.t("hk.oneD"), !!App.P.oneKey, (v) => { App.P.oneKey = v; App.persist(); drawOne(); }));
+      drawOne();
       put(monBox, ...App.Mon.KEYS.map(([t, k]) => shortcutRow(t, t + "Tip", k)));
-      pane.append(bar, h("div", { class: "setcol" }, group("cap.recKeys", recBox), group("cap.devKeys", devBox), group("cap.pcKeys", pcBox), group("nav.mon", monBox)));
+      pane.append(bar, h("div", { class: "setcol" }, oneBox, group("cap.recKeys", recBox), group("cap.devKeys", devBox), group("cap.pcKeys", pcBox), group("nav.mon", monBox)));
     }
     paint();
   }

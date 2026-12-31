@@ -41,6 +41,20 @@ const d1 = (db) => {
   const put = db.prepare("INSERT INTO seen VALUES (?, ?)"), day = new Date().toISOString().slice(0, 10); for (let i = 0; i < 3000; i++) put.run(day, "x" + i);
   assert.equal(await send(good, "9.9.9.9"), 503, "the day is full");
 
+  // parts of a PC
+  const pc = { v: 1, items: [{ kind: "cpu", name: "AMD Ryzen 7 5800X3D", what: "limits", ok: true }, { kind: "chip", name: "Nuvoton NCT6797D", what: "control", ok: false }] };
+  const tell = async (b, ip = "1.1.1.1") => (await app.fetch(new Request("https://x/v1/hardware", { method: "POST", headers: { "content-type": "application/json", "cf-connecting-ip": ip }, body: JSON.stringify(b) }), env)).status;
+  const parts = async () => (await (await app.fetch(new Request("https://x/v1/hardware"), env)).json()).hardware;
+  assert.equal(await tell(pc), 204); assert.equal(await tell(pc), 409, "once a day"); assert.equal(await tell(pc, "2.2.2.2"), 204);
+  assert.deepEqual((await parts()).map((r) => [r.kind, r.ok, r.n, r.days]), [["chip", 0, 2, 1], ["cpu", 1, 2, 1]]);
+  const it = pc.items[0], one = (o) => ({ v: 1, items: [{ ...it, ...o }] });
+  for (const b of [one({ name: "<b>x" }), one({ name: "see evil.com" }), one({ name: "x".repeat(65) }), one({ kind: "person" }), one({ kind: "__proto__" }), one({ what: "chips" }), one({ ok: 1 }), one({ serial: "1" }), { v: 1, items: [] }, { v: 1, items: [it, it] }, { v: 1, items: Array(61).fill(it) }, { ...pc, who: "me" }, null, []]) assert.equal(await tell(b, "5.5.5.5"), 400, JSON.stringify(b).slice(0, 90));
+  assert.ok(!JSON.stringify(db.prepare("SELECT * FROM hardware").all()).includes("2.2.2.2"));
+  for (let i = 0; i < 1000; i++) put.run(day, "h" + i); assert.equal(await tell(pc, "6.6.6.6"), 503, "the day is full");
+  const { count, table } = require("../../scripts/pull-hardware-reports.js"), k = (o) => ({ kind: "cpu", name: "A 1", what: "limits", ok: 1, n: 2, days: 2, ...o });
+  const known = count([k(), k({ what: "power", n: 1 }), k({ what: "timings", ok: 0 }), k({ what: "fabric", ok: 0, n: 2 }), k({ what: "fabric", n: 5 }), k({ name: "[x](y)" }), k({ kind: "constructor" })], {});
+  assert.deepEqual(known, { cpu: { "A 1": { limits: true, timings: false, fabric: true } } }, "twice on two days; the many win"); assert.ok(table(known).includes("| A 1 |"));
+
   // what the repository takes over from it
   const { merge } = require("../../scripts/pull-monitor-reports.js"), sets = JSON.parse(fs.readFileSync(path.join(__dirname, "../../crates/ml-monitors/data/db.json"), "utf8")).sets, have = { PHLC29F: ["10"] };
   const r = (o) => ({ pnp: "PHLC29F", code: "E2A015", value: "", name: "", n: 2, days: 2, ...o });

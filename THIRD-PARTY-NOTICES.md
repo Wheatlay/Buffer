@@ -37,11 +37,14 @@ https://gitlab.com/CalcProgrammer1/OpenRGB
 ## LibreHardwareMonitor and PawnIO (fan control; not shipped, installed on request)
 The Fans page reads sensors and sets fan speeds through **LibreHardwareMonitorLib** (Mozilla Public License 2.0), used unmodified inside
 a small helper program, `buffer-fans.exe`, that is built from `helpers/fans` in this repository (C#, .NET 8, published self-contained) and
-installed into `%ProgramFiles%\Buffer\Fans` only when you turn on Fans or the FPS overlay. The helper runs as a separate process that Buffer talks to
+installed into `%ProgramFiles%\Buffer\Fans` only when you turn on Fans, Tuning or the FPS overlay. The helper runs as a separate process that Buffer talks to
 over a named pipe only you can open. Hardware access on the motherboard goes through the **PawnIO** driver (GPL-2.0, by namazso), which
 Buffer installs from its official signed installer (SHA-256 checked) only when it is missing and never removes. LibreHardwareMonitor and the
 .NET runtime files are included in the helper's zip with their licences; project and source: https://github.com/LibreHardwareMonitor/LibreHardwareMonitor,
-https://github.com/namazso/PawnIO. Buffer's importer reads (never runs) FanControl's `userConfig.json`.
+https://github.com/namazso/PawnIO. **RAMSPDToolkit** (Mozilla Public License 2.0, by Florian K., unmodified) comes with it and reads what the memory sticks
+say about themselves; source: https://github.com/Blacktempel/RAMSPDToolkit. The helper also carries `IntelMSR.bin` from **PawnIO.Modules 0.2.12** (GNU LGPL v2.1, by namazso, signed and
+unmodified; for the power limits and voltage of Intel processors; its licence is installed as `PawnIO.Modules-LGPL.txt`), source:
+https://github.com/namazso/PawnIO.Modules/tree/0.2.12. Buffer's importer reads (never runs) FanControl's `userConfig.json`.
 
 ## AutoEq headphone profiles (downloaded on request)
 The headphone search reads the results of **AutoEq** by Jaakko Pasanen (MIT) from GitHub when you use it:

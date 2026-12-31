@@ -31,6 +31,8 @@ copy them by hand, so a token changed here must be changed there too.
   as a darker green. The user rejected it.)
 - The mouse wheel never changes such a value in the window: it scrolls the page (30.12.2026, asked for by the user). Only the tray icon and its flyout,
   where nothing scrolls, take it as volume (5 % per notch).
+- **Icons** come from `ui/js/icons.js` (`App.icon(name, size)`): 24 px grid, one line width, round ends, a full part ("now") and a faded part ("trail"). Never a text symbol
+  as an icon in the sidebar or on a mode card; the same thing has the same icon on every page (Quiet = moon, Max = bolt).
 - Icons that are ours (tray speaker) are drawn as scan-lines too: 3 px bars with 1 px gaps on a 32 px grid
   (`flyout.rs: speaker_bars`). Inactive parts fade like tails instead of disappearing.
 

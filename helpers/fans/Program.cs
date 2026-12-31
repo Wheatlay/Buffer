@@ -2,7 +2,7 @@
 // Protocol: line-delimited JSON over a named pipe that only the interactive user may open.
 //   {"cmd":"hello"} {"cmd":"list"} {"cmd":"read"} {"cmd":"set","items":[["<id>",42.0],...]}
 //   {"cmd":"release","ids":["<id>"]} {"cmd":"failsafe","pct":100,"grace":10} {"cmd":"quit"} {"cmd":"leave"}
-// "leave" is a "quit" that keeps the helper running while the FPS overlay is connected to its own pipe (Fps.cs).
+// "leave" is a "quit" that keeps the helper running while the FPS overlay (Fps.cs) or Tuning (Tune.cs) is connected to its own pipe.
 // Safety: every control Buffer sets is remembered. If no command arrives for `grace` seconds (the recorder died) they all
 // go to the fail-safe speed. `quit` and a normal process exit hand them back with SetDefault(). A hard kill cannot do that,
 // which is why Buffer always asks for `quit` first. Keys are LibreHardwareMonitor identifiers, never list positions.
@@ -17,7 +17,7 @@ namespace BufferFans;
 static partial class Program
 {
     /// Also in version.txt (install.rs reads that to know whether an installed helper is recent enough).
-    const string Version = "0.2.0";
+    const string Version = "0.3.2";
 
     static readonly object Gate = new();
     static Computer? Pc;
@@ -40,6 +40,7 @@ static partial class Program
         }
         // frames can be measured before the hardware is opened (that takes a few seconds)
         new Thread(() => FpsPipe(pipe + "-fps", sid)) { IsBackground = true, Name = "fps" }.Start();
+        new Thread(() => TunePipe(pipe + "-tune", sid)) { IsBackground = true, Name = "tune" }.Start();
         Pc = new Computer { IsCpuEnabled = true, IsGpuEnabled = true, IsMotherboardEnabled = true, IsControllerEnabled = true };
         try { Pc.Open(); } catch (Exception e) { Console.Error.WriteLine("open: " + e.Message); return 2; }
         lock (Gate) { Rescan(); Ready = true; }
@@ -130,7 +131,7 @@ static partial class Program
                     Grace = Math.Clamp((double)(q["grace"] ?? 10)!, 3, 120);
                     break;
                 case "quit": ReleaseAllLocked(); Quit = true; break;
-                case "leave": ReleaseAllLocked(); o["stays"] = FpsOn; if (!FpsOn) Quit = true; break;
+                case "leave": ReleaseAllLocked(); o["stays"] = FpsOn || TuneOn; if (!FpsOn && !TuneOn) Quit = true; break;
                 default: o["ok"] = false; o["error"] = "unknown command"; break;
             }
             return o.ToJsonString();
@@ -210,7 +211,7 @@ static partial class Program
             lock (Gate)
             {
                 // nobody has been connected for a minute and no fan is held: nothing left to do
-                if (Taken.Count == 0 && !FansOn && !FpsOn && Environment.TickCount64 - LastClient > 60_000) { Quit = true; break; }
+                if (Taken.Count == 0 && !FansOn && !FpsOn && !TuneOn && Environment.TickCount64 - LastClient > 60_000) { Quit = true; break; }
                 if (Taken.Count == 0 || Failed || (DateTime.UtcNow - LastCmd).TotalSeconds < Grace) continue;
                 foreach (var id in Taken) { try { Controls[id].Control!.SetSoftware(FailPct); } catch { } }
                 Failed = true;

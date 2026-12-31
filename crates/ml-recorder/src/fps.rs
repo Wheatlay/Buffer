@@ -8,6 +8,7 @@
 //! `fps.json` is written only here.
 
 mod card;
+pub use card::Tone;
 
 use crate::session::{log, Shared};
 use ml_fans::install;
@@ -36,6 +37,10 @@ struct St {
     error: String,
     /// what the overlay shows now, for the page
     live: Value,
+    /// what this PC's sensors do not tell; None = the overlay has not run yet
+    missing: Option<Vec<&'static str>>,
+    /// processor, graphics card
+    names: (String, String),
 }
 
 struct Hub {
@@ -126,8 +131,11 @@ pub fn command(cmd: &str, arg: &str) -> Value {
     let Some(h) = HUB.get() else { return err("the overlay is not available".into()) };
     match cmd {
         "fps-status" => {
-            let (installed, current) = (install::installed(), install::has(ml_fps::HELPER));
+            let installed = install::installed();
             let st = h.st.lock().unwrap();
+            // an older helper measures frames just as well: a new one is asked for only by who shows what it alone knows
+            let heat = st.set.presets.iter().any(|p| p.lines.iter().any(|l| l.kind == Kind::Throttle));
+            let current = install::has(if heat { ml_fps::HELPER_HEAT } else { ml_fps::HELPER });
             json!({ "ok": true, "installed": installed, "current": current, "can_install": install::downloadable() || install::local_zip().is_some(),
                 "settings": st.set, "connected": st.connected, "error": st.error, "live": st.live })
         }
@@ -142,7 +150,7 @@ pub fn command(cmd: &str, arg: &str) -> Value {
             let set = set.sane();
             let fit = |i: usize| q["fit"][i].as_f64().unwrap_or(4000.0).max(20.0);
             let v = set.shown().map(card::sample).unwrap_or_default();
-            match card::picture(&v, &set, q["scale"].as_f64().unwrap_or(1.0).clamp(0.3, 4.0), (fit(0), fit(1))) {
+            match card::picture(&v, &set, q["scale"].as_f64().unwrap_or(1.0).clamp(0.3, 8.0), (fit(0), fit(1))) {
                 Some((w, h, px)) => json!({ "ok": true, "w": w, "h": h, "px": ml_core::elevate::base64(&px) }),
                 None => json!({ "ok": true }),
             }
@@ -189,12 +197,13 @@ struct Worker {
     /// one reading a second, for the graphs
     hist: VecDeque<sensors::Hardware>,
     seen: Option<Instant>,
+    peak: card::Peak,
 }
 
 impl Worker {
     fn new(hub: Arc<Hub>, shared: Arc<Shared>) -> Worker {
         let now = Instant::now();
-        Worker { hub, shared, client: None, starting: None, retry: now, watched: 0, stats: Stats::default(), age: -1.0, api: String::new(), picks: None, hw: Default::default(), hw_at: now, hist: VecDeque::new(), seen: None }
+        Worker { hub, shared, client: None, starting: None, retry: now, watched: 0, stats: Stats::default(), age: -1.0, api: String::new(), picks: None, hw: Default::default(), hw_at: now, hist: VecDeque::new(), seen: None, peak: Default::default() }
     }
 
     fn run(mut self) {
@@ -227,6 +236,10 @@ impl Worker {
                 }
             } else if let Err(e) = self.measure(target.as_ref().map(|t| t.pid), look.as_ref().is_some_and(|p| p.hardware()), set.every) {
                 log(&format!("fps: {e}"));
+                // tried again every few seconds: the same trouble counts once
+                if self.hub.st.lock().unwrap().error != e {
+                    crate::trouble::note("fps", &e);
+                }
                 self.client = None;
                 self.watched = 0;
                 self.retry = Instant::now() + Duration::from_secs(3);
@@ -242,8 +255,8 @@ impl Worker {
                     if fresh {
                         numbers_at = Instant::now();
                         v = self.numbers(&p);
-                        self.hub.st.lock().unwrap().live = json!({ "game": target.as_ref().map(|t| &t.stem), "fps": v.fps, "low": v.low, "low01": v.low01, "avg": v.avg, "ms": v.ms,
-                            "stutters": v.stutters, "pace": v.pace, "limit": v.limit.map(|l| format!("{l:?}")), "api": self.api, "hw": v.hw });
+                        self.hub.st.lock().unwrap().live = json!({ "game": target.as_ref().map(|t| &t.stem), "fps": v.fps, "low": v.low, "low01": v.low01, "ms": v.ms,
+                            "stutters": v.stutters, "pace": v.pace, "limit": v.limit.map(|l| format!("{l:?}")), "api": self.api, "hot": v.hot, "hw": v.hw });
                     }
                     v.shape = p.shape;
                     v.frames = card::columns(&v).into_iter().zip(&p.lines).map(|(n, l)| {
@@ -260,9 +273,22 @@ impl Worker {
                 }
             }
             let nap = if target.is_some() { 100 } else if showing { set.every.min(500) as u64 } else if on { 300 } else { 2000 };
-            let st = self.hub.st.lock().unwrap();
-            if !st.quit && (st.set == set || !showing) {
-                let _ = self.hub.cv.wait_timeout(st, Duration::from_millis(nap));
+            let until = Instant::now() + Duration::from_millis(nap);
+            loop {
+                let left = until.saturating_duration_since(Instant::now());
+                let st = self.hub.st.lock().unwrap();
+                if left.is_zero() || st.quit || (st.set != set && showing) {
+                    break;
+                }
+                // while something is shown, the mouse pointer is looked at in between
+                let (st, slept) = self.hub.cv.wait_timeout(st, if showing { left.min(Duration::from_millis(card::HOVER)) } else { left }).unwrap();
+                drop(st);
+                if !slept.timed_out() {
+                    break;
+                }
+                if showing {
+                    win.hover();
+                }
             }
         }
         win.hide();
@@ -276,8 +302,11 @@ impl Worker {
         let s = &self.stats;
         let last: Vec<_> = self.hist.iter().skip(self.hist.len().saturating_sub(4)).cloned().collect();
         let mut v = card::View { hw: self.hw.clone(), hist: self.hist.iter().cloned().collect(), ..card::View::of(p) };
+        v.hot = sensors::throttled(&last);
+        v.peak = self.peak;
+        v.rec = p.lines.iter().any(|l| l.kind == Kind::Rec).then(|| crate::tray::brief(&self.shared));
         if live {
-            (v.fps, v.low, v.low01, v.avg, v.ms) = (s.fps(), s.low1(), s.low01(), s.average(), s.frame_ms());
+            (v.fps, v.low, v.low01, v.ms) = (s.fps(), s.low1(), s.low01(), s.frame_ms());
             (v.stutters, v.pace, v.limit) = (s.stutters(), s.pace(), sensors::limit(&last));
         }
         v
@@ -298,6 +327,7 @@ impl Worker {
         self.watched = 0;
         self.picks = None;
         self.stats.clear();
+        self.peak = Default::default();
         self.hist.clear();
         self.hw = Default::default();
     }
@@ -337,6 +367,7 @@ impl Worker {
             c.watch(pid)?;
             self.watched = pid;
             self.stats.clear();
+            self.peak = Default::default();
         }
         let f = c.frames()?;
         f.ms.iter().for_each(|m| self.stats.push(*m));
@@ -353,11 +384,15 @@ impl Worker {
             if !list.is_empty() {
                 let mut p = sensors::pick(&list);
                 p.pair_threads(&core_of());
+                let mut st = self.hub.st.lock().unwrap();
+                (st.missing, st.names) = (Some(p.missing()), p.names.clone());
+                drop(st);
                 self.picks = Some(p);
             }
         }
         if let Some(p) = &self.picks {
             self.hw = p.read(&c.read()?);
+            self.peak.see(&self.hw);
         }
         (self.hw.ram, self.hw.ram_total) = ram_gb().unzip();
         if self.hist.len() == HISTORY {
@@ -368,8 +403,29 @@ impl Worker {
     }
 }
 
+/// For the table of known hardware: the numbers people miss first.
+pub fn works() -> Vec<crate::share::Row> {
+    let Some(h) = HUB.get() else { return vec![] };
+    let st = h.st.lock().unwrap();
+    let Some(m) = &st.missing else { return vec![] };
+    let of = |kind, name: &String, part: &str| ["temperature", "power", "load"].map(|w| (kind, name.clone(), w, !m.contains(&format!("{part} {w}").as_str())));
+    of("cpu", &st.names.0, "processor").into_iter().chain(of("gpu", &st.names.1, "graphics")).collect()
+}
+
+/// For a report.
+pub fn hardware() -> String {
+    let Some(h) = HUB.get() else { return String::new() };
+    let st = h.st.lock().unwrap();
+    let missing = match &st.missing {
+        None => "sensors not read yet".to_string(),
+        Some(m) if m.is_empty() => "all sensors found".into(),
+        Some(m) => format!("no sensor for {}", m.join(", ")),
+    };
+    format!("overlay: {} | {missing}{}", if st.set.enabled { "on" } else { "off" }, if st.error.is_empty() { String::new() } else { format!(" | {}", st.error) })
+}
+
 /// Which core each of Windows' processors (threads) belongs to; empty if unknown.
-fn core_of() -> Vec<usize> {
+pub fn core_of() -> Vec<usize> {
     use windows_sys::Win32::System::SystemInformation::{GetLogicalProcessorInformation, RelationProcessorCore, SYSTEM_LOGICAL_PROCESSOR_INFORMATION as Info};
     let one = std::mem::size_of::<Info>();
     let mut len = 0u32;

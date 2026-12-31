@@ -50,7 +50,7 @@
   App.Rec.start();
   App.Update.start();
   // launched for a page (the tray flyout's "open" button runs `buffer.exe --view=snd`)
-  const VIEWS_OK = ["lib", "eq", "snd", "rgb", "fans", "fps", "mon", "set"];
+  const VIEWS_OK = ["lib", "eq", "snd", "rgb", "fans", "fps", "tune", "mon", "set"];
   const view = VIEWS_OK.includes(first) ? first : "lib";
   if (view === "rgb" || view === "fans") await App.loadHw();
   App.go(view);
@@ -79,3 +79,7 @@
   console.error(e);
   document.body.prepend(Object.assign(document.createElement("pre"), { textContent: App.t("boot.failed", { err: e && e.stack || e }), style: "color:#ff6b6b;padding:20px;white-space:pre-wrap" }));
 });
+
+/* what only moves for looks stops while another window is in front (see .behind in pages.css) */
+for (const e of ["focus", "blur"]) window.addEventListener(e, () => document.documentElement.classList.toggle("behind", e === "blur"));
+if (!document.hasFocus()) setTimeout(() => document.documentElement.classList.toggle("behind", !document.hasFocus()), 2000);

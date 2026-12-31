@@ -18,7 +18,7 @@
 (function () {
   const SLOW = 0.2, RHO_C = 1.2e-6 * 1005;       // slow motion; J per cm3 and kelvin
   const LEVELS = { low: { h: 1.5, it: 14, parts: 128 }, medium: { h: 1.0, it: 18, parts: 200 }, high: { h: 0.7, it: 24, parts: 300 }, ultra: { h: 0.45, it: 32, parts: 480 } };
-  const PAD = 9, MAXF = 24, MAXO = 32;
+  const PAD = 9, ROOM = 22, MAXF = 24, MAXO = 32;
 
   const COMMON = `#version 300 es
 precision highp float; precision highp int; precision highp sampler2D;
@@ -66,13 +66,14 @@ void main(){ivec3 p=cell();o=vec4(0);if(p.z>=N.z)return;vec4 m=F(mask,p);
   o.x=n>0.?mix(old,(s-F(D,p).x)/n,w):0.;}`,
     grad: `uniform sampler2D vel,P,mask;out vec4 o;void main(){ivec3 p=cell();o=vec4(0);if(p.z>=N.z)return;vec4 v=F(vel,p);float a=F(P,p).x;bool s=solid(F(mask,p));
   for(int c=0;c<3;c++){ivec3 q=p-E[c];if(s||(inN(q)&&solid(F(mask,q)))){v[c]=0.;continue;}v[c]-=(a-(inN(q)?F(P,q).x:0.))/h;}o=clamp(v,-2000.,2000.);}`,
-    // particles: x y z in cells, w = time left
+    // particles: x y z in cells, w = time left. Most start in front of an intake, half of those far around it: that shows air
+    // coming from the side, or straight from an exhaust next to it
     part: `uniform sampler2D vel,mask,pos;uniform float seed;uniform vec4 src[${MAXO}];uniform vec4 srcA[${MAXO}];uniform int nsrc;uniform vec3 blo,bhi;out vec4 o;
 uint s0;float R(){s0=s0*747796405u+2891336453u;uint w=((s0>>((s0>>28u)+4u))^s0)*277803737u;return float((w>>22u)^w)/4294967295.;}
 void main(){ivec2 f=ivec2(gl_FragCoord.xy);vec4 p=texelFetch(pos,f,0);s0=uint(f.x)+uint(f.y)*1973u+uint(seed*9277.)*26699u;R();R();
   vec3 k=V(vel,p.xyz)/h;p.xyz+=dt*V(vel,p.xyz+.5*dt*k)/h;p.w-=dt;ivec3 c=ivec3(floor(p.xyz));
   if(p.w<=0.||!inN(c)||solid(F(mask,c))){int i=int(R()*float(nsrc));vec3 q;
-    if(nsrc>0&&R()<.72){vec4 a=srcA[i];vec3 n=a.xyz,u=normalize(cross(n,abs(n.y)<.9?vec3(0,1,0):vec3(1,0,0))),w=cross(n,u);float t=R()*6.2832,r=src[i].w*sqrt(R());q=(src[i].xyz+(u*cos(t)+w*sin(t))*r-n*(1.5+R()*4.))/h;}
+    if(nsrc>0&&R()<.72){vec4 a=srcA[i];vec3 n=a.xyz,u=normalize(cross(n,abs(n.y)<.9?vec3(0,1,0):vec3(1,0,0))),w=cross(n,u);float t=R()*6.2832,wide=R()<.5?1.:0.,r=src[i].w*sqrt(R())*(1.+1.6*wide);q=(src[i].xyz+(u*cos(t)+w*sin(t))*r-n*(1.5+R()*(4.+7.*wide)))/h;}
     else q=mix(blo,bhi,vec3(R(),R(),R()))/h;p=vec4(q,.25+R()*1.1);}o=p;}`,
     // per opening: flow (cm3/s, positive = the fan's way), its warmth, mean speed; then samples of the air inside
     stat: `uniform sampler2D vel,mask,T;uniform vec4 src[${MAXO}];uniform vec4 srcA[${MAXO}];uniform vec3 blo,bhi,hlo[2],hhi[2];uniform float part[3];out vec4 o;
@@ -122,7 +123,13 @@ void main(){ivec3 c=ivec3(floor(q));if(solid(F(mask,c))){o=vec4(.09,.1,.08,1)*.9
     const cv = document.createElement("canvas"), gl = cv.getContext("webgl2", { alpha: true, premultipliedAlpha: true, antialias: false, powerPreference: "high-performance", preserveDrawingBuffer: false });
     if (!gl || !gl.getExtension("EXT_color_buffer_float")) throw new Error("no float textures");
     gl.getExtension("OES_texture_float_linear");
-    const lo = slots.box.lo, hi = slots.box.hi, org = lo.map((v) => v - PAD);
+    const lo = slots.box.lo, hi = slots.box.hi, org = [0, 0, 0]; let pad = [];
+    /** how much of the room is simulated on each side of the case, [low, high] per axis: more where one side has fans blowing both ways, so the air can turn round above them */
+    function room(fans) {
+      const p = lo.map((_, d) => [0, 1].map((e) => { const at = fans.filter((f) => f.kind !== "int" && Math.abs(f.a[d]) > 0.5 && (f.c[d] > (lo[d] + hi[d]) / 2) === !!e); return at.some((f) => f.kind === "in") && at.some((f) => f.kind === "out") ? ROOM : PAD; }));
+      const other = p.join() !== pad.join(); pad = p; lo.forEach((v, d) => { org[d] = v - p[d][0]; }); return other;
+    }
+    room([]);
     const progs = {}, fbo = gl.createFramebuffer(), vao = gl.createVertexArray(); gl.bindVertexArray(vao);
     function prog(vs, fs, name) {
       const p = gl.createProgram();
@@ -158,13 +165,13 @@ void main(){ivec3 c=ivec3(floor(q));if(solid(F(mask,c))){o=vec4(.09,.1,.08,1)*.9
     function drop() { if (G) { for (const k of Object.keys(G.X)) gl.deleteTexture(G.X[k].t); G = null; } }
     function build(level) {
       drop();
-      const L = LEVELS[level], h0 = L.h, N = lo.map((v, i) => Math.ceil((hi[i] - v + 2 * PAD) / h0)), C = Math.max(1, Math.round(Math.sqrt((N[2] * N[1]) / N[0]))), W = N[0] * C, H = N[1] * Math.ceil(N[2] / C);
+      const L = LEVELS[level], h0 = L.h, N = lo.map((v, i) => Math.ceil((hi[i] - v + pad[i][0] + pad[i][1]) / h0)), C = Math.max(1, Math.round(Math.sqrt((N[2] * N[1]) / N[0]))), W = N[0] * C, H = N[1] * Math.ceil(N[2] / C);
       const half = (d) => (d ? [gl.RGBA16F, gl.RGBA, gl.HALF_FLOAT, true] : [gl.R32F, gl.RED, gl.FLOAT, false]);
       const X = {}; for (const k of ["v0", "v1", "v2"]) X[k] = tex(W, H, ...half(true));
       // 32 bits for warmth: half floats round a little away in every cell and step, which lost nearly half of the watts
       const lin = !!gl.getExtension("OES_texture_float_linear"); for (const k of ["t0", "t1"]) X[k] = tex(W, H, gl.RGBA32F, gl.RGBA, gl.FLOAT, lin);
       X.p0 = tex(W, H, gl.R32F, gl.RED, gl.FLOAT, !!gl.getExtension("OES_texture_float_linear")); X.p1 = tex(W, H, gl.R32F, gl.RED, gl.FLOAT, !!gl.getExtension("OES_texture_float_linear")); X.div = tex(W, H, ...half(false));
-      const P = L.parts, pd = new Float32Array(P * P * 4); for (let i = 0; i < P * P; i++) { for (let d = 0; d < 3; d++) pd[i * 4 + d] = (PAD + Math.random() * (hi[d] - lo[d])) / h0; pd[i * 4 + 3] = Math.random() * 1.2; }
+      const P = L.parts, pd = new Float32Array(P * P * 4); for (let i = 0; i < P * P; i++) { for (let d = 0; d < 3; d++) pd[i * 4 + d] = (pad[d][0] + Math.random() * (hi[d] - lo[d])) / h0; pd[i * 4 + 3] = Math.random() * 1.2; }
       X.q0 = tex(P, P, gl.RGBA32F, gl.RGBA, gl.FLOAT, false, pd); X.q1 = tex(P, P, gl.RGBA32F, gl.RGBA, gl.FLOAT, false);
       X.stat = tex(66, 1, gl.RGBA32F, gl.RGBA, gl.FLOAT, false);
       // one step per picture: 1/60 s in slow motion
@@ -294,7 +301,7 @@ void main(){ivec3 c=ivec3(floor(q));if(solid(F(mask,c))){o=vec4(.09,.1,.08,1)*.9
       gpu: true, canvas: cv, outlets, info, scene: null, get n() { return G ? G.P * G.P : 0; }, limit() {}, want: 0,
       set(s) {
         scene = s; const key = s.fans.map((f) => f.slot + f.kind).join("|");
-        if (!cur || cur.key !== key) { cur = { key, fans: s.fans }; if (G) mask(); } else cur.fans = s.fans;
+        if (!cur || cur.key !== key) { cur = { key, fans: s.fans }; const other = room(s.fans); if (G) { if (other) build(G.level); else mask(); } } else cur.fans = s.fans;
         if (!G) { const q = quality === "auto" ? bench() : quality; if (!G || G.level !== q) build(q); }
         fanU();
       },
@@ -350,6 +357,11 @@ void main(){ivec3 c=ivec3(floor(q));if(solid(F(mask,c))){o=vec4(.09,.1,.08,1)*.9
           if (m[i + 2] > 0.5) { num[m[i + 2]]++; mean[m[i + 2]] += (Math.hypot(v[i] + v[at(x + 1, y, z)], v[i + 1] + v[at(x, y + 1, z) + 1], v[i + 2] + v[at(x, y, z + 1) + 2]) / 2 + 2) * Math.max(0, 1 - t[i] / G.part[m[i + 2]]); }
         }
         return { J: e * vol, W: (mean[1] * G.heat[1] + mean[2] * G.heat[2]) * vol, max, mean: mean.map((v, i) => v / (num[i] || 1)), num };
+      },
+      /** the whole grid as it is now: speeds, warmth and smoke, mask; for checks only */
+      field() {
+        const rd = (t) => { const d = new Float32Array(G.W * G.H * 4); gl.bindFramebuffer(gl.FRAMEBUFFER, fbo); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t.t, 0); gl.readPixels(0, 0, G.W, G.H, gl.RGBA, gl.FLOAT, d); return d; };
+        return { v: rd(G.X.v0), t: rd(G.X.t0), m: rd(G.X.mask), N: G.N, C: G.C, W: G.W, h: G.h, org };
       },
       lost: () => gl.isContextLost(),
       destroy() { const e = gl.getExtension("WEBGL_lose_context"); if (e) e.loseContext(); G = null; },

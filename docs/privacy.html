@@ -19,12 +19,12 @@
 <main>
 <p><a href="./">&larr; Buffer</a></p>
 <h1>Privacy Policy</h1>
-<p class="muted">Applies to the Buffer desktop app for Windows (all versions). Last updated: 30.12.2026.</p>
+<p class="muted">Applies to the Buffer desktop app for Windows (all versions). Last updated: 31.12.2026.</p>
 
 <h2>Summary</h2>
 <p>Buffer records and stores everything on your own PC. It has no accounts, no telemetry, no analytics, no ads and no
-crash reporting. Your recordings, audio and settings are never uploaded or sent to the developer or anyone else. The one thing
-you can choose to share is which settings work on your model of monitor; Buffer asks first (see below).</p>
+crash reporting. Your recordings, audio and settings are never uploaded or sent to the developer or anyone else. You can
+choose to share which settings work on your model of monitor, and which parts of your PC work with Buffer; Buffer asks first each time (see below).</p>
 
 <h2>What Buffer records</h2>
 <p>While recording is on, Buffer captures your screen (the chosen monitor) and up to three audio tracks: game / system
@@ -32,7 +32,8 @@ audio, voice-chat audio (for example Discord) and your microphone. You choose th
 off or stop recording at any time in Settings or from the tray icon.</p>
 
 <p>The optional FPS overlay reads from Windows when the game in front shows a frame, and temperatures, load and power from your
-hardware. It only shows these numbers; nothing of it is saved or sent.</p>
+hardware. It only shows these numbers; they are not saved or sent.</p>
+<p>The overclocking page reads the state of your processor, graphics card, memory and drives. It keeps your settings and test results on your PC.</p>
 <h2>Where it is stored and for how long</h2>
 <ul>
   <li><b>Rolling buffer:</b> the last few minutes (the length you set) are kept as short temporary segments in
@@ -49,14 +50,16 @@ remove everything, also delete the folders listed above.</p>
 
 <h2>What leaves your PC</h2>
 <p>Recordings, audio and settings never leave your PC unless you share a clip yourself (for example by dragging it into
-another app) or agree to share what works on your monitor. Buffer makes only these network requests, none of which contain recordings:</p>
+another app) or agree to share what works on your monitor or PC. Buffer makes only these network requests, none of which contain recordings:</p>
 <ul>
   <li><b>Update check:</b> downloads <code>latest.json</code> and, if you accept, the new installer from GitHub
   (<code>github.com/Wheatlay/Buffer</code>).</li>
   <li><b>Optional components, only when you turn them on:</b> Equalizer APO (SourceForge), OpenRGB and PawnIO (GitHub), and headphone EQ profiles from the AutoEq project (GitHub).</li>
   <li><b>Monitors section, only when you turn it on:</b> once a week, a list of settings confirmed to work, by monitor model, from this website
   (GitHub Pages).</li>
-  <li><b>Sharing what works on your monitor, only after you say yes:</b> see the next section.</li>
+  <li><b>Fans, RGB, overclocking or FPS section, only when one is in use:</b> every few days, a small file from this website that says whether
+  hardware reports are being taken; not any more after you said no.</li>
+  <li><b>Sharing what works on your monitor or PC, only after you say yes:</b> see the next sections.</li>
 </ul>
 <p>These downloads are ordinary HTTPS requests, so the hosting service (GitHub, SourceForge) sees your IP address under
 its own privacy policy. Buffer sends no identifiers of its own.</p>
@@ -71,8 +74,20 @@ public. Cloudflare sees your IP address, as with any website; the service uses i
 does not store it, and deletes the scrambled value made from it within two days. You can stop at any time in the menu of the Monitors page.
 Totals cannot be traced back to you, so they cannot be deleted for one person.</p>
 
+<h2>Sharing which parts work with Buffer</h2>
+<p>While hardware reports are being taken, Buffer asks once whether you want to share which parts of your PC it can read and set, and shows the exact list first. If you say
+no, nothing is sent. If you say yes, it sends the models of your processor, graphics card, motherboard, fan chip, memory sticks, drives and lights,
+each with what works or does not (for example "fan control: yes"), and later only what changed, at most once a day. It sends no serial numbers, no
+names of yours or your PC's, no logs, no temperatures or other readings and none of your settings.</p>
+<p>The same service at Cloudflare takes them, under the same rules as above. It adds each line to a public total for that model and does not
+keep which parts were in one PC. You can stop at any time in Settings, About.</p>
+
+<h2>Problem reports</h2>
+<p>When something keeps failing, Buffer can put together a report. It is never sent by Buffer: you read and edit it, and post it yourself as a
+public issue on GitHub if you want to.</p>
+
 <h2>Sharing and processors</h2>
-<p>Apart from the monitor reports above, the developer receives no data from Buffer. No data is sold. Cloudflare processes the monitor
+<p>Apart from the monitor and hardware reports above, and what you post on GitHub yourself, the developer receives no data from Buffer. No data is sold. Cloudflare processes these
 reports on the developer's behalf; there are no other service providers.</p>
 
 <h2>Consent</h2>
