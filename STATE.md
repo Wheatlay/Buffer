@@ -532,7 +532,7 @@ lights, monitors, Equalizer APO. Each section writes its line in `hardware()`. W
 `HARDWARE.md` lists what works on which part. Rows come from `works()` of tune, fans, fps and rgb, only from what was really asked this session. Asked once (bar, then the exact list), sent only
 after a yes: new or changed rows, at most every 25 h, to `/v1/hardware` of `services/monitor-reports`. The service adds to totals per model and never keeps which parts came together.
 Weekly workflow -> `scripts/pull-hardware-reports.js` (at least 2 reports on 2 days) -> a person merges. **The switch for everybody is `docs/hardware.json`** (`open`; copies look every 3 days):
-closed = nobody is asked and nothing is sent. To open it: `schema.sql` and `wrangler deploy` first (the service's README), then `"open":true` on main. No release is needed.
+closed = nobody is asked and nothing is sent. Open since 31.12.2026. After a change to the service: `schema.sql` and `wrangler deploy` (its README). No release is needed for either.
 
 ## Not verified by hand / known gaps
 - The installer itself was built but not run end-to-end on a clean machine (no sandbox available here).

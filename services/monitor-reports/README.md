@@ -10,7 +10,7 @@ Takes "this setting works on this monitor" from Buffer, only from people who sai
 - Kept: model, its list of codes, code, value name, how many people and days. Not kept: IP addresses, anything about a person. A salted hash
   counts somebody once a day and is deleted within two days (`scheduled`).
 
-Online since 30.12.2026: https://buffer-monitor-reports.wheatlay.workers.dev
+Online since 30.12.2026 (hardware since 31.12.2026): https://buffer-monitor-reports.wheatlay.workers.dev
 
 Test: `node test.js`. Put online: set `CLOUDFLARE_API_TOKEN` (Workers Scripts and D1: Edit; on the maintainer's PC it is kept as
 `CLOUDFLARE_WORKERS_API_TOKEN`) and `CLOUDFLARE_ACCOUNT_ID`, then in this folder (only the last line for an update):
