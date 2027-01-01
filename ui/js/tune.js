@@ -591,7 +591,7 @@ App.Tune = (function () {
   }
 
   async function poll() {
-    if (S.view !== "tune" || App.TuneAuto.busy()) return;      // the search reads by itself
+    if (S.view !== "tune" || document.hidden || App.TuneAuto.busy()) return;      // the search reads by itself
     const before = asked;
     try {
       const n = await call("tune-status");

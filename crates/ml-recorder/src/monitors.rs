@@ -458,7 +458,8 @@ fn run(h: &Hub) {
             continue;
         }
         // monitors came, went or moved
-        if !was_on || looked.elapsed() > Duration::from_secs(2) {
+        // (asking Windows takes ~10 ms: less often while nobody looks at the page)
+        if !was_on || looked.elapsed() > Duration::from_secs(if asked { 2 } else { 5 }) {
             looked = Instant::now();
             let now = display::signature();
             let again = std::mem::take(&mut h.st.lock().unwrap().again);

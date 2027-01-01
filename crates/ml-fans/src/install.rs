@@ -161,7 +161,8 @@ try {
   $arg = '--headless "' + (Join-Path $dest 'start.cmd') + '" ' + $sid
   $a = New-ScheduledTaskAction -Execute (Join-Path $env:SystemRoot 'System32\conhost.exe') -Argument $arg -WorkingDirectory $dest
   $p = New-ScheduledTaskPrincipal -UserId $user -LogonType Interactive -RunLevel Highest
-  $s = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit ([TimeSpan]::Zero) -MultipleInstances IgnoreNew -Hidden
+  # priority 7 is the default: below normal, and slow disk and memory access with it (the helper raises itself further)
+  $s = New-ScheduledTaskSettingsSet -Priority 4 -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit ([TimeSpan]::Zero) -MultipleInstances IgnoreNew -Hidden
   Register-ScheduledTask -TaskName 'Buffer Fans' -Action $a -Principal $p -Settings $s -Force | Out-Null
   if ($need) {
     $code = 13

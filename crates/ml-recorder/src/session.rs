@@ -153,6 +153,14 @@ fn foreground_note() -> String {
     }
 }
 
+/// Called once at the start, before anything holds the file: a log that grew large becomes `recorder.old.log`.
+pub fn rotate_log() {
+    let p = log_path();
+    if fs::metadata(&p).is_ok_and(|m| m.len() > 4 << 20) {
+        let _ = fs::rename(&p, p.with_file_name("recorder.old.log"));
+    }
+}
+
 pub fn log(msg: &str) {
     let _ = fs::create_dir_all(log_path().parent().unwrap());
     if let Ok(mut f) = OpenOptions::new().create(true).append(true).open(log_path()) {
@@ -485,13 +493,16 @@ fn run_session(shared: &Arc<Shared>) -> Result<(), String> {
         let frames = frames.clone();
         thread::spawn(move || {
             if let Some(out) = stdout {
-                let (mut last_log, mut stats) = (Instant::now(), String::new());
+                let (began, mut last_log, mut stats) = (Instant::now(), Instant::now(), String::new());
                 for line in BufReader::new(out).lines().map_while(Result::ok) {
                     if ["frame=", "fps=", "dup_frames=", "drop_frames=", "speed="].iter().any(|k| line.starts_with(k)) {
                         stats.push_str(&line);
                         stats.push(' ');
                         if line.starts_with("speed=") {
-                            if last_log.elapsed() > Duration::from_secs(5) {
+                            // the start and a recording that cannot keep up closely, one that runs well once a minute
+                            let slow = line[6..].trim().trim_end_matches('x').parse::<f64>().is_ok_and(|s| s < 0.95);
+                            let every = if slow || began.elapsed() < Duration::from_secs(30) { 5 } else { 60 };
+                            if last_log.elapsed() > Duration::from_secs(every) {
                                 log(&format!("ffmpeg progress: {}", stats.trim()));
                                 last_log = Instant::now();
                             }

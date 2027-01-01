@@ -328,6 +328,7 @@ App.Fps = (function () {
 
   async function poll() {
     if (S.view !== "fps") return stop();
+    if (document.hidden) return;
     const before = asked;
     try {
       const n = await call("fps-status");

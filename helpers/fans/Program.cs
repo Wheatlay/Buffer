@@ -17,7 +17,7 @@ namespace BufferFans;
 static partial class Program
 {
     /// Also in version.txt (install.rs reads that to know whether an installed helper is recent enough).
-    const string Version = "0.3.2";
+    const string Version = "0.3.3";
 
     static readonly object Gate = new();
     static Computer? Pc;
@@ -38,6 +38,10 @@ static partial class Program
             if (args[i] == "--pipe") pipe = args[i + 1];
             if (args[i] == "--sid") sid = args[i + 1];
         }
+        // Task Scheduler starts its programs BELOW normal: with the processor full, anything else went first, the frames were read
+        // seconds late (the overlay then shows dashes) and the fans waited too. Above normal, like the recorder; it needs little.
+        try { using var me = System.Diagnostics.Process.GetCurrentProcess(); me.PriorityClass = System.Diagnostics.ProcessPriorityClass.AboveNormal; }
+        catch (Exception e) { Console.Error.WriteLine("priority: " + e.Message); }
         // frames can be measured before the hardware is opened (that takes a few seconds)
         new Thread(() => FpsPipe(pipe + "-fps", sid)) { IsBackground = true, Name = "fps" }.Start();
         new Thread(() => TunePipe(pipe + "-tune", sid)) { IsBackground = true, Name = "tune" }.Start();

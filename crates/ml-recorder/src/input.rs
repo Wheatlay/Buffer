@@ -188,7 +188,8 @@ pub fn spawn(shared: Arc<Shared>, tray_thread: u32) {
                 }
                 refreshed = Instant::now();
             }
-            if bindings.iter().any(|(_, t)| !t.is_empty()) {
+            let used = bindings.iter().any(|(_, t)| !t.is_empty());
+            if used {
                 let mods = held_mods();
                 let pad = if bindings.iter().any(|(_, t)| t.iter().any(|x| matches!(x, Trigger::Pad(_)))) { pads.buttons() } else { 0 };
                 for (i, (id, triggers)) in bindings.iter().enumerate() {
@@ -206,7 +207,8 @@ pub fn spawn(shared: Arc<Shared>, tray_thread: u32) {
                     }
                 }
             }
-            thread::sleep(Duration::from_millis(16));
+            // no mouse or pad shortcut: nothing to watch but the settings
+            thread::sleep(Duration::from_millis(if used { 16 } else { 250 }));
         }
     });
 }

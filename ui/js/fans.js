@@ -309,6 +309,7 @@
 
   async function poll() {
     if (S.view !== "fans") return stop();
+    if (document.hidden) return;
     try {
       const seen = edits, n = await api.invoke("fans_status");
       if (S.view !== "fans") return;

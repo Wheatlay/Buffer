@@ -133,9 +133,7 @@ pub fn command(cmd: &str, arg: &str) -> Value {
         "fps-status" => {
             let installed = install::installed();
             let st = h.st.lock().unwrap();
-            // an older helper measures frames just as well: a new one is asked for only by who shows what it alone knows
-            let heat = st.set.presets.iter().any(|p| p.lines.iter().any(|l| l.kind == Kind::Throttle));
-            let current = install::has(if heat { ml_fps::HELPER_HEAT } else { ml_fps::HELPER });
+            let current = install::has(ml_fps::HELPER_GOOD);
             json!({ "ok": true, "installed": installed, "current": current, "can_install": install::downloadable() || install::local_zip().is_some(),
                 "settings": st.set, "connected": st.connected, "error": st.error, "live": st.live })
         }

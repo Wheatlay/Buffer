@@ -337,6 +337,7 @@ App.Mon = (function () {
 
   async function poll() {
     if (S.view !== "mon") return stop();
+    if (document.hidden) return;
     const before = asked;
     try {
       const n = await call("mon-get");

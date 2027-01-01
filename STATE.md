@@ -421,6 +421,9 @@ Live overlay only, on purpose: no reports, no recording of numbers.
 - **Helper 0.2.0**: second pipe `buffer-fans-fps` (`Fps.cs`), independent of the fans' pipe and watchdog. `leave` = quit unless the
   other side is connected; it also ends after 60 s without anyone and without a held fan. `version.txt` in the zip tells which
   version is installed (`install::has`); an older one is replaced from the page (`helper_install`: `fans-hold`, install, `fans-resume`).
+- **Priority** (helper 0.3.3): Task Scheduler starts programs below normal (priority 7), so with the processor full the frames were read seconds late
+  (older than 2 s = dashes) and the fans waited too. The helper raises itself to above normal, the task is registered with priority 4. The page offers
+  the update to whoever has an older one (`HELPER_GOOD`); the overlay keeps working with it until then.
 - **Recorder** (`fps.rs`, thread "fps"; `crates/ml-fps` = settings, statistics, sensor choice, client): asks for frames every 100 ms, draws
   the numbers every `every` ms (250-2000, 500 at first; Advanced). Sensors: once a second at most (the helper reads no faster). Shown over the detected game, over programs on the user's "never record" list (own game builds) and over
   any program the shortcut was pressed in (until it closes). Lets go of the helper 60 s after the last game. `fps.json`, `fps_hotkey`.
@@ -434,7 +437,7 @@ Live overlay only, on purpose: no reports, no recording of numbers.
   pacing (mean difference of neighbouring frames, 10 s), limit (GPU >= 94%, else busiest core >= 90%, else none; mean of 4 s, an estimate), FPS per watt
   (GPU + CPU package). NOT done: Gamers Nexus' animation error and GPU Busy (need PresentMon's display and queue tracking).
 - **Throttling** (`Kind::Throttle`, helper 0.3.2, `helpers/fans/Heat.cs`): too hot right now, yes (GPU, CPU) or no; any reading of the last 4 s. NVIDIA: NVML's reasons 0x20 / 0x40; Intel: MSR 0x1B1 bit 0;
-  Ryzen: Tctl at the limit in its power table. Other cards or an unknown table = "–", never "no". Only somebody with that line is asked to update an older helper (`HELPER_HEAT`). NOT tested on Intel, nor on a part that really throttles.
+  Ryzen: Tctl at the limit in its power table. Other cards or an unknown table = "–", never "no". NOT tested on Intel, nor on a part that really throttles.
 - **Peak** (`Field::Peak`, GPU and CPU lines): the highest temperature and power of this game as "66°/82°"; starts again with another game. Field names a file has and this version
   does not (the average, gone since loading screens made it useless) are left out, the line stays.
 - **Recorder line** (`Kind::Rec`, `tray::brief`): the tray icon's state in a word (on, off, waiting, starting, saving, saved, problem, stopped, or REC with the time).

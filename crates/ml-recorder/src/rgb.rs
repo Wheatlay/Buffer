@@ -683,6 +683,8 @@ struct Conn {
     kb: Option<ml_rgb::darkproject::Keyboard>,
     kb_last: Option<KbWant>,
     kb_at: Option<Instant>,
+    /// it is not there or does not answer: left alone until then
+    kb_retry: Option<Instant>,
     scene: Scene,
     rev: u64,
     plan: Vec<Planned>,
@@ -979,6 +981,7 @@ impl Worker {
             kb: None,
             kb_last: None,
             kb_at: None,
+            kb_retry: None,
             scene: Scene::default(),
             rev: u64::MAX,
             plan: Vec::new(),
@@ -1023,6 +1026,12 @@ impl Worker {
         c.kb.as_ref()
     }
 
+    /// The handle of an unplugged keyboard stays dead when it is plugged in again: opened anew, a little later.
+    fn kb_lost(c: &mut Conn) {
+        c.kb = None;
+        c.kb_retry = Some(Instant::now() + Duration::from_secs(10));
+    }
+
     /// Writes the saved profile back and forgets the backup (user turned the sync off, RGB off, or clean exit).
     fn kb_release(&self, c: &mut Conn) {
         let backup = self.hub.lock().file.kb_backup.clone();
@@ -1057,14 +1066,20 @@ impl Worker {
         } else {
             look
         };
+        // Looking for it takes over 100 ms, and this runs with every frame: unplugged, it once held the lights at 8 fps.
+        // Asked only when there is something to write, so nobody without this keyboard pays for the search.
+        let ready = |c: &Conn| c.kb_retry.is_none_or(|t| Instant::now() >= t) && (c.kb.is_some() || keyboard_present());
         // whatever view is open: switching views must not write the keyboard's stored profile twice
         let Some(want) = look.filter(|_| on) else {
-            if held {
+            if held && ready(c) {
                 self.kb_release(c); // opt-out, or its look was removed: give the keyboard back
+                if self.hub.lock().file.kb_backup.is_some() {
+                    Self::kb_lost(c);
+                }
             }
             return None;
         };
-        if c.kb_last == Some(want) {
+        if c.kb_last == Some(want) || !ready(c) {
             return None;
         }
         if let Some(t) = c.kb_at {
@@ -1073,7 +1088,10 @@ impl Worker {
             }
         }
         let backup = self.hub.lock().file.kb_backup.clone();
-        let Some(kb) = Self::kb_open(c) else { return None };
+        let Some(kb) = Self::kb_open(c) else {
+            Self::kb_lost(c);
+            return None;
+        };
         let snap = match backup.as_ref().and_then(kb_snapshot) {
             Some(s) => s,
             None => {
@@ -1081,6 +1099,7 @@ impl Worker {
                     Ok(s) => s,
                     Err(e) => {
                         log(&format!("rgb: keyboard not read: {e}"));
+                        Self::kb_lost(c);
                         return None;
                     }
                 };
@@ -1099,7 +1118,7 @@ impl Worker {
             }
             Err(e) => {
                 log(&format!("rgb: keyboard write failed: {e}"));
-                c.kb_at = Some(Instant::now());
+                Self::kb_lost(c);
             }
         }
         None
@@ -1262,17 +1281,19 @@ impl Worker {
             return Err("resumed".into());
         }
         // what is shown: the saved scene, or the profile of the game in front; and whether the lights are out
-        let procs = crate::away::snapshot();
-        let (scene, away, game_profile, power_on) = {
+        let watched = self.hub.lock().file.power.active();
+        let locked = watched && crate::away::locked(&crate::away::snapshot());
+        let (scene, eff, away, game_profile, power_on) = {
             let st = self.hub.lock();
             let p = &st.file.power;
-            let away = if st.file.dark { Some("off") } else if p.active() { p.away(crate::away::locked(&procs), crate::away::idle_secs(), crate::away::minutes_now()) } else { None };
+            let away = if st.file.dark { Some("off") } else if p.active() { p.away(locked, crate::away::idle_secs(), crate::away::minutes_now()) } else { None };
             let gp = (self.hub.game)().and_then(|g| st.file.game_profiles.get(&g).cloned()).filter(|n| st.file.profiles.contains_key(n));
-            let scene = gp.as_ref().and_then(|n| st.file.profiles.get(n)).unwrap_or(&st.file.scene).clone();
-            (scene, away, gp, p.active())
+            let eff = format!("{rev}|{gp:?}|{away:?}");
+            // this runs with every frame: the scene is copied only when it is another one
+            let scene = (eff != c.eff).then(|| gp.as_ref().and_then(|n| st.file.profiles.get(n)).unwrap_or(&st.file.scene).clone());
+            (scene, eff, away, gp, p.active())
         };
-        let eff = format!("{rev}|{game_profile:?}|{away:?}");
-        if eff != c.eff {
+        if let Some(scene) = scene {
             c.eff = eff;
             c.rev = rev;
             c.scene = scene;

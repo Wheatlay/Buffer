@@ -172,6 +172,7 @@ fn run() {
         return;
     }
     win::raise_priority();
+    session::rotate_log();
     let cfg = Config::load();
     lang::set(&cfg.lang);
     overlay::set_theme(&cfg.theme);

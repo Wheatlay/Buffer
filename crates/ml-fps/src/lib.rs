@@ -9,5 +9,6 @@ pub mod stats;
 
 /// The first helper version that can measure frames.
 pub const HELPER: &str = "0.2.0";
-/// ... and the first that knows whether heat slows something down (only asked for by who shows that line).
-pub const HELPER_HEAT: &str = "0.3.2";
+/// ... and the one the page asks to update to: it keeps measuring while the processor is full (older ones run below normal
+/// priority and the numbers turn into dashes). The overlay works with an older one until then.
+pub const HELPER_GOOD: &str = "0.3.3";
